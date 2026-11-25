@@ -61,8 +61,17 @@ Anti-goals (a failure even if it works)
 - Scripts in JavaScript (Node ≥ 18.3, the installer's floor), tested with
   `node --test` like the rest of the repo. Reading Python profiles calls
   `python` once (only when profiling a Python app).
-- Docker is required for the sandbox. No Docker → stop and say so; never
-  fall back to running against the human's own services.
+- Docker with Compose v2 (`docker compose`) is required for the sandbox, on
+  Linux, macOS (Docker Desktop, OrbStack, Colima) or Windows (Docker Desktop +
+  WSL2). No Docker → stop and say so; never fall back to running against the
+  human's own services. Compose v1 and Podman are not supported.
+- OS-neutral by construction: profile files leave containers through
+  `docker compose cp` (no bind mounts: avoids root-owned files on Linux and
+  Windows paths); source is built into the image, never mounted (mounts
+  through the macOS/Windows VM are slow and skew numbers); generated files use
+  relative paths and LF endings; Docker is called with `spawn('docker', …)`.
+  An image running under CPU emulation (amd64 on Apple silicon) is flagged in
+  the report.
 - The npx installer copies each skill folder on its own
   (`src/cli/registry.mjs`), so everything shared lives inside this one
   skill.
@@ -76,6 +85,8 @@ Anti-goals (a failure even if it works)
 | Port fast-anything's profiling as is | Rust CLI, 30k lines, portability scoring we don't need | Rejected |
 | Two skills (profiling, load test) | Sandbox, seed and report code duplicated, since skills can't share files | Rejected |
 | **One skill, two modes, steps loaded on demand** | One bigger skill; SKILL.md stays short via `steps/*.md` | **Chosen** |
+| Testcontainers for the sandbox | Nicer JS API and auto-cleanup (Ryuk), but 15 runtime deps (ssh2, dockerode…) to install on first run, since the installer copies folders without `npm install`; Ryuk removes containers when the starting process exits, which fights trial sandboxes owned by the bridge | Rejected; revisit if cleanup proves flaky |
+| **`docker compose` CLI + label sweep** | Generated `compose.yml` (or an override on the project's own), `up --wait`, `down -v`; containers labelled `performance-lab=<run>` and orphans swept on start | **Chosen** |
 | Lavish for the interactive report | Free chat panel, but one conversation per page and to one agent; 26k lines | Rejected for trials; lessons kept (§9.6) |
 | Trial revisions as subagents inside one `claude -p` | Simple, but the session is busy for the whole run, so chat locks | Rejected |
 | **Bridge spawns one `claude -p` per revision, plus a chat session per trial** | More moving parts; chat stays responsive, each revision gets fresh context and its own log | **Chosen** |
