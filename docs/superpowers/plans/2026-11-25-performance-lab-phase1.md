@@ -61,7 +61,7 @@
 **Interfaces:**
 - Consumes: `newRun` (Task 1).
 - `sandbox.json` (written by the agent; schema in `references/sandbox-schema.md`, Task 10): `{runtime: 'node'|'python', context: string, dockerfile?: string, command: string[], port: number, health: string, env: object, services: [{name, image, env?, command?}]}`.
-- Produces: `buildCompose(sandbox, run): object` — services `app` (image `perf-<run>-app`), each `services[]` entry, and `loader` (`node:22-alpine`, `command: ['sleep','infinity']`); all on network `lab` (`internal: true`); every service `labels: {'performance-lab': run.id}`; Postgres services get `command: ['postgres','-c','shared_preload_libraries=pg_stat_statements']` and the extension is created after up (Task 6). Written as `compose.json` (JSON is valid YAML). `safeEnv(env): object` — values that are URLs to a host outside the sandbox's service names become `http://blocked.invalid`; keys matching `/(KEY|TOKEN|SECRET)$/` become `perf-lab-dummy`. `docker(args: string[], opts?): Promise<{code, out}>` via `spawn`. `staleContainers(psRows, runsDir, now): string[]`.
+- Produces: `buildCompose(sandbox, run): object` — services `app` (image `perf-<run>-app`), each `services[]` entry, and `loader` (`node:22-alpine`, `command: ['sleep','infinity']`); all on network `lab` (`internal: true`); every service `labels: {'performance-lab': run.id}`; the app gets `NODE_ENV=production` (node runtime) on top of `sandbox.env`; Postgres services get `command: ['postgres','-c','shared_preload_libraries=pg_stat_statements']` and the extension is created after up (Task 6). Written as `compose.json` (JSON is valid YAML). `safeEnv(env): object` — values that are URLs to a host outside the sandbox's service names become `http://blocked.invalid`; keys matching `/(KEY|TOKEN|SECRET)$/` become `perf-lab-dummy`. `docker(args: string[], opts?): Promise<{code, out}>` via `spawn`. `staleContainers(psRows, runsDir, now): string[]`.
 - `perf.Dockerfile`: `FROM perf-<run>-base`; `COPY stop.cjs /perf-lib/stop.cjs`; `RUN mkdir -p /perf && chmod 777 /perf`. Base image built first with `docker build -t perf-<run>-base -f <dockerfile> <context>`; with no project Dockerfile the generic one is used, its ignore file sitting next to it (BuildKit `<Dockerfile>.dockerignore`), so nothing is written into the project.
 
 - [ ] **Step 1: Write failing tests**: `compose puts every service on an internal network`; `every service carries the run label`; `postgres gets pg_stat_statements`; `compose context keeps spaces` (context string unchanged, no quoting); `safeEnv blocks outside URLs but keeps service URLs` (`postgres://db:5432` kept, `https://api.stripe.com` → blocked); `safeEnv replaces secrets`; `sweep picks only stale performance-lab containers` (labelled + run ended > 10 min or no run.json; unlabelled ignored).
@@ -87,14 +87,15 @@
 ### Task 4: Node CPU profile aggregation
 
 **Files:**
-- Create: `plugins/performance/skills/performance-lab/scripts/lib/cpuprofile.mjs`, `plugins/performance/skills/performance-lab/assets/stop.cjs`
+- Create: `plugins/performance/skills/performance-lab/scripts/lib/cpuprofile.mjs`, `plugins/performance/skills/performance-lab/scripts/lib/sourcemap.mjs`, `plugins/performance/skills/performance-lab/assets/stop.cjs`
 - Test: `plugins/performance/skills/performance-lab/scripts/test/cpuprofile.test.mjs`, fixture `test/fixtures/node/two.cpuprofile` (hand-made, 6 nodes)
 
 **Interfaces:**
 - Produces: `aggregate(profiles: object[], opts: {root: string, scope?: string}): {wall: number, rows: [{file, line, name, self, total}]}` — times in seconds; `self` from `samples`/`timeDeltas`; `total` counts a frame once per sample even when recursive; frames kept only when `url` is a `file:` URL under `root` (container path `/app`) and not under `node_modules`, and under `scope` when given; `file` relative to `root`; `line` 1-based; several profiles (npm + child) are summed, `wall` = the longest.
+- `mapFrame(row, readMap: (file) => object|null): row` in `sourcemap.mjs`: when the built file has a source map (copied out of the container with the profile: `cp app:/app/<dir>` of `*.map` next to frames' files), `file`/`line` point at the original source (Base64 VLQ `mappings` decode, nearest segment at or before the line); no map → row unchanged.
 - `stop.cjs` (loaded with `NODE_OPTIONS=--cpu-prof --cpu-prof-dir=/perf --require /perf-lib/stop.cjs`): every 500 ms checks for `/perf/stop`; when present calls `process.exit(0)` (main thread only), so each node process writes its profile.
 
-- [ ] **Step 1: Write failing tests**: `self and total per function`; `recursion counted once in total`; `node_modules and internal frames dropped`; `scope keeps only that folder`; `two profiles are summed`.
+- [ ] **Step 1: Write failing tests**: `mapFrame points at the original TypeScript line` (fixture `server.js` + `server.js.map` from `tsc`); `mapFrame leaves rows without a map`; `self and total per function`; `recursion counted once in total`; `node_modules and internal frames dropped`; `scope keeps only that folder`; `two profiles are summed`.
 - [ ] **Step 2–4:** Run FAIL → implement → PASS.
 - [ ] **Step 5: Commit** `feat(performance): aggregate node cpu profiles`
 
@@ -137,6 +138,7 @@
 - Produces CLI:
   - `up <runDir>`: sweep stale → build base + perf image → write `compose.json` → `docker compose -p perf-<id> -f compose.json up -d --wait --wait-timeout 180` (app service has a healthcheck from `sandbox.health`) → create `pg_stat_statements` extension on Postgres services. On failure: print the app's last 30 log lines, run `down`, exit 1.
   - `profile <runDir> [--scale N]`: `docker compose cp` `workload.mjs` and `workload.json` into `loader`, `exec loader node /workload.mjs /workload.json` → `endpoints`; stop the app (node: `exec app touch /perf/stop`; python: `kill -s SIGINT`); `cp app:/perf ./raw/`; aggregate + rank; read pg stats; write `findings.json` `{wall, functions, hidden, endpoints, queries, scale}` (and `ladder/<scale>.json`).
+  - `up` also records `emulated: true` in `run.json` when `docker image inspect` `Architecture` differs from the host (`os.arch()`: `x64`→`amd64`, `arm64`→`arm64`).
   - `down <runDir>`: `docker compose … down -v --rmi local`, `endRun`.
   - `sweep`: removes stale containers (Task 2).
 
