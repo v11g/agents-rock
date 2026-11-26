@@ -350,5 +350,7 @@ The design is one skill, but it is large. Each phase gets its own plan and
 ships on its own (builder-check call: the first plan covers phase 1 only;
 spikes 1–2 belong to the phase 3 plan, spike 3 to phase 1):
 1. **Profile + report** (sandbox, seed, profile, proposals, static report).
-2. **Load/stress** mode.
+2. **Load/stress** mode. *On hold (2026-11-26):* absolute numbers from one
+   machine mislead; if revived, likely a slim step test (what saturates first)
+   rather than a pass/fail target.
 3. **Trials** (bridge, workers, chat, trial page).
