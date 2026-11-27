@@ -16,6 +16,7 @@ async function build(ctx, kind, argv) {
   const labels = [`project=${ctx.run.projectHash}`, `run=${ctx.run.id}`, `dir=${ctx.dir}`]
     .flatMap((l) => ['--label', `performance-lab.${l}`]);
   const r = await docker(['build', '-t', tag, ...argv.slice(0, -1), ...labels, argv.at(-1)], { cwd: ctx.dir, deadline: DEADLINES.build });
+  if (r.aborted) throw new Error(`the ${kind} image build was cancelled`);
   if (r.timedOut) throw new Error(`the ${kind} image build passed its ${DEADLINES.build / 60e3} min deadline and was cancelled`);
   // The ID, not the tag, is what down removes: a tag can be moved, the ID names exactly what this run built.
   const id = r.code === 0 && (await imageInfo(tag)).Id;

@@ -28,6 +28,7 @@ const base = () => structuredClone({
   scenario: { scope: null, scales: [1, 10, 100], sandbox: { runtime: 'node', kind: 'server', command: ['node', 'x.js'], env: {}, services: [], port: 3000, readyPath: '/' },
     workload: { target: 'http://app:3000', seconds: 30, clients: 8, requests: [{ name: 'GET /items', method: 'GET', path: '/items', weight: 85 }, { name: 'POST /pay', method: 'POST', path: '/pay', weight: 15 }] } },
   lab: '/home/u/.performance-lab/shop-abc12345',
+  dir: '/home/u/.performance-lab/shop-abc12345/runs/20261125-140200',
 });
 
 // over: top-level overrides; data and run merge one level so a test names only what it changes.

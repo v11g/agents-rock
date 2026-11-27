@@ -17,6 +17,10 @@ export const state = (s, code = 0) => JSON.stringify({ Service: 'app', ID: 'c0ff
 export const writePerf = (files, only = '') => `if (new RegExp(${JSON.stringify(only)}).test(args.at(-1))) {
   const fs = await import('node:fs'); const d = args.at(-1) + '/perf'; fs.mkdirSync(d, { recursive: true });
   for (const [f, c] of Object.entries(${JSON.stringify(files)})) fs.writeFileSync(d + '/' + f, c); }`;
+// Fake docker hook body run with n = how many times this hook ran (counted in file), e.g. to vary windows.
+export const nth = (file, body) => `const n = await (async () => { const fs = await import('node:fs'); const f = ${JSON.stringify(file)};
+  const k = (fs.existsSync(f) ? Number(fs.readFileSync(f, 'utf8')) : 0) + 1; fs.writeFileSync(f, String(k)); return k; })();
+${body}`;
 export const NODE_PERF = { '1-0.cpuprofile': JSON.stringify(PROFILE), '1-0.maps.json': '{}' };
 export const WINDOW = [
   ['ps -a --format json app', 0, state('running')],

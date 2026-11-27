@@ -10,7 +10,7 @@ const { threadId } = require('node:worker_threads');
 const DIR = process.env.PERF_DIR || '/perf';
 const KEY = `${process.pid}-${threadId}`;
 const out = (ext) => path.join(DIR, `${KEY}.${ext}`);
-const state = { session: null };
+const state = { session: null, timed: false, t0: process.hrtime.bigint() };
 
 // An in-thread session answers synchronously (checked in Task 4's spike), also inside process.on('exit').
 function post(method) {
@@ -81,7 +81,11 @@ function watchWorkers() {
   });
 }
 
+// Scripts: wall time from this preload (just before the entry loads) to exit. Only the first process writes it:
+// child processes inherit PERF_TIMED, so one that outlives the script cannot overwrite it.
 function onExit() {
+  const seconds = Number(process.hrtime.bigint() - state.t0) / 1e9;
+  if (state.timed) fs.writeFileSync(path.join(DIR, 'script-time.json'), JSON.stringify({ seconds }));
   if (!state.session) return;
   if (process.env.PERF_WINDOW === 'all') stop();
   else fs.writeFileSync(out('gone'), '');
@@ -90,6 +94,8 @@ function onExit() {
 if (process.env.PERF_CTL !== '1') {
   process.on('exit', onExit);
   watchWorkers();
+  state.timed = process.env.PERF_WINDOW === 'all' && threadId === 0 && !process.env.PERF_TIMED;
+  process.env.PERF_TIMED = '1';
   if (process.env.PERF_WINDOW === 'all') start();
   else setInterval(tick, 100).unref();
 }

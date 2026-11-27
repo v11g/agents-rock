@@ -15,6 +15,7 @@ const SCRIPTS = fileURLToPath(new URL('../', import.meta.url));
 
 export async function must(pending, what) {
   const r = await pending;
+  if (r.aborted) throw new Error(`${what} was cancelled`);
   if (r.timedOut) throw new Error(`${what} passed its deadline and was stopped`);
   if (r.code !== 0) throw new Error(`${what} failed:\n${tail(r)}`);
   return r;

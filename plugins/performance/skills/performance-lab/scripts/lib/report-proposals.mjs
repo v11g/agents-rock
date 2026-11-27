@@ -1,5 +1,6 @@
 import { resolveRef } from './refs.mjs';
 import { LABEL, ceilingPct, esc, ordered } from './report-order.mjs';
+import { tryAct } from './report-trials.mjs';
 
 const SRC = { fn: 'profile', query: 'query log', endpoint: 'load test', ladder: 'data ladder' };
 
@@ -22,7 +23,7 @@ function proposal(p, c) {
     + `<span>Where</span><div>${where}</div><span>Evidence</span><div>${evidence(p.evidence, c)}</div>`
     + `<span>Ceiling</span><div>${ceiling(p, c)}</div>`
     + `<span>Effort</span><div>~${Number(p.effort.lines)} lines · <b>${esc(p.effort.risk)}</b> risk: ${esc(p.effort.note)}</div>`
-    + `<span>Check</span><div class="check">${esc(p.check)}</div></div></div>`;
+    + `<span>Check</span><div class="check">${esc(p.check)}</div></div>${tryAct(p, c)}</div>`;
 }
 
 export const proposals = (c) => ordered(c).map((p) => proposal(p, c)).join('') || '<p class="hint">No proposal has measured evidence.</p>';

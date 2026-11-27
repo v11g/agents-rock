@@ -6,5 +6,7 @@
 3. `lab.mjs check <runDir>`: it prints the problems (exit 1) or `data clean`. Fix and repeat.
    A claim with no evidence moves to `suspected` with how to measure it.
 4. `lab.mjs report <runDir>` writes `report.html` and `summary.md` in the run folder.
-5. Open `report.html` for the human and give a short summary: the verdict, the first
+5. Under Claude Code, start the bridge with `node scripts/bridge.mjs start <runDir>` and give the human
+   its URL: it serves `report.html` with working Try buttons (see steps/trials.md). Otherwise open the file.
+   Either way, give a short summary: the verdict, the first
    thing to do, and what was not measured and why.

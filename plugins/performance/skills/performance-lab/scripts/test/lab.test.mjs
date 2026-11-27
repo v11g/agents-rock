@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, dirname } from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { labDir, newRun, record, openRun, writeInside, insideDir, checkRunId, checkScale } from '../lib/lab.mjs';
 import { setup, tmp, readJson, cli } from './helpers.mjs';
 
@@ -111,6 +112,36 @@ test('init prints lab, run and runDir', () => {
   assert.equal(out.lab, lab);
   assert.equal(readJson(join(out.runDir, 'scenario.json')).scope, 'src');
   assert.equal(openRun(out.runDir).run.id, out.run);
+});
+
+test('init records git head and dirty', () => {
+  const { project } = setup();
+  const sh = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: project });
+  sh('init', '-q');
+  writeFileSync(join(project, 'a'), 'a');
+  sh('add', '-A');
+  sh('commit', '-q', '-m', 'one');
+  const run = (dir) => readJson(join(dir, 'run.json')).git;
+  const first = run(JSON.parse(cli('init', project).out).runDir);
+  assert.deepEqual([first.head.length, first.dirty, first.root, first.rel], [40, false, project, '']);
+  writeFileSync(join(project, 'b'), 'b');
+  assert.equal(run(JSON.parse(cli('init', project).out).runDir).dirty, true);
+});
+
+test('init records no git for a plain folder', () => {
+  const { project } = setup();
+  assert.equal(readJson(join(JSON.parse(cli('init', project).out).runDir, 'run.json')).git, null);
+});
+
+test('init records the project path inside a monorepo', () => {
+  const { project } = setup();
+  const sh = (...a) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...a], { cwd: dirname(project) });
+  sh('init', '-q');
+  writeFileSync(join(project, 'a'), 'a');
+  sh('add', '-A');
+  sh('commit', '-q', '-m', 'one');
+  const g = readJson(join(JSON.parse(cli('init', project).out).runDir, 'run.json')).git;
+  assert.deepEqual([g.root, g.rel], [dirname(project), 'proj']);
 });
 
 test('unknown subcommand exits 1', () => {

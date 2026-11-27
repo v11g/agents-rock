@@ -14,7 +14,7 @@ import { reportRun } from './lib/report-run.mjs';
 const USAGE = 'usage: lab.mjs init <project> [--scope <folder>] [--from <runId>] | config <runDir> '
   + '| up <runDir> [--allow-host-reach] [--allow-build-network] [--keep] | seed <runDir> [--keep] -- <argv…> '
   + '| seed-api <runDir> <seed.json> [--keep] | seed-record <runDir> --scale N (--items K --seconds S | --skip <reason>) '
-  + '| profile <runDir> --scale N [--keep] | check <runDir> | report <runDir> | down <runDir> | sweep';
+  + '| profile <runDir> --scale N [--runs K] [--keep] | check <runDir> | report <runDir> | down <runDir> | sweep';
 
 const OPTIONS = { scope: { type: 'string' }, from: { type: 'string' } };
 const KEEP = { keep: { type: 'boolean' } };
@@ -74,8 +74,8 @@ function recordCmd(args) {
 }
 
 function profileCmd(args) {
-  const { values, positionals } = parse(args, { ...KEEP, scale: { type: 'string' } }, 1);
-  return profile(positionals[0], Number(values.scale), values);
+  const { values, positionals } = parse(args, { ...KEEP, scale: { type: 'string' }, runs: { type: 'string' } }, 1);
+  return profile(positionals[0], Number(values.scale), { ...values, runs: values.runs &&= Number(values.runs) });
 }
 
 const COMMANDS = { init, config, up: upCmd, seed: seedCmd, 'seed-api': seedApiCmd, 'seed-record': recordCmd, profile: profileCmd,

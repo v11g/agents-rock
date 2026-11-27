@@ -119,6 +119,12 @@ test('a script is sampled until exit', opt, () => {
   assert.ok(sum(samplesOf(dir), 'finale').total >= 10);
 });
 
+test('a script writes its own duration to script-time.json', opt, () => {
+  const { dir } = runPy(['--script', 'tail.py', '--']);
+  const { seconds } = readJson(join(dir, 'script-time.json'));
+  assert.ok(seconds >= 0.1 && seconds < 30, String(seconds));
+});
+
 test('perf_ctl is never sampled', opt, async () => {
   const { dir, pid } = await serverWindow();
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.started')), [`${pid}.started`]);

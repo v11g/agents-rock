@@ -1,12 +1,10 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, realpathSync } from 'node:fs';
-import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
-import { canon, checkRunId, readJson, within, writeInside } from './paths.mjs';
+import { canon, checkRunId, labRoot, readJson, within, writeInside } from './paths.mjs';
+import { gitState } from './git.mjs';
 
 export { insideDir, writeInside, checkRunId, checkScale } from './paths.mjs';
-
-const labRoot = () => process.env.PERFORMANCE_LAB_HOME || join(homedir(), '.performance-lab');
 
 export const projectHash = (project) =>
   createHash('sha1').update(resolve(project)).digest('hex').slice(0, 8);
@@ -49,7 +47,7 @@ export function newRun(lab, opts) {
   assertOutside(lab, opts.project);
   const scenario = baseScenario(lab, opts);
   const { id, dir } = claimRunDir(lab);
-  const run = { id, project: canon(opts.project), projectHash: projectHash(opts.project) };
+  const run = { id, project: canon(opts.project), projectHash: projectHash(opts.project), git: gitState(opts.project) };
   if (opts.from) run.from = opts.from;
   if (opts.from && opts.scope !== undefined) run.scopeOverride = opts.scope;
   writeInside(dir, 'run.json', { ...run, startedAt: new Date().toISOString() });

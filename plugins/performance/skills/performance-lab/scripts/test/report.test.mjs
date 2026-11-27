@@ -38,7 +38,7 @@ test('sections appear in spec order', () => {
   const at = ids.map((id) => h.indexOf(`<section${id === 'verdict' ? ' class="verdict"' : ''} id="${id}"`));
   assert.ok(at.every((i) => i > 0), String(at));
   assert.deepEqual([...at].sort((a, b) => a - b), at);
-  assert.doesNotMatch(h, /Trials|Try this fix|MOCKUP/);
+  assert.doesNotMatch(h, /id="trials"|MOCKUP/);
 });
 
 test('report states when no project function passes 2%', () => {
@@ -133,4 +133,44 @@ test('summary lists failed endpoints and missing profiles under Not measured, wi
   assert.match(nm, /Profile at 10×.*the agent never wrote/);
   assert.match(md, /^# shop performance summary/);
   assert.doesNotMatch(md, /undefined/);
+});
+
+const GIT = { head: 'a'.repeat(40), dirty: false, root: '/work/shop', rel: '' };
+const trialOf = (n, proposal, revs = []) => ({ trial: { n, proposal, slug: 'x', scale: 1, target: 'GET /items' }, revs, chat: { messages: [] } });
+const act = (h, id) => h.split(`data-act="${id}"`)[1]?.split('</div>')[0] ?? '';
+
+test('report hides Try without git', () => {
+  const none = html();
+  assert.match(act(none, 'p1'), /<button[^>]*disabled[^>]*>Try this fix/);
+  assert.match(act(none, 'p1'), /trials need a git repository with at least one commit/);
+  const git = html(fixture({ run: { git: GIT } }));
+  assert.match(act(git, 'p1'), /<button class="trybtn" data-proposal="p1" data-request="Try proposal p1 of run [^"]+ with performance-lab">Try this fix/);
+});
+
+test('report links an existing trial instead of Try', () => {
+  const c = fixture({ run: { git: GIT } });
+  c.trials = [trialOf(3, 'p1')];
+  const a = act(html(c), 'p1');
+  assert.match(a, /data-trial="3"[^>]*>Open trial #3/);
+  assert.doesNotMatch(a, /data-proposal/);
+  assert.match(act(html(c), 'p2'), /data-proposal="p2"/);
+});
+
+test('report shows the conflict line', () => {
+  const c = fixture({ run: { git: GIT } });
+  c.trials = [trialOf(4, 'p2', [{ rev: 1, status: 'done', diff: { files: ['src/items.js'] } }])];
+  assert.match(act(html(c), 'p1'), /touches files #4 changed: merge #4 first/);
+  assert.doesNotMatch(act(html(c), 'p2'), /touches files/);
+});
+
+test('trials section states trials are measured alone', () => {
+  const c = fixture({ run: { git: GIT } });
+  const measure = { changePct: -40, noise: false, baseMs: 100, revMs: 60 };
+  c.trials = [trialOf(3, 'p1', [{ rev: 1, status: 'done', measure, responses: { status: 'same' }, steps: [] }])];
+  const t = section(html(c), 'trials');
+  assert.match(t, /Each trial is measured alone; their combined effect is unknown until they are merged and profiled again\./);
+  assert.match(t, /#3/);
+  assert.match(t, /v1/);
+  assert.match(t, /p95 GET \/items: 100 → 60 ms \(−40%\)/);
+  assert.match(html(c), /<a href="#trials">Trials · 1<\/a>/);
 });

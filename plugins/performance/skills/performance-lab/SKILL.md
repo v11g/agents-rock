@@ -16,7 +16,8 @@ what to change. Nothing in the project is touched.
 - Ask one question at a time, and only for what the project does not answer.
 - Stopping early (error, human says stop): always run `lab.mjs down` first.
 - The request mix in `workload.json` is a guess from the routes. Say so to the human and in the report.
-- Load and stress runs, and trials ("try this fix"): not in this version. Say so if asked.
+- Load and stress runs: not in this version. Say so if asked.
+- Trials ("try this fix") work under Claude Code only; see steps/trials.md. Never merge: "Keep" only names the branch.
 
 ## Commands
 
@@ -34,6 +35,8 @@ A `<runDir>` is the folder `init` prints; all run files live there, outside the 
 | `check <runDir>` / `report <runDir>` | validates `data.json`, then builds the report |
 | `down <runDir>` / `sweep` | removes a sandbox / removes stale ones |
 
+Trials use `scripts/bridge.mjs` (start, try, revise, close, stop), see steps/trials.md.
+
 Flags: `--keep` leaves the sandbox up after a failure (debugging only);
 `--allow-host-reach` and `--allow-build-network` only after the human agrees, and the report says so.
 
@@ -49,6 +52,8 @@ Flags: `--keep` leaves the sandbox up after a failure (debugging only);
 6. **Report**: write `data.json`, check it, build the report, see steps/report.md.
    Use references/common-causes.md to name causes and references/data-schema.md for the format.
 7. **Clean up**: `lab.mjs down <runDir>`. Tell the human where `report.html` and `summary.md` are.
+8. **Trials** (Claude Code): see steps/trials.md. `/performance-lab --open` starts the bridge for the newest run;
+   a "Copy request" text starts it and queues that proposal. `bridge.mjs close` when the human is done with a trial.
 
 Time budget: about 15 minutes. Skip 100x when seeding 10x took over 2 minutes, and say why.
 

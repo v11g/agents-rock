@@ -1,6 +1,9 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { openRun, checkScale, writeInside } from './lab.mjs';
+import { PENDING, addStep, pendingSteps } from './seed-steps.mjs';
+
+export { seedSteps } from './seed-steps.mjs';
 import { DEADLINES, compose, docker } from './docker.mjs';
 import { must } from './sandbox.mjs';
 import { guard } from './teardown.mjs';
@@ -23,6 +26,7 @@ export async function seed(runDir, argv, opts = {}) {
       '-e', 'NODE_OPTIONS=', '-e', 'PERF_CTL=1', 'app', ...argv.slice(1)], { deadline: DEADLINES.seed });
     if (r.timedOut) await docker(['kill', name]);
     await must(r, 'seed');
+    addStep(dir, { kind: 'cmd', argv });
     return { seconds: since(t0) };
   });
 }
@@ -48,6 +52,9 @@ export async function seedApi(runDir, file, opts = {}) {
     await must(compose(dir, ['cp', join(dir, 'loader-seed.json'), 'loader:/loader-seed.json']), 'copying the seed');
     const r = await compose(dir, ['exec', '-T', 'loader', 'node', '/workload.mjs', '--seed', '/loader-seed.json'], { deadline: DEADLINES.seed });
     await must(r, 'seed-api');
+    const file = `seeds/${existsSync(join(dir, 'seeds')) ? readdirSync(join(dir, 'seeds')).length : 0}.json`;
+    writeInside(dir, file, spec);
+    addStep(dir, { kind: 'api', file });
     return { ...JSON.parse(r.out), seconds: since(t0) };
   });
 }
@@ -60,7 +67,8 @@ export function seedRecord(runDir, o) {
   const scale = checkScale(o.scale);
   const skip = o.skip !== undefined;
   if (!skip && !(count(o.items) && count(o.seconds))) throw new Error('seed-record needs --items and --seconds, or --skip "<reason>"');
-  const rec = { scale, items: o.items ?? null, seedSeconds: o.seconds ?? null, ...(skip && { skipped: o.skip }) };
+  const rec = { scale, items: o.items ?? null, seedSeconds: o.seconds ?? null, ...(skip ? { skipped: o.skip } : { steps: pendingSteps(dir) }) };
   writeInside(dir, `scales/${scale}.json`, rec);
+  if (!skip) writeInside(dir, PENDING, []);
   return rec;
 }

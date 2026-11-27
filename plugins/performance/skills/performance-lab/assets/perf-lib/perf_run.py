@@ -115,6 +115,9 @@ def start_window() -> None:
     thread = threading.Thread(target=sampler.run, args=(lambda: sampler.closing,), daemon=True)
     thread.start()
     atexit.register(sampler.close, thread)
+    # Script time, from just before the entry loads to exit; registered last, so it runs first and skips the save.
+    t0 = time.monotonic()
+    atexit.register(lambda: (DIR / 'script-time.json').write_text(json.dumps({'seconds': time.monotonic() - t0})))
 
 
 def hand_over(argv: list) -> None:

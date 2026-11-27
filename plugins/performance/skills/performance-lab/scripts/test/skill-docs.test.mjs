@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cli } from './helpers.mjs';
+import { cli as bridge } from './bridge-helpers.mjs';
 
 const SKILL = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel) => readFileSync(join(SKILL, rel), 'utf8');
@@ -26,6 +27,14 @@ test('every lab.mjs subcommand named in the docs exists in the dispatcher', () =
   const used = docs().flatMap((f) => [...read(f).matchAll(/lab\.mjs ([a-z][\w-]*)/g)].map((m) => m[1]));
   assert.ok(new Set(used).size >= 10);
   for (const cmd of used) assert.match(usage, new RegExp('(lab\\.mjs |\\| )' + cmd + '( |$)', 'm'), cmd);
+});
+
+test('skill docs list every bridge command', async () => {
+  const usage = (await bridge([])).err;
+  const used = new Set(docs().flatMap((f) => [...read(f).matchAll(/bridge\.mjs ([a-z][\w-]*)/g)].map((m) => m[1])));
+  for (const cmd of ['start', 'stop', 'try', 'revise', 'close']) assert.ok(used.has(cmd), cmd + ' is not documented');
+  for (const cmd of used) assert.match(usage, new RegExp('(bridge\\.mjs | \\| )' + cmd + ' ', 'm'), cmd);
+  assert.match(read('steps/trials.md'), /Claude Code/);
 });
 
 test('the documented sequence runs config before up', () => {

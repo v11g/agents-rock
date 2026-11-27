@@ -1,4 +1,5 @@
 // Runs alone inside the loader container: no imports from lib/. percentile is a copy of lib/stats.mjs.
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
@@ -7,14 +8,7 @@ export function percentile(sorted, p) {
   return sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
 }
 
-export const LIMITS = { requestMs: 30000 };
-const okStatus = (q, status) => (status >= 200 && status < 300) || (q.expect ?? []).includes(status);
-
-function pick(requests, total) {
-  let x = Math.random() * total;
-  for (const q of requests) if ((x -= q.weight) < 0) return q;
-  return requests.at(-1);
-}
+export const LIMITS = { requestMs: 30000, bodyBytes: 64 * 1024 };
 
 // A JSON body goes out as application/json unless the request names its own content-type.
 function init(q) {
@@ -30,7 +24,8 @@ async function fire(target, q, deadline) {
   try {
     const res = await fetch(target + q.path, { ...init(q), signal });
     await res.arrayBuffer();
-    return { kind: okStatus(q, res.status) ? 'ok' : 'failed', ms: performance.now() - t0 };
+    const ok = (res.status >= 200 && res.status < 300) || (q.expect ?? []).includes(res.status);
+    return { kind: ok ? 'ok' : 'failed', ms: performance.now() - t0 };
   } catch {
     return { kind: deadline.aborted ? 'cancelled' : 'failed', ms: 0 };
   }
@@ -39,7 +34,8 @@ async function fire(target, q, deadline) {
 async function worker(cfg, stats, deadline) {
   const total = cfg.requests.reduce((n, q) => n + q.weight, 0);
   while (!deadline.aborted) {
-    const q = pick(cfg.requests, total);
+    let x = Math.random() * total;
+    const q = cfg.requests.find((r) => (x -= r.weight) < 0) ?? cfg.requests.at(-1);
     const r = await fire(cfg.target, q, deadline);
     if (r.kind === 'ok') stats[q.name].lat.push(r.ms);
     else stats[q.name][r.kind]++;
@@ -65,22 +61,43 @@ export async function runWorkload(cfg) {
   return { seconds: cfg.seconds, endpoints };
 }
 
-// One seed request: its status, or why it got none. The cap covers headers and body.
-async function seedOne(target, q) {
+// One request sent once: its status and body, or (status) why it got none. The cap covers headers and body.
+async function once(target, q) {
   try {
     const res = await fetch(target + q.path, { ...init(q), signal: AbortSignal.timeout(LIMITS.requestMs) });
-    await res.arrayBuffer();
-    return res.status;
+    return { status: res.status, type: res.headers.get('content-type') ?? '', body: Buffer.from(await res.arrayBuffer()) };
   } catch (e) {
-    return e.name === 'TimeoutError' ? `aborted after ${LIMITS.requestMs / 1000} s` : e.cause?.code ?? e.message;
+    return { status: e.name === 'TimeoutError' ? `aborted after ${LIMITS.requestMs / 1000} s` : e.cause?.code ?? e.message, body: null };
   }
+}
+
+// Parsed JSON when the content type says JSON, else text; a large body as its hash.
+function bodyOf(r) {
+  if (!r.body) return null;
+  if (r.body.length > LIMITS.bodyBytes) return { sha256: createHash('sha256').update(r.body).digest('hex'), bytes: r.body.length };
+  const text = r.body.toString('utf8');
+  try {
+    return /json/i.test(r.type) ? JSON.parse(text) : text;
+  } catch {
+    return text;
+  }
+}
+
+// --check: every request once, in order, one client: what the app answers (compared between baseline and revisions).
+export async function runCheck(cfg) {
+  const responses = [];
+  for (const q of cfg.requests) {
+    const r = await once(cfg.target, q);
+    responses.push({ name: q.name, status: r.status, body: bodyOf(r) });
+  }
+  return { responses };
 }
 
 // --seed: sequential, repeat times; created counts 2xx only and the first other outcome stops the seed.
 export async function runSeed(cfg) {
   let created = 0;
   for (const q of Array.from({ length: cfg.repeat }, () => cfg.requests).flat()) {
-    const status = await seedOne(cfg.target, q);
+    const { status } = await once(cfg.target, q);
     if (!(status >= 200 && status < 300)) return { created, failed: 1, stopped: `${q.method} ${q.path} -> ${status}` };
     created++;
   }
@@ -88,9 +105,9 @@ export async function runSeed(cfg) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const seed = process.argv[2] === '--seed';
-  const cfg = JSON.parse(readFileSync(process.argv[seed ? 3 : 2], 'utf8'));
-  const out = seed ? await runSeed(cfg) : await runWorkload(cfg);
+  const mode = { '--seed': runSeed, '--check': runCheck }[process.argv[2]];
+  const cfg = JSON.parse(readFileSync(process.argv[mode ? 3 : 2], 'utf8'));
+  const out = await (mode ?? runWorkload)(cfg);
   console.log(JSON.stringify(out));
   if (out.stopped) console.error(`seed stopped at ${out.stopped}`);
   if (out.stopped) process.exitCode = 1;

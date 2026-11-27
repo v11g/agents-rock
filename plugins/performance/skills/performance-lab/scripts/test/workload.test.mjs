@@ -1,7 +1,8 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { LIMITS, percentile, runSeed, runWorkload } from '../workload.mjs';
+import { createHash } from 'node:crypto';
+import { LIMITS, percentile, runCheck, runSeed, runWorkload } from '../workload.mjs';
 import { percentile as shared } from '../lib/stats.mjs';
 
 const routes = {
@@ -17,8 +18,14 @@ const routes = {
   '/made': (q, s) => { s.statusCode = 201; s.end(); },
   '/422': (q, s) => { s.statusCode = 422; s.end(); },
   '/echo': (q, s) => { s.statusCode = q.headers['content-type'] === 'application/json' ? 201 : 415; s.end(); },
+  '/json': (q, s) => { s.setHeader('content-type', 'application/json; charset=utf-8'); s.end('{"a":[1,{"b":null}]}'); },
+  '/big': (q, s) => s.end('x'.repeat(70000)),
 };
-const server = http.createServer((q, s) => routes[q.url](q, s));
+const seen = [];
+const server = http.createServer((q, s) => {
+  seen.push({ url: q.url, check: q.headers['x-check'] === '1' });
+  routes[q.url](q, s);
+});
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const target = 'http://127.0.0.1:' + server.address().port;
 after(() => { server.closeAllConnections(); server.close(); });
@@ -107,4 +114,20 @@ test('a JSON body is sent as application/json unless the request names its own c
   const r = await run([post('json'), post('typed', { headers: { 'Content-Type': 'text/plain' } })]);
   assert.ok(r.endpoints.json.ok > 0 && r.endpoints.json.failed === 0, JSON.stringify(r.endpoints.json));
   assert.ok(r.endpoints.typed.failed > 0 && r.endpoints.typed.ok === 0, JSON.stringify(r.endpoints.typed));
+});
+
+const RESPONSES = [{ name: 'j', status: 200, body: { a: [1, { b: null }] } }, { name: 't', status: 200, body: 'a' },
+  { name: 'n', status: 404, body: '' }, { name: 'p', status: 201, body: '' }];
+const big = { sha256: createHash('sha256').update('x'.repeat(70000)).digest('hex'), bytes: 70000 };
+
+test('check sends every request once in order and records status and body', async () => {
+  const marked = (q) => ({ ...q, headers: { ...q.headers, 'x-check': '1' } });
+  const requests = [get('j', '/json'), get('t', '/a'), get('n', '/404'), { name: 'p', method: 'POST', path: '/echo', body: { a: 1 } }];
+  seen.length = 0;
+  assert.deepEqual(await runCheck({ target, requests: requests.map(marked) }), { responses: RESPONSES });
+  assert.deepEqual(seen.filter((s) => s.check).map((s) => s.url), ['/json', '/a', '/404', '/echo']);
+});
+
+test('a large body is kept as its hash', async () => {
+  assert.deepEqual(await runCheck({ target, requests: [get('big', '/big')] }), { responses: [{ name: 'big', status: 200, body: big }] });
 });

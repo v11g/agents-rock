@@ -1,5 +1,8 @@
 import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
+
+export const labRoot = () => process.env.PERFORMANCE_LAB_HOME || join(homedir(), '.performance-lab');
 
 export const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
 export const within = (base, p) => p === base || p.startsWith(base + sep);

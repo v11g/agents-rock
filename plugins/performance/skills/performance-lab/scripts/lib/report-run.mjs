@@ -6,6 +6,8 @@ import { readJson } from './paths.mjs';
 import { compareRuns } from './compare.mjs';
 import { renderReport } from './report-html.mjs';
 import { renderSummary } from './summary-md.mjs';
+import { listTrials } from './trial-store.mjs';
+import { baselineOf } from './trial-view.mjs';
 
 // {<name>: parsed <dir>/<name>.json}, empty when the folder is missing.
 function jsonIn(dir) {
@@ -19,11 +21,17 @@ function comparison(c) {
   return { from: c.run.from, rows: compareRuns(before, c.findings) };
 }
 
+// What renderReport takes; throws unless check is clean. Each trial carries its baseline (or null).
+export function reportContext(runDir) {
+  const c = checked(runDir);
+  const trials = listTrials(runDir).map((t) => ({ ...t, base: baselineOf(c.dir, t.trial.scale) }));
+  return { ...c, scales: jsonIn(join(c.dir, 'scales')), compare: comparison(c), trials };
+}
+
 // lab.mjs report <runDir>: refuses unless check is clean; writes report.html and summary.md.
 export function reportRun(runDir) {
-  const c = checked(runDir);
-  const all = { ...c, scales: jsonIn(join(c.dir, 'scales')), compare: comparison(c) };
-  writeInside(c.dir, 'report.html', renderReport(all));
-  writeInside(c.dir, 'summary.md', renderSummary(all));
-  return { report: join(c.dir, 'report.html'), summary: join(c.dir, 'summary.md') };
+  const all = reportContext(runDir);
+  writeInside(all.dir, 'report.html', renderReport(all));
+  writeInside(all.dir, 'summary.md', renderSummary(all));
+  return { report: join(all.dir, 'report.html'), summary: join(all.dir, 'summary.md') };
 }

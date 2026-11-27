@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { profile } from '../lib/measure.mjs';
-import { readJson } from './helpers.mjs';
+import { readJson, tmp, cli } from './helpers.mjs';
 import { at, SANDBOX } from './up-helpers.mjs';
-import { measureRun, writePerf, state, NODE_PERF, WORKLOAD } from './measure-helpers.mjs';
+import { measureRun, writePerf, state, nth, NODE_PERF, WORKLOAD, LOAD_OUT } from './measure-helpers.mjs';
 
 const WORK = /exec -T loader node \/workload\.mjs \/workload\.json$/;
 
@@ -101,4 +101,45 @@ test('a truncated profile file yields profileMissing with the parse error and ke
   const f = readJson(join(dir, 'findings', '1.json'));
   assert.match(f.profileMissing, /^unreadable profile file 1-0\.cpuprofile: .*JSON/);
   assert.deepEqual([f.endpoints.list.ok, f.functions, f.cpuSeconds], [10, [], 0]);
+});
+
+// The workload answers p95 = 9 + window number, so each window's output can be told apart.
+const loadHook = () => ['/workload\\.mjs /workload\\.json', 0, '', nth(join(tmp(), 'n'),
+  `const o = ${LOAD_OUT}; o.endpoints.list.p95 = 9 + n; process.stdout.write(JSON.stringify(o)); process.exit(0);`)];
+
+test('profile with runs 3 opens three windows and writes three repeats', async () => {
+  const { dir, lines } = measureRun([loadHook()]);
+  const out = await profile(dir, 1, { runs: 3 });
+  assert.equal(lines().filter((x) => /--force-recreate app$/.test(x)).length, 3);
+  const reps = [1, 2, 3].map((i) => readJson(join(dir, 'repeats', '1', `${i}.json`)));
+  assert.deepEqual(reps.map((r) => r.endpoints.list.p95), [10, 11, 12]);
+  assert.equal(readJson(join(dir, 'findings', '1.json')).endpoints.list.p95, 10, 'findings come from window 1');
+  assert.deepEqual(out, { scale: 1, runs: reps });
+  const total = Object.entries(reps[0].cpu).find(([k]) => k.endsWith(':main'))[1];
+  assert.equal(total, readJson(join(dir, 'findings', '1.json')).functions.find((f) => f.name === 'main').share * 100);
+  assert.equal(reps[0].script, undefined);
+});
+
+test('runs defaults to one and writes no repeats', async () => {
+  const { dir } = measureRun();
+  const out = await profile(dir, 1);
+  assert.equal(out.findings, 'findings/1.json');
+  assert.equal(existsSync(join(dir, 'repeats')), false);
+});
+
+test('runs outside 1..5 is refused', async () => {
+  const { dir, lines } = measureRun();
+  for (const runs of [0, 6, 1.5, NaN]) await assert.rejects(profile(dir, 1, { runs }), /runs must be 1 to 5/);
+  assert.equal(at(lines(), /--force-recreate/), -1);
+  const r = cli('profile', dir, '--scale', '1', '--runs', '9');
+  assert.deepEqual([r.status, r.err.trim()], [1, 'runs must be 1 to 5']);
+});
+
+test('a window with a missing or unreadable profile records cpu null and keeps its endpoints', async () => {
+  const bad = { '1-0.cpuprofile': '{"nodes": [', '1-0.maps.json': '{}' };
+  const cp = nth(join(tmp(), 'n'), `if (n === 1) { ${writePerf(NODE_PERF)} } if (n === 2) { ${writePerf(bad)} }`);
+  const { dir } = measureRun([['cp app:/perf', 0, '', cp]]);
+  const out = await profile(dir, 1, { runs: 3 });
+  assert.deepEqual(out.runs.map((r) => r.cpu === null), [false, true, true]);
+  assert.deepEqual(out.runs.map((r) => r.endpoints.list.ok), [10, 10, 10]);
 });

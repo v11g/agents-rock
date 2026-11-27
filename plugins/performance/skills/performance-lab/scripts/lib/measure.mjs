@@ -6,6 +6,7 @@ import { guard } from './teardown.mjs';
 import { PG_QUERY, PG_RESET, parsePg, queryShares } from './pgstats.mjs';
 import { freshRaw, writeFindings } from './findings.mjs';
 import { scriptWindow } from './script-run.mjs';
+import { checkRuns, repeat } from './repeats.mjs';
 
 export const runtimeBin = (sandbox) => sandbox.runtimeBin ?? (sandbox.runtime === 'python' ? 'python' : 'node');
 
@@ -58,21 +59,23 @@ async function window(dir, { sandbox, workload }) {
   return { endpoints, queries: stats === null ? [] : queryShares(parsePg(stats), Object.values(endpoints)) };
 }
 
-async function serverWindow(dir, scenario, scale) {
+async function serverWindow(dir, scenario, { scale, key }) {
   await startApp(dir, scenario.sandbox, ['--force-recreate']);
   const measured = await window(dir, scenario);
-  const raw = freshRaw(dir, scale);
+  const raw = freshRaw(dir, key);
   const closed = await closeWindow(dir, scenario.sandbox, raw);
-  const out = writeFindings(dir, { scale, raw, ...measured, ...closed });
   await startApp(dir, scenario.sandbox);
-  return out;
+  return { scale, raw, ...measured, ...closed };
 }
 
-// lab.mjs profile <runDir> --scale N: one measurement window; any failure tears the sandbox down (unless keep).
+// lab.mjs profile <runDir> --scale N [--runs K]: K measurement windows (K > 1 also writes repeats/<scale>/<i>.json);
+// any failure tears the sandbox down (unless keep).
 export async function profile(runDir, scale, opts = {}) {
   const { run, scenario, lab } = openRun(runDir);
   const dir = join(lab, 'runs', run.id);
   checkScale(scale);
+  const runs = checkRuns(opts.runs ?? 1);
   const work = scenario.sandbox.kind === 'script' ? scriptWindow : serverWindow;
-  return guard(dir, opts, () => work(dir, scenario, scale));
+  const open = (key) => work(dir, scenario, { scale, key });
+  return guard(dir, opts, async () => (runs === 1 ? writeFindings(dir, await open(scale)) : repeat(dir, open, { scale, runs })));
 }

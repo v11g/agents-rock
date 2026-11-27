@@ -121,6 +121,16 @@ test('perf-agent profiles only between start and stop', async () => {
   assert.ok(!fns.includes('warmup'));
 });
 
+test('a script writes its own duration to script-time.json, and a child that outlives it does not', async () => {
+  const dir = tmp();
+  const child = "require('child_process').spawn(process.execPath, ['-e', 'setTimeout(() => {}, 600)'], { stdio: 'ignore', detached: true }).unref();";
+  const r = spawnSync(process.execPath, ['-e', `${child} const t = Date.now(); while (Date.now() - t < 200);`], { env: envFor(dir, { PERF_WINDOW: 'all' }) });
+  assert.equal(r.status, 0, String(r.stderr));
+  await sleep(900);
+  const { seconds } = readJson(join(dir, 'script-time.json'));
+  assert.ok(seconds >= 0.2 && seconds < 0.55, String(seconds));
+});
+
 test('perf-agent writes maps for built files', () => {
   const dir = tmp();
   const r = spawnSync(process.execPath, [join(MAPS, 'server.js')], { env: envFor(dir, { PERF_WINDOW: 'all' }) });

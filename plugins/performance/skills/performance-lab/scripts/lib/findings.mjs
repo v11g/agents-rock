@@ -16,7 +16,7 @@ const parse = (dir, f) => {
 const load = (dir, ext) => (existsSync(dir) ? readdirSync(dir) : []).filter((f) => f.endsWith(ext)).map((f) => parse(dir, f));
 
 // A truncated or garbled profile (e.g. the app died while writing it) is a missing profile, not a failed run.
-function measured(py, perf, ctx) {
+export function measured(py, perf, ctx) {
   try {
     return { m: (py ? python : node)(perf, ctx) };
   } catch (e) {
@@ -25,11 +25,11 @@ function measured(py, perf, ctx) {
   }
 }
 
-// An empty raw/<scale>/ for one window: a repeated scale never mixes in an older window's files.
-export function freshRaw(dir, scale) {
-  rmSync(insideDir(dir, `raw/${scale}`), { recursive: true, force: true });
-  writeInside(dir, `raw/${scale}/.window`, '');
-  return insideDir(dir, `raw/${scale}`);
+// An empty raw/<key>/ for one window (key: the scale, or <scale>-<i> for repeated windows): never mixes in older files.
+export function freshRaw(dir, key) {
+  rmSync(insideDir(dir, `raw/${key}`), { recursive: true, force: true });
+  writeInside(dir, `raw/${key}/.window`, '');
+  return insideDir(dir, `raw/${key}`);
 }
 
 const add = (a, r) => ({ ...a, self: a.self + r.self, total: a.total + r.total });

@@ -4,6 +4,7 @@ import { ceilingPct, esc } from './report-order.mjs';
 import { method, notes } from './report-method.mjs';
 import { findings, notMeasured } from './report-findings.mjs';
 import { proposals, ruledOut, suspected } from './report-proposals.mjs';
+import { trialsSection } from './report-trials.mjs';
 
 const TEMPLATE = readFileSync(new URL('../../assets/report.html', import.meta.url), 'utf8');
 const count = (list) => (list?.length ? ` · ${list.length}` : '');
@@ -36,7 +37,8 @@ function compare(c) {
 function sections(c) {
   const head = (id, title, body) => ({ id, title, html: `<section${id === 'verdict' ? ' class="verdict"' : ''} id="${id}">${body}</section>` });
   const h2 = (t) => `<h2>${t}</h2>`;
-  return [head('verdict', 'Verdict', verdict(c)), head('method', 'Method', h2('Method') + method(c)),
+  const trials = c.trials?.length ? [head('trials', `Trials${count(c.trials)}`, h2('Trials') + trialsSection(c))] : [];
+  return [head('verdict', 'Verdict', verdict(c)), ...trials, head('method', 'Method', h2('Method') + method(c)),
     head('findings', 'Findings', h2('Findings') + findings(c)), ...(c.compare ? [head('compared', 'Compared', compare(c))] : []),
     head('proposals', `Proposals${count(c.data.proposals)}`, h2('Proposals <small>· by gain ÷ effort</small>') + proposals(c)),
     head('ruled-out', `Ruled out${count(c.data.ruledOut)}`, h2('Ruled out') + ruledOut(c)),
@@ -44,7 +46,7 @@ function sections(c) {
     head('not-measured', 'Not measured', h2('Not measured') + notMeasured(c))];
 }
 
-// c: {data, findings, scales, labels, run, scenario, lab?, compare?: {from, rows}}. All text is escaped.
+// c: {data, findings, scales, labels, run, scenario, dir, lab?, compare?: {from, rows}, trials?}. All text is escaped.
 export function renderReport(c) {
   const parts = sections(c);
   const nav = `<nav>${parts.map((s) => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}</nav>`;

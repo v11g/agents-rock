@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{title}}</title>
+<title>{{title}}</title><link rel="icon" href="data:,">
 <style>
 :root{--paper:#e8ecef;--sheet:#fbfcfd;--ink:#141c24;--ink-dim:#5d6c78;--rule:#d3dbe1;--grid:#edf1f4;--meter:#44586a;--mark:#b4232f;--mark-soft:#b4232f14;--ok:#2f6b4a;--ok-soft:#2f6b4a14;--hi:#fbf1cf;--hi-line:#c8960c;--c3:#a9bccb;
 --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Liberation Serif",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
@@ -48,8 +48,47 @@ ul.plain{margin:.5rem 0 0;padding-left:1.1rem}ul.plain li{margin:.35rem 0}
 .n{text-align:right}
 .note{margin:.5rem 0 0;font-size:.88rem;color:var(--mark);font-weight:600}
 .delta{font-weight:700}.delta.down{color:var(--ok)}.delta.up{color:var(--mark)}
-a:focus-visible,summary:focus-visible{outline:2px solid var(--hi-line);outline-offset:2px}
+a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--hi-line);outline-offset:2px}
+.act{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.8rem;padding-top:.7rem;border-top:1px dashed var(--rule)}
+.act small{color:var(--ink-dim);font-size:.8rem}.act small.warn{color:var(--mark)}
+.trybtn{font:600 .86rem var(--sans);border:1px solid var(--ok);color:#fff;background:var(--ok);border-radius:.3rem;padding:.35rem .9rem;cursor:pointer}
+.trybtn[disabled]{opacity:.55;cursor:default}
+.agentlink{font:600 .84rem var(--sans);border:1px solid var(--hi-line);background:var(--hi);color:var(--ink);border-radius:.3rem;padding:.3rem .8rem;text-decoration:none}
+#trials{border-left:4px solid var(--ok)}#trials .agentlink{padding:.1rem .5rem}
+.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:.5rem 1rem;border-radius:.4rem;font-size:.88rem;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
 </style>
 </head><body><div class="page">
 {{page}}
-</div></body></html>
+</div><div class="toast" id="toast" role="status"></div>
+<script>
+(() => {
+  // Served by the bridge at /r/<runId>/?t=<token>: every URL is built from this page's own location.
+  const pre = location.protocol.startsWith('http') && (location.pathname.match(/^\/r\/[^/]+/) || [])[0];
+  const q = location.search;
+  const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2500); };
+  if (pre) document.querySelectorAll('a[data-trial]').forEach((a) => { a.href = pre + '/trial/' + a.dataset.trial + q; });
+  const copy = (b) => navigator.clipboard.writeText(b.dataset.request).then(() => toast('Copied: paste it to your agent'), () => prompt('Copy this request', b.dataset.request));
+  let leaving = false;
+  async function start(b) {
+    b.disabled = true;
+    leaving = true;
+    let ok = false;
+    try {
+      const r = await fetch(pre + '/api/try' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ proposal: b.dataset.proposal }) });
+      const body = await r.json().catch(() => ({}));
+      ok = r.ok;
+      if (ok) location.href = pre + '/trial/' + body.n + q;
+      else toast(body.error || 'could not start the trial');
+    } catch {
+      toast('the bridge did not answer');
+    } finally {
+      if (!ok) { b.disabled = false; leaving = false; }
+    }
+  }
+  document.querySelectorAll('button[data-proposal]').forEach((b) => {
+    if (!pre) b.textContent = 'Copy request';
+    b.onclick = () => (pre ? start(b) : copy(b));
+  });
+  if (pre) new EventSource(pre + '/api/events' + q).addEventListener('update', () => leaving || location.reload());
+})();
+</script></body></html>
