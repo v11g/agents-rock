@@ -103,6 +103,7 @@ rather than a hang.
 | `presales`           | Pre-sales toolkit: interview-driven architecture documentation with interactive diagrams and provenance-tagged facts, AI-aware project estimation with a Lavish score review, and CES-branded client proposals. | 3.3.1   |
 | `lmk`                | Terminal-native visual explainer: explains the current topic with cheap diagrams (flowcharts, sequences, timelines, tables) rendered directly in the terminal via a bundled Mermaid renderer. | 0.1.0   |
 | `reasoning`          | Reasoning toolkit: classify a problem, pick a fitting framework, and work it to a testable next step — with evidence and assumptions kept apart.                                              | 0.5.0   |
+| `performance`        | Performance lab: profile a project in an isolated Docker sandbox, measure how it behaves as data grows, and report ranked, evidence-backed fixes. | 0.1.0   |
 
 ## Skills
 
@@ -120,6 +121,7 @@ for automatically by the agent when the task fits.
 
 - **[business-analyst](./plugins/business-analyst/skills/business-analyst/SKILL.md)** (`business-analyst`) — Interview-driven requirements discovery: turns raw client input (emails, notes, transcripts) into a validated requirements package (requirements.md + requirements.json) with labeled facts, open questions, and a readiness gate; triggers on asks to analyze client requirements, run discovery, or clarify a vague request. `new-lead` offers it as optional step 0 when installed.
 - **[draft-scope](./plugins/business-analyst/skills/draft-scope/SKILL.md)** (`business-analyst`) — Drafts a workflow-based scope document (problems, systems, step lines, features, assumptions, client questions) from raw emails and call transcripts as an editable DOCX; every line cites its source. The PO edits it, then uses it with business-analyst.
+- **[performance-lab](./plugins/performance/skills/performance-lab/SKILL.md)** (`performance`) — Profiles a project in an isolated Docker sandbox, measures how it behaves as data grows, and reports ranked, evidence-backed fixes; triggers on asks to find why an app is slow or what limits it.
 - **[analyze-requirements](./plugins/presales/skills/analyze-requirements/SKILL.md)** (`presales`) — Interview-driven architecture documentation with interactive diagrams and provenance-tagged facts; triggers on asks for architecture docs, C4 diagrams, ADRs, or a threat model.
 - **[estimate](./plugins/presales/skills/estimate/SKILL.md)** (`presales`) — Interview-driven, AI-aware project estimation that prices scope from weighted factor scores, with a score review page opened in Lavish; triggers on asks for an estimate, effort sizing, or a quote. It gives a price, not a timeline.
 - **[proposal](./plugins/presales/skills/proposal/SKILL.md)** (`presales`) — Pre-sales client proposal built as a CES-branded web page with PDF, Word and Excel downloads; triggers on asks for a proposal, client pitch, or "something I can send the client".
@@ -139,6 +141,9 @@ plugins/<plugin>/
     ├── scripts/         zero-dep scripts the skill invokes
     └── workflows/       Workflow scripts the skill invokes
 ```
+
+`npm test` runs every plugin's tests. The performance-lab end-to-end tests need Docker and take minutes, so they
+run only on request: `PERF_E2E=1 npm test`.
 
 ## Bundling a plugin
 

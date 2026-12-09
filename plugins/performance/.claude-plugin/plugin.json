@@ -1,0 +1,9 @@
+{
+  "name": "performance",
+  "description": "Performance lab: profile a project in an isolated Docker sandbox, measure how it behaves as data grows, and report ranked, evidence-backed fixes.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Truong Vu",
+    "email": "vukhanhtruong@gmail.com"
+  }
+}

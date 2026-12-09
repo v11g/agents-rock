@@ -1,0 +1,63 @@
+{
+ "intervalMs": 10,
+ "ticks": 200,
+ "busyObservations": 50,
+ "frames": [
+  {
+   "file": "/app/main.py",
+   "line": 10,
+   "name": "handle",
+   "self": 5,
+   "total": 40
+  },
+  {
+   "file": "/usr/local/lib/python3.14/site-packages/shop/cart.py",
+   "line": 3,
+   "name": "total_price",
+   "self": 20,
+   "total": 30
+  },
+  {
+   "file": "/usr/local/lib/python3.14/site-packages/requests/api.py",
+   "line": 60,
+   "name": "get",
+   "self": 10,
+   "total": 10
+  },
+  {
+   "file": "/usr/local/lib/python3.14/site-packages/acme/shop/tax.py",
+   "line": 1,
+   "name": "tax",
+   "self": 8,
+   "total": 8
+  },
+  {
+   "file": "/usr/local/lib/python3.14/site-packages/acme/other/util.py",
+   "line": 1,
+   "name": "util",
+   "self": 4,
+   "total": 4
+  },
+  {
+   "file": "/usr/local/lib/python3.14/json/encoder.py",
+   "line": 200,
+   "name": "encode",
+   "self": 2,
+   "total": 2
+  },
+  {
+   "file": "/perf-lib/perf_run.py",
+   "line": 150,
+   "name": "hand_over",
+   "self": 0,
+   "total": 45
+  },
+  {
+   "file": "<frozen runpy>",
+   "line": 1,
+   "name": "_run_code",
+   "self": 0,
+   "total": 45
+  }
+ ]
+}

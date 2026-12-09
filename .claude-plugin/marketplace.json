@@ -61,6 +61,19 @@
       "keywords": ["reasoning", "problem-solving", "root-cause", "double-diamond", "systems-thinking", "causal-loop", "systemic-design", "analysis"],
       "category": "documentation",
       "strict": false
+    },
+    {
+      "name": "performance",
+      "source": "./plugins/performance",
+      "description": "Performance lab: profile a project in an isolated Docker sandbox, measure how it behaves as data grows, and report ranked, evidence-backed fixes.",
+      "version": "0.1.0",
+      "author": {
+        "name": "Truong Vu",
+        "email": "vukhanhtruong@gmail.com"
+      },
+      "keywords": ["performance", "profiling", "docker"],
+      "category": "development",
+      "strict": false
     }
   ]
 }
