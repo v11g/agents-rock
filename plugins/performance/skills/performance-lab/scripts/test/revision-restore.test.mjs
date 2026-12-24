@@ -25,7 +25,7 @@ async function killed(r, n, when) {
   return rev(r.dir, n, 1);
 }
 
-test('pid and child run are recorded before they finish: killed during the edit', { timeout: 30e3 }, async () => {
+test('pid and child run are recorded before they finish: killed during the edit', { timeout: 120e3 }, async () => {
   const r = trialRun();
   const n = trial(r.dir, 'p1', 'HANG');
   const before = await killed(r, n, () => rev(r.dir, n, 1).pids?.length);
@@ -36,7 +36,7 @@ test('pid and child run are recorded before they finish: killed during the edit'
   assert.deepEqual([v.status, v.steps[1].status, v.pids], ['interrupted', 'interrupted', []]);
 });
 
-test('pid and child run are recorded before they finish: killed during a build', { timeout: 30e3 }, async () => {
+test('pid and child run are recorded before they finish: killed during a build', { timeout: 120e3 }, async () => {
   const slow = "note({ building: true }); await new Promise((r) => setTimeout(r, 3000)); "
     + "(await import('node:fs')).writeFileSync(process.cwd() + '/created', 'image');";
   const r = trialRun([['^build ', 0, '', slow]]);

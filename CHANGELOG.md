@@ -4,6 +4,15 @@
 
 ### Added
 
+New `performance` plugin with the `performance-lab` skill. Point it at a Node
+or Python project and it profiles the app inside a Docker sandbox that has no
+internet and cannot reach your machine's services, measures how it behaves as
+data grows, and writes an HTML report with ranked fixes, each backed by
+measured evidence and a savings ceiling. From the report, "Try this fix" starts
+a trial: an agent applies the fix on its own branch, re-measures, and keeps
+every attempt as a revision you can compare and chat about. Nothing is merged
+for you. (`performance` 0.1.0)
+
 The workflow-based score review opens in Lavish. Writing the page starts
 `npx -y lavish-axi@0.1.97`, so a note on any card is a question the agent
 answers in place, and the page's Finish button sends the final scores straight

@@ -47,8 +47,11 @@ test('weights split requests roughly by weight', async () => {
   const r = await run([get('a', '/a'), get('b', '/b', { weight: 3 })]);
   const { a, b } = r.endpoints;
   const share = a.count / (a.count + b.count);
-  assert.ok(a.count + b.count >= 200, 'enough samples: ' + (a.count + b.count));
-  assert.ok(share > 0.25 * 0.85 && share < 0.25 * 1.15, 'share ' + share);
+  const n = a.count + b.count;
+  assert.ok(n >= 200, 'enough samples: ' + n);
+  // picks are random: allow 4 standard deviations of a binomial share, so the test fails ~1 in 15,000 runs
+  const tol = 4 * Math.sqrt(0.25 * 0.75 / n);
+  assert.ok(Math.abs(share - 0.25) < tol, `share ${share}, tolerance ${tol}`);
 });
 
 test('failures are kept apart from latency', async () => {

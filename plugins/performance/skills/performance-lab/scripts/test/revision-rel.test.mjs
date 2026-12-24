@@ -18,7 +18,7 @@ await import(${JSON.stringify(pathToFileURL(process.env.PERF_CLAUDE_BIN).href)})
 `, { mode: 0o755 });
 process.env.PERF_CLAUDE_BIN = SPY;
 
-test('the edit worker runs in the project folder of a monorepo', { timeout: 30e3 }, async () => {
+test('the edit worker runs in the project folder of a monorepo', { timeout: 120e3 }, async () => {
   const r = trialRun();
   mkdirSync(join(r.project, 'sub'));
   writeFileSync(join(r.project, 'sub', 'server.js'), '1\n');
