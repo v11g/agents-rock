@@ -43,6 +43,17 @@ aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,92vw);background:var
 aside.open{transform:none}@media (prefers-reduced-motion:reduce){aside{transition:none}}
 aside h2{font:600 1.2rem var(--serif);margin:0 0 .6rem}aside ul{padding-left:1.1rem;margin:.4rem 0}aside li{margin:.25rem 0;font-size:.9rem}
 .mock{position:fixed;left:.8rem;bottom:.8rem;font-size:.72rem;background:var(--bad);color:#fff;padding:.2rem .6rem;border-radius:3px}
+.how{border:1px dashed var(--rule);border-radius:.45rem;padding:.8rem 1rem .9rem;margin:0 0 1.1rem;background:var(--paper)}
+.how summary{cursor:pointer;font:600 .9rem var(--sans)}.how summary span{color:var(--dim);font-weight:400}
+.flow{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;margin:.8rem 0 .4rem}
+.fbox{border:1px solid var(--rule);border-radius:.4rem;background:var(--sheet);padding:.45rem .65rem;min-width:7.5rem;max-width:12rem;font-size:.84rem;line-height:1.35}
+.fbox b{display:block;font-weight:600}.fbox small{color:var(--dim)}
+.fbox.probe{border:2px solid var(--warn);background:var(--warn-soft)}.fbox.out{border-style:dashed}
+.fbox.zone{border-radius:.6rem;border:1.5px solid var(--meter);padding:.4rem;display:flex;gap:.4rem;align-items:stretch;max-width:none;background:transparent;position:relative}
+.fbox.zone>em{position:absolute;top:-.6rem;left:.6rem;font:600 .7rem var(--sans);background:var(--paper);padding:0 .3rem;color:var(--meter);font-style:normal}
+.arr{align-self:center;color:var(--dim);padding:0 .35rem;font-size:1.1rem}
+.facts{margin:.5rem 0 0;padding-left:1.2rem;font-size:.86rem}.facts li{margin:.2rem 0}
+.legend{font-size:.78rem;color:var(--dim);margin-top:.3rem}.legend i{display:inline-block;width:.8rem;height:.8rem;border:2px solid var(--warn);background:var(--warn-soft);vertical-align:-2px;margin-right:.3rem;border-radius:2px}
 </style></head><body><div class="page">
 <header>
   <div><h1>apps/api performance report</h1>
@@ -133,7 +144,39 @@ const P = {
  size: () => `<h2>Size</h2><p class="lead">Not a web build: no <code>dist/</code>, <code>build/</code> or <code>.next/static</code> output after the sandbox build, so delivery size was not measured.</p>`,
  history: () => `<h2>History</h2><p class="lead">No guard comparison was asked for. Ask for one to compare two revisions with the same scenario, for example <code>main</code> against this branch.</p>`,
 };
-function show(id){ score.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed', t.dataset.id===id)); panel.innerHTML = P[id](); }
+
+// How each dimension is measured: generated from scenario.json (routes, services) — deterministic.
+const box = (t, sub, k='') => `<div class="fbox ${k}"><b>${t}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+const zone = (label, inner) => `<div class="fbox zone"><em>${label}</em>${inner}</div>`;
+const arr = (t='→') => `<span class="arr">${t}</span>`;
+const how = (title, flow, facts) => `<details class="how" open><summary>How this is measured <span>· ${title}</span></summary><div class="flow">${flow}</div><div class="legend"><i></i>where the reading is taken</div><ol class="facts">${facts.map(f=>`<li>${f}</li>`).join('')}</ol></details>`;
+const HOW = {
+ speed: how('CPU sampler inside the app, one profiled window per scale',
+   box('loader','sends the workload')+arr()+zone('app container', box('your code','handlers, services')+arr('⇠')+box('CPU sampler','reads every stack each 10 ms','probe'))+arr()+box('function shares','findings/&lt;scale&gt;.json','out'),
+   ['The loader sends the same request mix as the timing windows, for 15 s.','A sampler inside the app records which function is on the stack, every 10 ms (Node: inspector; Python: all threads).','A function\'s share = samples where it was on the stack ÷ all busy samples. Under 2 % is hidden. These windows are never used for latency: the sampler slows the app.']),
+ latency: how('timer in the loader, profiler off',
+   box('loader','starts a timer','probe')+arr('GET /overview →')+zone('app container', box('route handler')+arr()+box('your code'))+arr()+box('Postgres','sandbox DB')+arr('← response')+box('loader','stops the timer at the last byte','probe'),
+   ['Each request is timed from sending it to receiving the last byte of the response, by the loader, outside the app.','5 windows × 15 s per scale; nothing is attached to the app while it is timed.','p50/p95/p99 per route come from successful requests only; the spread between windows is the noise trials start from.']),
+ memory: how('cgroup counters around the whole app container',
+   box('loader','workload, 15 s')+arr()+zone('cgroup of the app container (all workers)', box('worker 1')+box('worker 2')+box('memory.peak · cpu.stat','read before and after each window','probe'))+arr()+box('per-window readings','timing/&lt;scale&gt;.json','out'),
+   ['Linux counts memory and CPU for the whole container, so every worker process is included.','memory.peak is reset before each window and read after it; memory.current is also sampled every 250 ms.','A limit (if set) is checked against every window, not just the median.']),
+ leaks: how('two fresh processes, memory read after garbage collection',
+   box('fresh app process','×2, separate from timing')+arr()+box('warm-up batch')+arr()+box('10 batches','the workload × N')+arr()+box('force GC → read live memory','after every batch: 11 readings','probe')+arr()+box('trend line','Theil–Sen slope','out'),
+   ['Each process gets a warm-up batch, then 10 identical batches; live memory is read after GC each time.','Growth needs a steady rise in both processes (a cache that fills up and flattens does not count).','Allocation sites come from heap sampling (Node) or tracemalloc (Python), and only sites seen in both runs are shown.']),
+ io: how('cgroup disk counters around the app container',
+   box('loader','workload, 15 s')+arr()+zone('cgroup of the app container', box('your code','logs, temp files, uploads')+box('io.stat','bytes read / written','probe'))+arr()+box('bytes per request','= window bytes ÷ ok requests','out'),
+   ['Linux counts bytes the container read from and wrote to disk during each timing window.','Reads served from the page cache count as 0, so a warm read shows nothing.','Divided by successful requests to give bytes per request.']),
+ db: how('pg_stat_statements in the sandbox Postgres',
+   box('reset stats','at window start','probe')+arr()+box('loader','workload, 15 s')+arr()+zone('sandbox', box('app')+arr('SQL →')+box('Postgres','pg_stat_statements on'))+arr()+box('read stats','right when the workload ends','probe')+arr()+box('calls per request','= calls ÷ ok requests','out'),
+   ['Query statistics are reset just before the window and read the moment the workload ends, so seeding never counts.','Calls per request = a query\'s calls ÷ successful requests; 3 or more suggests an N+1.','Share of request time is shown for diagnosis only, never as a savings ceiling.']),
+ size: how('files of the build output, no code runs',
+   box('sandbox build','your Dockerfile, offline')+arr()+box('build output','dist/, build/, .next/static')+arr()+box('read every file','bytes, SHA-256','probe')+arr()+box('gzip 9 · Brotli 6','computed in memory')+arr()+box('top files, duplicates','size.json','out'),
+   ['Runs only when the build produces a web output folder. Nothing is executed and nothing is written into your project.','Compressed sizes are computed in memory to show what a server would send.','Duplicate files are found by identical SHA-256.']),
+ history: how('two revisions through the same scenario',
+   box('base revision','from git, staged')+box('head revision','from git, staged')+arr()+box('build both','offline, same rules')+arr()+box('7 rounds, interleaved','base · head · base again','probe')+arr()+box('95 % interval','ratio vs noise','out'),
+   ['Both revisions are built from git without touching your working tree.','Each round runs base, head and base again in a shuffled order; the repeat of base measures noise.','A regression is called only when the whole interval is past both the noise and the 5 % limit.']),
+};
+function show(id){ score.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed', t.dataset.id===id)); const html = P[id](); const cut = html.indexOf('</p>') + 4; panel.innerHTML = html.slice(0, cut) + HOW[id] + html.slice(cut); }
 score.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) show(t.dataset.id); });
 show('latency');
 const dr = document.getElementById('drawer');
