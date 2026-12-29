@@ -145,9 +145,12 @@ read/write = window bytes ÷ ok requests. Evidence for proposals about logging, 
 ### 5.6 Database — extended
 v1 `pg_stat_statements` (phase 1 now, profiler off), plus **pattern detectors** shared with speed
 (after V4 "architecture insights"), computed from sampled caller→callee pairs and query stats:
-`loop-io` (≥ 3 timed SQL/HTTP/file calls inside one hot function — the N+1 shape), `repeated-inputs`
-(≥ 1 % self, ≥ 12 calls, ≥ 3 calls per distinct input), `shared-helper` (≥ 2 % self, ≥ 2 callers
-each ≥ 5 %), `hot-chain` (each edge ≥ 2 %). Detectors produce evidence, not proposals.
+`shared-helper` (≥ 2 % self, ≥ 2 callers each ≥ 5 %), `hot-chain` (each edge ≥ 2 %), and
+`loop-query` (a query with ≥ 3 calls per request while a project function on the hot chain is ≥ 5 % —
+the N+1 shape, from pg stats plus sampling). Builder-check call: the samplers record neither call
+counts nor arguments, so V4's `repeated-inputs` and its timed-I/O `loop-io` are **not ported**; the
+three detectors above need only sampled caller→callee shares and query stats. Detectors produce
+evidence, not proposals.
 
 ### 5.7 Delivery size
 Phase 4, only when the staged copy has a web build output (`dist/`, `build/`, `.next/static`,
@@ -168,8 +171,23 @@ to 25 changed paths. Budget shown before it starts.
 ## 6. Trials — changes
 
 - Re-measure uses the engine: candidate vs base vs control, 7 runs, one extension to 21.
+  **How the groups run** (builder-check call): one sandbox per revision, holding both images
+  (`…-base` and `…-candidate`) on the same services and seeded database; each window recreates the
+  `app` container from the image its letter names, then waits for readiness. Never two apps at once
+  (they would share the CPU). The v1 per-scale baseline cache is dropped: base and control are
+  measured inside every revision's rounds, so noise is measured on the same machine at the same time.
+- **What each dimension re-measures** (builder-check call): the goal comes from the proposal's
+  `dimension`. speed, latency, database → timing goal (target route median; database also shows
+  calls per request before/after); memory, io → resource goal from the same windows; leak → phase 3
+  re-run on base and candidate, compared by verdict and bytes per request (no bootstrap: two
+  processes each); size → phase 4 on the candidate build, plain byte difference (deterministic, no
+  stats). History has no trials.
 - **Project checks** come back: when the project has a test command the agent found (or
-  `scenario.checks.test`), the worker sandbox runs it; the summary is parsed (Node test runner, TAP,
+  `scenario.checks.test`), it runs in a **test container** built from the same staged copy with dev
+  dependencies (same offline rules: dependencies fetched with scripts off, build steps without
+  network), joined to the sandbox's services and seeded database, before the timing rounds; base's
+  count is taken once per trial (builder-check call). Tests that need anything the sandbox lacks fail
+  → the summary shows it and the check is `inconclusive`, never a pass. It the summary is parsed (Node test runner, TAP,
   pytest, Jest) and a revision may not report **fewer passing tests** than base. No parsable summary
   → `inconclusive`, shown. The v1 same-responses check stays.
 - Revisions are ranked by the multi-goal rule (§4); the trial page shows the trade-off ("faster, uses
@@ -181,7 +199,7 @@ to 25 changed paths. Budget shown before it starts.
 New `ref` kinds (resolved by `check` against the new findings files):
 
 ```
-res:<scale>:<memory|cpu>            phase-1 resource median          ceiling: memory, cpu-time
+res:<scale>:<memory|cpu>            phase-1 resource median          no ceiling
 io:<scale>:<read|write>             phase-1 I/O per request          no ceiling
 leak:<site file>:<line>             allocation site from a growth    ceiling: leak (bytes per request)
 pattern:<kind>:<file>:<line>        detector hit                     no ceiling
@@ -190,11 +208,38 @@ route:<scale>:<name>                replaces endpoint:, same meaning no ceiling
 guard:<metric>                      guard comparison                 no ceiling
 ```
 
-Ceilings: `cpu` (v1, Node only), **memory** (a proposal about one structure can save at most the
-memory the evidence attributes to it), **leak** (at most the measured bytes per request), **size**
-(at most that file's bytes). Layer rules from v1 apply unchanged; `check` refuses a ceiling of a
+Ceilings (builder-check call: only where a phase attributes a number to the proposal's place):
+`cpu` (v1, Node only; also the ceiling for **latency** proposals — the function's share of process
+CPU, the same measure v1 used; no per-route time share is produced), **leak** (at most the measured
+bytes per request at that site), **size** (at most that file's bytes). Memory, I/O and database
+proposals have `ceiling: null` (whole-container numbers cannot be attributed to one structure); the
+report shows "no ceiling: container-level evidence". Layer rules from v1 apply unchanged; `check` refuses a ceiling of a
 different dimension than the proposal's `dimension` field (new, required: `speed | latency | memory |
 leak | io | database | size`).
+
+### 7.1 Tile states are script rules, not agent words
+
+The scorecard is deterministic (builder-check call). `report.mjs` derives each tile from the findings:
+
+```
+Speed      attention: a project function ≥ 10 % CPU at any scale · ok: none · unavailable: Python profile missing
+Latency    attention: a route's p95 grows ≥ 2× from 1× to the largest scale measured, or any route excluded
+           for failures · ok otherwise
+Memory     regression: a limit exceeded · ok: within limits / no limits · unavailable: cgroup unreadable
+Leaks      growth | stable | inconclusive (phase 3 verdict) · not run
+I/O        regression: a limit exceeded · ok · unavailable
+Database   N+1: a query ≥ 3 calls per request · attention: a query ≥ 20 % of request time · ok · not run (no Postgres)
+Size       attention: over a size limit, or duplicate files ≥ 10 % of bytes · ok · not run (not a web build)
+History    the guard verdict · not run
+```
+
+The agent writes only the verdict text and proposals (as v1); `check` still guards those.
+
+### 7.2 v1 runs
+
+Runs made by 0.1.x are not migrated (builder-check call): their `report.html` stays as written;
+`report`, `--from` and the bridge refuse a 0.1.x run with "made by performance-lab 0.1 — start a new
+run". `endpoint:` refs are accepted as an alias of `route:` in new runs' `data.json` only.
 
 ## 8. Report redesign
 
