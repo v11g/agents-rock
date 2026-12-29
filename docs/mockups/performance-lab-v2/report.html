@@ -2,147 +2,83 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>apps/api – performance report</title>
 <style>
-:root{--paper:#eef1f4;--sheet:#fbfcfd;--ink:#16202a;--dim:#5b6975;--rule:#d5dce2;--grid:#e9eef2;--meter:#44586a;
+:root{--paper:#eef1f4;--sheet:#fbfcfd;--ink:#16202a;--dim:#5b6975;--rule:#d5dce2;--grid:#e9eef2;--meter:#44586a;--sel:#e3eaf3;
 --red:#b3261e;--red-soft:#b3261e12;--amber:#a8700a;--amber-soft:#f6e9c8;--green:#2e6b48;--green-soft:#2e6b4812;--grey:#8a96a3;--link:#2c5a9e;
 --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#12181d;--sheet:#1a2229;--ink:#dde4ea;--dim:#a2b0bc;--rule:#2d3842;--grid:#222c34;--meter:#8fa8bb;
+@media (prefers-color-scheme:dark){:root{--paper:#12181d;--sheet:#1a2229;--ink:#dde4ea;--dim:#a2b0bc;--rule:#2d3842;--grid:#222c34;--meter:#8fa8bb;--sel:#243240;
 --red:#ec7b70;--red-soft:#ec7b701c;--amber:#e0b04a;--amber-soft:#3a3218;--green:#80c59d;--green-soft:#80c59d1a;--grey:#6c7a86;--link:#8db4ec;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans)}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
 :focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.page{max-width:58rem;margin:0 auto;padding:2rem 1.25rem 5rem}
 a{color:var(--link)}code{font:.86em var(--mono);background:var(--grid);padding:.05rem .3rem;border-radius:3px}
-.top{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap;color:var(--dim);font-size:.9rem}
-.top b{color:var(--ink);font-weight:600}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem 1.3rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.9rem;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600}
 .linkbtn{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-.answer{margin:1.4rem 0 2rem}
-.answer h1{font:600 clamp(1.7rem,3.4vw,2.35rem)/1.22 var(--serif);margin:0 0 1.1rem;max-width:30ch;letter-spacing:-.005em}
-.fixfirst{list-style:none;margin:0;padding:0;display:grid;gap:.6rem;counter-reset:f}
-.fixfirst li{counter-increment:f;display:grid;grid-template-columns:2.2rem 1fr auto;gap:.2rem .8rem;align-items:center;background:var(--sheet);border:1px solid var(--rule);border-radius:.55rem;padding:.75rem 1rem}
-.fixfirst li::before{content:counter(f);font:600 1.3rem var(--serif);color:var(--dim);grid-row:span 2;align-self:start}
-.fixfirst .t{font-weight:600}.fixfirst .w{grid-column:2;color:var(--dim);font-size:.9rem}
-.fixfirst a{grid-row:span 2;font-size:.88rem;white-space:nowrap}
-h2{font:600 1.35rem/1.3 var(--serif);margin:2.4rem 0 .3rem}.h2sub{color:var(--dim);margin:0 0 1rem;font-size:.95rem}
-.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(12.5rem,1fr));gap:.5rem}
-.hc{all:unset;cursor:pointer;display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .75rem;border-radius:.45rem;background:var(--sheet);border:1px solid var(--rule)}
-.hc:hover{border-color:var(--meter)}
-.dot{flex:none;width:.7rem;height:.7rem;border-radius:50%;margin-top:.45rem}
-.red .dot{background:var(--red)}.amber .dot{background:var(--amber)}.green .dot{background:var(--green)}.grey .dot{background:transparent;border:2px solid var(--grey)}
-.hc b{display:block;font-weight:600}.hc span{color:var(--dim);font-size:.88rem;line-height:1.4}
-.issue{background:var(--sheet);border:1px solid var(--rule);border-left:5px solid var(--grey);border-radius:.6rem;padding:1.2rem 1.4rem 1.1rem;margin:1rem 0}
-.issue.red{border-left-color:var(--red)}.issue.amber{border-left-color:var(--amber)}
-.issue h3{font:600 1.18rem/1.35 var(--serif);margin:0 0 .5rem;max-width:44ch}
-.badges{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.9rem}
+.work{display:grid;grid-template-columns:minmax(17rem,22rem) 1fr;min-height:0}
+/* left list */
+nav{border-right:1px solid var(--rule);overflow:auto;padding:.8rem .6rem 2rem;background:var(--paper)}
+.group{font:600 .95rem var(--serif);color:var(--dim);margin:1.1rem .6rem .35rem}
+.item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1.4rem 1fr;gap:.1rem .5rem;width:100%;padding:.5rem .6rem;border-radius:.45rem;align-items:start}
+.item:hover{background:var(--grid)}.item[aria-current=true]{background:var(--sel);box-shadow:inset 3px 0 0 var(--ink)}
+.item .k{font:600 1rem var(--serif);color:var(--dim);text-align:center}
+.item b{font-weight:600;font-size:.95rem;line-height:1.35}.item small{grid-column:2;color:var(--dim);font-size:.83rem;line-height:1.35}
+.dot{width:.65rem;height:.65rem;border-radius:50%;margin:.35rem auto 0}
+.red .dot,.dot.red{background:var(--red)}.amber .dot,.dot.amber{background:var(--amber)}.green .dot,.dot.green{background:var(--green)}.grey .dot,.dot.grey{border:2px solid var(--grey)}
+.imp{font-size:.75rem;font-weight:600;margin-left:.3rem}.imp.big{color:var(--red)}.imp.mid{color:var(--amber)}.imp.sm{color:var(--dim)}
+/* right pane */
+main{overflow:auto;min-height:0}
+.pane{max-width:50rem;padding:1.6rem 2rem 4rem}
+.back{display:none}
+h1{font:600 clamp(1.6rem,3vw,2.2rem)/1.22 var(--serif);margin:0 0 1.2rem;max-width:30ch}
+h2{font:600 1.45rem/1.3 var(--serif);margin:0 0 .5rem;max-width:40ch}
+h3{font:600 1.05rem var(--serif);margin:1.6rem 0 .5rem}
+.lead{color:var(--dim);margin:0 0 1rem}
+.fix{list-style:none;margin:0 0 1.4rem;padding:0;display:grid;gap:.5rem;counter-reset:f}
+.fix li{counter-increment:f}
+.fix button{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:2rem 1fr;gap:.1rem .7rem;background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.65rem .9rem}
+.fix button:hover{border-color:var(--meter)}.fix button::before{content:counter(f);font:600 1.2rem var(--serif);color:var(--dim);grid-row:span 2}
+.fix b{font-weight:600}.fix span{color:var(--dim);font-size:.9rem}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.4rem}
+.hgrid button{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:1rem 1fr;gap:0 .5rem;padding:.45rem .6rem;border-radius:.4rem;background:var(--sheet);border:1px solid var(--rule)}
+.hgrid button:hover{border-color:var(--meter)}.hgrid b{font-weight:600;font-size:.92rem}.hgrid small{grid-column:2;color:var(--dim);font-size:.82rem}
+.badges{display:flex;gap:.4rem;flex-wrap:wrap;margin:.2rem 0 1.2rem}
 .badge{font-size:.8rem;font-weight:600;padding:.12rem .55rem;border-radius:99px;border:1px solid var(--rule);color:var(--dim)}
-.badge.big{background:var(--red-soft);border-color:var(--red);color:var(--red)}.badge.mid{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}
-.badge.sure{background:var(--green-soft);border-color:var(--green);color:var(--green)}
-.rows{display:grid;grid-template-columns:8.5rem 1fr;gap:.55rem 1rem;margin:0}
+.badge.big{background:var(--red-soft);border-color:var(--red);color:var(--red)}.badge.mid{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}.badge.sure{background:var(--green-soft);border-color:var(--green);color:var(--green)}
+.rows{display:grid;grid-template-columns:8.5rem 1fr;gap:.7rem 1.1rem;margin:0}
 .rows>dt{color:var(--dim);font-size:.9rem;padding-top:.08rem}.rows>dd{margin:0}
-.ladder{display:flex;align-items:flex-end;gap:.9rem;margin:.4rem 0 .3rem}
+.ladder{display:flex;align-items:flex-end;gap:.9rem;margin:.5rem 0 .3rem}
 .ladder div{display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.82rem;color:var(--dim)}
-.ladder i{display:block;width:2.4rem;background:var(--meter);border-radius:3px 3px 0 0}.ladder .up i{background:var(--red)}
-.ladder b{color:var(--ink);font-size:.88rem}
-.try{font:600 .9rem var(--sans);border:1px solid var(--green);background:var(--green);color:#fff;border-radius:.4rem;padding:.42rem .95rem;cursor:pointer;margin-right:.6rem}
-.actions{margin-top:1rem;display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;font-size:.86rem;color:var(--dim)}
-details.more{margin-top:.9rem;border-top:1px solid var(--grid);padding-top:.6rem}
-details.more summary{cursor:pointer;color:var(--link);font-size:.9rem}
-details.more .inner{font-size:.9rem;color:var(--dim);margin-top:.5rem}
-.save{height:.7rem;background:var(--grid);border-radius:2px;position:relative;max-width:22rem;margin:.4rem 0}
+.ladder i{display:block;width:2.4rem;background:var(--meter);border-radius:3px 3px 0 0}.ladder .up i{background:var(--red)}.ladder b{color:var(--ink);font-size:.88rem}
+.try{font:600 .92rem var(--sans);border:1px solid var(--green);background:var(--green);color:#fff;border-radius:.4rem;padding:.45rem 1rem;cursor:pointer}
+.actions{margin-top:1.3rem;display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;font-size:.86rem;color:var(--dim)}
+details.more{margin-top:1.3rem;border-top:1px solid var(--grid);padding-top:.7rem}
+details.more summary{cursor:pointer;color:var(--link);font-size:.92rem}details.more div{font-size:.9rem;color:var(--dim);margin-top:.5rem}
+.save{height:.7rem;background:var(--grid);border-radius:2px;position:relative;max-width:22rem;margin:.5rem 0}
 .save .max{position:absolute;inset:0 auto 0 0;background:var(--red-soft);border-right:2px dashed var(--red)}.save .exp{position:absolute;top:.17rem;bottom:.17rem;background:var(--green);border-radius:2px}
 .term{all:unset;cursor:help;border-bottom:1.5px dotted var(--dim)}
-.tip{position:absolute;max-width:20rem;background:var(--ink);color:var(--paper);font-size:.86rem;line-height:1.45;padding:.55rem .75rem;border-radius:.4rem;z-index:5;box-shadow:0 6px 18px #0003}
-.tabs{display:flex;gap:.3rem;flex-wrap:wrap;border-bottom:1px solid var(--rule);margin-top:.6rem}
-.tabs button{all:unset;cursor:pointer;padding:.5rem .8rem;color:var(--dim);font-weight:600;font-size:.92rem;border-bottom:2px solid transparent}
-.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
-.tabpanel{background:var(--sheet);border:1px solid var(--rule);border-top:0;border-radius:0 0 .6rem .6rem;padding:1.1rem 1.3rem}
-table{width:100%;border-collapse:collapse;font-size:.92rem}th{text-align:left;font-weight:600;color:var(--dim);font-size:.82rem;padding:.35rem .5rem;border-bottom:1px solid var(--rule)}
-td{padding:.45rem .5rem;border-bottom:1px solid var(--grid)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-.hot{color:var(--red);font-weight:600}
-.flow{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.5rem 0 .4rem}
-.fb{border:1px solid var(--rule);border-radius:.4rem;padding:.35rem .6rem;font-size:.84rem;background:var(--sheet)}.fb small{display:block;color:var(--dim)}
+.tip{position:fixed;max-width:20rem;background:var(--ink);color:var(--paper);font-size:.86rem;line-height:1.45;padding:.55rem .75rem;border-radius:.4rem;z-index:9;box-shadow:0 6px 18px #0003}
+.how{background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.85rem 1rem;margin:0 0 1.2rem;font-size:.92rem}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.6rem 0 .3rem}
+.fb{border:1px solid var(--rule);border-radius:.4rem;padding:.35rem .6rem;font-size:.84rem;background:var(--paper)}.fb small{display:block;color:var(--dim)}
 .fb.p{border:2px solid var(--amber);background:var(--amber-soft)}.ar{color:var(--dim)}
-.howbox{background:var(--paper);border-radius:.45rem;padding:.75rem .95rem;margin-bottom:1rem;font-size:.9rem}
-.howbox b{font-weight:600}
-aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.3rem 1.5rem;overflow:auto;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px #0003;z-index:6}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th{text-align:left;font-weight:600;color:var(--dim);font-size:.82rem;padding:.35rem .5rem;border-bottom:1px solid var(--rule)}
+td{padding:.45rem .5rem;border-bottom:1px solid var(--grid)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.hot{color:var(--red);font-weight:600}
+.related{margin-top:1.4rem;font-size:.92rem}.related button{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
+.keys{color:var(--dim);font-size:.78rem;margin:1.4rem .6rem 0}
+kbd{font:.75rem var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 .3rem;background:var(--sheet)}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.3rem 1.5rem;overflow:auto;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px #0003;z-index:8}
 aside.open{transform:none}@media (prefers-reduced-motion:reduce){aside{transition:none}}
-aside h2{margin-top:0}aside ul{padding-left:1.1rem}aside li{margin:.3rem 0;font-size:.93rem}
-.mock{position:fixed;left:.8rem;bottom:.8rem;font-size:.72rem;background:var(--red);color:#fff;padding:.2rem .6rem;border-radius:3px}
-@media(max-width:600px){.rows{grid-template-columns:1fr}.rows>dt{padding-top:.5rem}.fixfirst li{grid-template-columns:1.8rem 1fr}.fixfirst a{grid-column:2;grid-row:auto}}
-</style></head><body><div class="page">
-
-<div class="top"><span><b>apps/api</b>, measured 29 Dec 2026 at 14:02 with 550, 5,500 and 55,000 items</span><button class="linkbtn" id="how">How we measured</button></div>
-
-<section class="answer" aria-label="Summary">
-  <h1>Your API gets 33 times slower as projects grow, and its memory never stops rising.</h1>
-  <ol class="fixfirst">
-    <li><span class="t">Count the overview numbers in the database instead of in Node</span><span class="w">The biggest win: <code>GET /overview</code> takes 1.9 s at 55,000 items.</span><a href="#i1">See why</a></li>
-    <li><span class="t">Stop the serializer cache from growing forever</span><span class="w">Memory rises about 2 KB with every request and is never freed.</span><a href="#i2">See why</a></li>
-    <li><span class="t">Parse each item id once when sorting</span><span class="w">A small, safe change: about 10 lines.</span><a href="#i3">See why</a></li>
-  </ol>
-</section>
-
-<h2>Health check</h2>
-<p class="h2sub">Eight things we measured. Click one to see its numbers and how we got them.</p>
-<div class="health" id="health"></div>
-
-<h2>What to fix</h2>
-<p class="h2sub">Ordered by how much time or memory each fix can save, compared with its effort.</p>
-
-<article class="issue red" id="i1">
-  <h3>The overview page loads every item into Node just to count them</h3>
-  <div class="badges"><span class="badge big">Big impact</span><span class="badge sure">Confirmed by 2 measurements</span><span class="badge">Response time</span></div>
-  <dl class="rows">
-    <dt>What we saw</dt><dd>The <button class="term" data-t="p95">slowest requests</button> to <code>GET /overview</code> as the data grows:
-      <div class="ladder" aria-label="Slowest requests at 550, 5,500 and 55,000 items"><div><b>58 ms</b><i style="height:6px"></i>550</div><div><b>240 ms</b><i style="height:18px"></i>5,500</div><div class="up"><b>1.9 s</b><i style="height:90px"></i>55,000</div></div>
-      Time grows with the number of items: a sign the code reads all of them.</dd>
-    <dt>Why it matters</dt><dd>A user with a large project waits about 2 seconds for the overview, and it gets worse as projects grow.</dd>
-    <dt>Where</dt><dd><code>overview.service.ts:18</code> calls <code>ItemRepository.ofProject</code>, which reads every row of the project. The same query runs <button class="term" data-t="nplus1">11 times per request</button>.</dd>
-    <dt>What to try</dt><dd>Ask the database for the counts with one <code>GROUP BY</code> query instead of loading the items and counting in Node.</dd>
-  </dl>
-  <div class="actions"><button class="try">Try this fix</button>An agent tries it on its own branch and measures it again. Nothing is merged.</div>
-  <details class="more"><summary>Numbers behind this</summary><div class="inner">
-    <code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the <button class="term" data-t="ceiling">best possible saving</button> is 61 % of CPU; we expect 30–50 %.
-    <div class="save"><div class="max" style="width:61%"></div><div class="exp" style="left:30%;width:20%"></div></div>
-    Sources: CPU profile, database statistics, and the three data sizes.</div></details>
-</article>
-
-<article class="issue amber" id="i2">
-  <h3>Memory keeps rising with every request: the serializer cache never forgets</h3>
-  <div class="badges"><span class="badge mid">Medium impact</span><span class="badge sure">Seen in both test runs</span><span class="badge">Memory growth</span></div>
-  <dl class="rows">
-    <dt>What we saw</dt><dd>After freeing unused memory, the app still held 2 MB more after 10 rounds of requests, rising evenly each round, in two separate runs.
-      <svg viewBox="0 0 360 120" width="100%" style="max-width:24rem;display:block;margin:.5rem 0" role="img" aria-label="Memory held rises evenly over 10 rounds in both runs, to about 2 MB">
-        <line x1="40" y1="100" x2="340" y2="100" stroke="var(--rule)"/><line x1="40" y1="12" x2="40" y2="100" stroke="var(--rule)"/>
-        <text x="34" y="104" text-anchor="end" font-size="11" fill="var(--dim)">0</text><text x="34" y="20" text-anchor="end" font-size="11" fill="var(--dim)">2 MB</text>
-        <text x="40" y="116" font-size="11" fill="var(--dim)">start</text><text x="340" y="116" text-anchor="end" font-size="11" fill="var(--dim)">round 10</text>
-        <polyline fill="none" stroke="var(--amber)" stroke-width="2.5" points="40,100 70,92 100,84 130,75 160,67 190,59 220,50 250,42 280,34 310,25 340,17"/>
-        <polyline fill="none" stroke="var(--meter)" stroke-width="2" stroke-dasharray="5 4" points="40,100 70,90 100,85 130,73 160,68 190,57 220,51 250,40 280,35 310,23 340,16"/>
-        <text x="300" y="44" font-size="11" fill="var(--amber)">run 1</text><text x="246" y="30" font-size="11" fill="var(--meter)">run 2</text></svg>
-      A cache that fills up and then stays flat would bend; this line does not.</dd>
-    <dt>Why it matters</dt><dd>About 2 KB per request is 200 MB after 100,000 requests. The app slows down or restarts when memory runs out.</dd>
-    <dt>Where</dt><dd><code>serialize.ts:27</code>, <code>cache.set(key, json)</code>: 1.7 MB of the growth was allocated here in both runs.</dd>
-    <dt>What to try</dt><dd>Give the cache a size limit (for example an LRU with 1,000 entries), or drop it.</dd>
-  </dl>
-  <div class="actions"><button class="try">Try this fix</button>The memory-growth check runs again on the fixed branch.</div>
-  <details class="more"><summary>Numbers behind this</summary><div class="inner">Rise of 205 KB per round; random variation 9 KB. We only call it growth above 128 KB per round and when both runs agree. It is a reason to look, not proof of a leak.</div></details>
-</article>
-
-<article class="issue" id="i3">
-  <h3>Sorting items parses every id again on each comparison</h3>
-  <div class="badges"><span class="badge">Small impact</span><span class="badge sure">Confirmed by 2 measurements</span><span class="badge">CPU</span></div>
-  <dl class="rows">
-    <dt>What we saw</dt><dd><code>byTypeThenNumber</code> uses 14 % of CPU, and sorting takes 13 times longer when there are 10 times more items.</dd>
-    <dt>Where</dt><dd><code>item-defaults.ts:42</code></dd>
-    <dt>What to try</dt><dd>Split each id into type and number once, before sorting. About 10 lines; the order stays the same.</dd>
-  </dl>
-  <div class="actions"><button class="try">Try this fix</button></div>
-</article>
-
-<h2>All measurements</h2>
-<p class="h2sub">The numbers for each area, and how each one was measured.</p>
-<div class="tabs" role="tablist" id="tabs"></div>
-<div class="tabpanel" role="tabpanel" id="tabpanel"></div>
+aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.3rem 0;font-size:.93rem}
+.mock{position:fixed;right:.8rem;bottom:.8rem;font-size:.72rem;background:var(--red);color:#fff;padding:.2rem .6rem;border-radius:3px;z-index:7}
+@media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}
+ body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 4rem}.back{display:inline-block;margin-bottom:1rem}
+ .rows{grid-template-columns:1fr}.rows>dt{padding-top:.4rem}.keys{display:none}}
+</style></head><body>
+<div class="bar"><span><b>apps/api</b> · measured 29 Dec 2026, 14:02 · 550, 5,500 and 55,000 items</span><button class="linkbtn" id="how">How we measured</button></div>
+<div class="work">
+  <nav aria-label="Report contents" id="nav"></nav>
+  <main id="main" tabindex="-1"><div class="pane" id="pane"></div></main>
 </div>
-
 <aside id="drawer" aria-label="How we measured">
   <button class="linkbtn" id="close" style="float:right">Close</button>
   <h2>How we measured</h2>
@@ -163,69 +99,144 @@ const TERMS = {
   nplus1: 'N+1: the same query runs once per item instead of once per request, so it gets slower as data grows.',
   ceiling: 'Best possible saving: the most a fix can save if that code took no time at all. A promise above it is wrong.',
 };
-let tip;
-const dr = document.getElementById('drawer');
-document.addEventListener('click', e => {
-  const t = e.target.closest('.term');
-  tip?.remove(); tip = null;
-  if (!t) return;
-  tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); tip.textContent = TERMS[t.dataset.t];
-  document.body.append(tip);
-  const r = t.getBoundingClientRect();
-  tip.style.left = Math.max(8, Math.min(r.left + scrollX, innerWidth - 340)) + 'px'; tip.style.top = (r.bottom + scrollY + 6) + 'px';
-});
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); } });
-
-const AREAS = [
-  { id: 'latency', name: 'Response time', c: 'red', s: 'Slows down a lot as data grows' },
-  { id: 'leaks', name: 'Memory growth', c: 'amber', s: 'Keeps rising with each request' },
-  { id: 'db', name: 'Database', c: 'amber', s: 'Same query 11 times per request' },
-  { id: 'speed', name: 'CPU', c: 'amber', s: 'One function uses a quarter of CPU' },
-  { id: 'memory', name: 'Memory use', c: 'green', s: '312 MB at most, within the limit' },
-  { id: 'io', name: 'Disk', c: 'green', s: '4 KB written per request (logs)' },
-  { id: 'size', name: 'Build size', c: 'grey', s: 'Not checked: not a web project' },
-  { id: 'history', name: 'Earlier code', c: 'grey', s: 'Not checked: nobody asked' },
-];
-const fb = (t, s, p) => `<span class="fb${p ? ' p' : ''}">${t}${s ? `<small>${s}</small>` : ''}</span>`;
+const t = (k, text) => `<button class="term" data-t="${k}">${text}</button>`;
+const fb = (x, s, p) => `<span class="fb${p ? ' p' : ''}">${x}${s ? `<small>${s}</small>` : ''}</span>`;
 const ar = '<span class="ar" aria-hidden="true">→</span>';
-const how = (flow, text) => `<div class="howbox"><b>How we measured this.</b> ${text}<div class="flow">${flow}</div><small style="color:var(--dim)">The highlighted box is where the number comes from.</small></div>`;
-const PANELS = {
-  latency: how(fb('Test client', 'starts a stopwatch', 1) + ar + fb('GET /overview') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Test client', 'stops at the last byte', 1),
-    'A separate test client times each request from sending it to the last byte of the answer. Nothing is attached to your app. 5 rounds of 15 seconds at each data size.') +
-    `<table><tr><th>Route</th><th class="n">typical</th><th class="n">slowest 1 in 20</th><th class="n">at 55k items</th><th class="n">failed</th></tr>
-    <tr><td><code>GET /overview</code></td><td class="n">24 ms</td><td class="n">58 ms</td><td class="n hot">1.9 s</td><td class="n">0</td></tr>
-    <tr><td><code>POST /items</code></td><td class="n">35 ms</td><td class="n">80 ms</td><td class="n">410 ms</td><td class="n">0</td></tr>
-    <tr><td><code>GET /items</code></td><td class="n">18 ms</td><td class="n">41 ms</td><td class="n">160 ms</td><td class="n">0</td></tr></table>
-    <p style="color:var(--dim);font-size:.88rem">Rounds differed by 2.4 %, so changes smaller than that are noise.</p>`,
-  leaks: how(fb('Fresh copy of the app', 'started twice') + ar + fb('Warm-up') + ar + fb('10 rounds of requests') + ar + fb('Free memory, then read it', 'after every round', 1) + ar + fb('Still rising?'),
-    'We start the app fresh twice, send the same requests in 10 rounds, free unused memory and read what is still held after each round.') +
-    `<table><tr><th>Run</th><th class="n">held after 10 rounds</th><th>Result</th></tr><tr><td>1</td><td class="n">+2.05 MB</td><td class="hot">keeps rising</td></tr><tr><td>2</td><td class="n">+2.08 MB</td><td class="hot">keeps rising</td></tr></table>`,
-  db: how(fb('Clear query statistics', null, 1) + ar + fb('Test client sends requests') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Read statistics', 'right after', 1),
-    'Postgres counts every query. We clear the counts, send the requests, then read how often each query ran.') +
-    `<table><tr><th>Query</th><th class="n">runs per request</th><th class="n">average</th></tr><tr><td><code>SELECT … FROM items WHERE project_id = $1</code></td><td class="n hot">11</td><td class="n">0.9 ms</td></tr><tr><td><code>SELECT … FROM projects WHERE id = ANY($1)</code></td><td class="n">1</td><td class="n">0.4 ms</td></tr></table>`,
-  speed: how(fb('Test client') + ar + fb('your app') + ar + fb('Note the running function', 'every 10 ms', 1) + ar + fb('Share per function'),
-    'While requests run, we note which function is running every 10 ms. A function\'s share is how often it was seen. This is a separate run from timing, because it slows the app.') +
-    `<table><tr><th>Function</th><th class="n">550 items</th><th class="n">55k items</th></tr><tr><td><code>ItemRepository.ofProject</code></td><td class="n">24.5 %</td><td class="n hot">61 %</td></tr><tr><td><code>byTypeThenNumber</code></td><td class="n">14.2 %</td><td class="n">18 %</td></tr><tr><td><code>serializeItems</code></td><td class="n">6.8 %</td><td class="n">7 %</td></tr></table>`,
-  memory: how(fb('Test client') + ar + fb('your app, all its processes') + ar + fb('Linux memory counter', 'highest point per round', 1),
-    'Linux counts the memory of the whole container, so every worker process is included.') +
-    `<table><tr><th>Reading</th><th class="n">usual</th><th class="n">highest</th><th>Limit</th></tr><tr><td>Memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td>512 MB, never reached</td></tr><tr><td>CPU time per round</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td>no limit set</td></tr></table>`,
-  io: how(fb('Test client') + ar + fb('your app') + ar + fb('Linux disk counter', 'bytes read and written', 1),
-    'Linux counts the bytes the container reads from and writes to disk. Reads from the memory cache count as zero.') +
-    `<table><tr><th>Data size</th><th class="n">read per request</th><th class="n">written per request</th></tr><tr><td>550 items</td><td class="n">0 B</td><td class="n">4.1 KB</td></tr><tr><td>55k items</td><td class="n">0 B</td><td class="n">4.3 KB</td></tr></table>`,
-  size: `<p>Not checked. Build size only applies when the build produces files for a browser, such as a <code>dist/</code> or <code>build/</code> folder.</p>`,
-  history: `<p>Not checked. Ask to compare two versions, for example <code>main</code> and your branch, to see whether something got slower and in which commit.</p>`,
-};
-const health = document.getElementById('health'), tabs = document.getElementById('tabs'), panel = document.getElementById('tabpanel');
-health.innerHTML = AREAS.map(a => `<button class="hc ${a.c}" data-id="${a.id}"><span class="dot" aria-hidden="true"></span><span><b>${a.name}</b><span>${a.s}</span></span></button>`).join('');
-tabs.innerHTML = AREAS.map(a => `<button role="tab" data-id="${a.id}" aria-selected="false">${a.name}</button>`).join('');
-function open(id, scroll) {
-  tabs.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.id === id));
-  panel.innerHTML = PANELS[id];
-  if (scroll) tabs.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+const how = (flow, text) => `<div class="how"><b>How we measured this.</b> ${text}<div class="flow">${flow}</div><small style="color:var(--dim)">The highlighted box is where the number comes from.</small></div>`;
+const go = (id, label) => `<button data-go="${id}">${label}</button>`;
+
+const ISSUES = [
+ { id: 'i1', area: 'latency', imp: 'big', impText: 'Big impact', sure: 'Confirmed by 2 measurements', short: 'Count overview numbers in the database', line: 'GET /overview takes 1.9 s at 55,000 items',
+   title: 'The overview page loads every item into Node just to count them',
+   rows: [
+    ['What we saw', `The ${t('p95', 'slowest requests')} to <code>GET /overview</code> as the data grows:
+      <div class="ladder" aria-label="Slowest requests at 550, 5,500 and 55,000 items"><div><b>58 ms</b><i style="height:6px"></i>550</div><div><b>240 ms</b><i style="height:18px"></i>5,500</div><div class="up"><b>1.9 s</b><i style="height:90px"></i>55,000</div></div>
+      Time grows with the number of items: a sign the code reads all of them.`],
+    ['Why it matters', 'A user with a large project waits about 2 seconds for the overview, and it gets worse as projects grow.'],
+    ['Where', `<code>overview.service.ts:18</code> calls <code>ItemRepository.ofProject</code>, which reads every row of the project. The same query runs ${t('nplus1', '11 times per request')}.`],
+    ['What to try', 'Ask the database for the counts with one <code>GROUP BY</code> query instead of loading the items and counting in Node.']],
+   more: `<code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the ${t('ceiling', 'best possible saving')} is 61 % of CPU; we expect 30–50 %.<div class="save"><div class="max" style="width:61%"></div><div class="exp" style="left:30%;width:20%"></div></div>Sources: CPU profile, database statistics, and the three data sizes.`,
+   tryNote: 'An agent tries it on its own branch and measures it again. Nothing is merged.' },
+ { id: 'i2', area: 'leaks', imp: 'mid', impText: 'Medium impact', sure: 'Seen in both test runs', short: 'Stop the serializer cache from growing', line: 'memory rises about 2 KB per request',
+   title: 'Memory keeps rising with every request: the serializer cache never forgets',
+   rows: [
+    ['What we saw', `After freeing unused memory, the app still held 2 MB more after 10 rounds of requests, rising evenly each round, in two separate runs.
+      <svg viewBox="0 0 360 120" width="100%" style="max-width:24rem;display:block;margin:.5rem 0" role="img" aria-label="Memory held rises evenly over 10 rounds in both runs, to about 2 MB"><line x1="40" y1="100" x2="340" y2="100" stroke="var(--rule)"/><line x1="40" y1="12" x2="40" y2="100" stroke="var(--rule)"/><text x="34" y="104" text-anchor="end" font-size="11" fill="var(--dim)">0</text><text x="34" y="20" text-anchor="end" font-size="11" fill="var(--dim)">2 MB</text><text x="40" y="116" font-size="11" fill="var(--dim)">start</text><text x="340" y="116" text-anchor="end" font-size="11" fill="var(--dim)">round 10</text><polyline fill="none" stroke="var(--amber)" stroke-width="2.5" points="40,100 70,92 100,84 130,75 160,67 190,59 220,50 250,42 280,34 310,25 340,17"/><polyline fill="none" stroke="var(--meter)" stroke-width="2" stroke-dasharray="5 4" points="40,100 70,90 100,85 130,73 160,68 190,57 220,51 250,40 280,35 310,23 340,16"/><text x="300" y="44" font-size="11" fill="var(--amber)">run 1</text><text x="246" y="30" font-size="11" fill="var(--meter)">run 2</text></svg>
+      A cache that fills up and then stays flat would bend; this line does not.`],
+    ['Why it matters', 'About 2 KB per request is 200 MB after 100,000 requests. The app slows down or restarts when memory runs out.'],
+    ['Where', '<code>serialize.ts:27</code>, <code>cache.set(key, json)</code>: 1.7 MB of the growth was allocated here in both runs.'],
+    ['What to try', 'Give the cache a size limit (for example an LRU with 1,000 entries), or drop it.']],
+   more: 'Rise of 205 KB per round; random variation 9 KB. We only call it growth above 128 KB per round and when both runs agree. It is a reason to look, not proof of a leak.',
+   tryNote: 'The memory-growth check runs again on the fixed branch.' },
+ { id: 'i3', area: 'speed', imp: 'sm', impText: 'Small impact', sure: 'Confirmed by 2 measurements', short: 'Parse each item id once when sorting', line: 'a small, safe change: about 10 lines',
+   title: 'Sorting items parses every id again on each comparison',
+   rows: [
+    ['What we saw', '<code>byTypeThenNumber</code> uses 14 % of CPU, and sorting takes 13 times longer when there are 10 times more items.'],
+    ['Where', '<code>item-defaults.ts:42</code>'],
+    ['What to try', 'Split each id into type and number once, before sorting. About 10 lines; the order stays the same.']],
+   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.', tryNote: '' },
+];
+const AREAS = [
+ { id: 'latency', name: 'Response time', c: 'red', s: 'Slows down a lot as data grows',
+   body: how(fb('Test client', 'starts a stopwatch', 1) + ar + fb('GET /overview') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Test client', 'stops at the last byte', 1),
+     'A separate test client times each request from sending it to the last byte of the answer. Nothing is attached to your app. 5 rounds of 15 seconds at each data size.') +
+     `<table><tr><th>Route</th><th class="n">typical</th><th class="n">slowest 1 in 20</th><th class="n">at 55k items</th><th class="n">failed</th></tr>
+     <tr><td><code>GET /overview</code></td><td class="n">24 ms</td><td class="n">58 ms</td><td class="n hot">1.9 s</td><td class="n">0</td></tr>
+     <tr><td><code>POST /items</code></td><td class="n">35 ms</td><td class="n">80 ms</td><td class="n">410 ms</td><td class="n">0</td></tr>
+     <tr><td><code>GET /items</code></td><td class="n">18 ms</td><td class="n">41 ms</td><td class="n">160 ms</td><td class="n">0</td></tr></table>
+     <p class="lead" style="margin-top:.7rem">Rounds differed by 2.4 %, so changes smaller than that are noise.</p>` },
+ { id: 'leaks', name: 'Memory growth', c: 'amber', s: 'Keeps rising with each request',
+   body: how(fb('Fresh copy of the app', 'started twice') + ar + fb('Warm-up') + ar + fb('10 rounds of requests') + ar + fb('Free memory, then read it', 'after every round', 1) + ar + fb('Still rising?'),
+     'We start the app fresh twice, send the same requests in 10 rounds, free unused memory and read what is still held after each round.') +
+     `<table><tr><th>Run</th><th class="n">held after 10 rounds</th><th>Result</th></tr><tr><td>1</td><td class="n">+2.05 MB</td><td class="hot">keeps rising</td></tr><tr><td>2</td><td class="n">+2.08 MB</td><td class="hot">keeps rising</td></tr></table>` },
+ { id: 'db', name: 'Database', c: 'amber', s: 'Same query 11 times per request',
+   body: how(fb('Clear query statistics', null, 1) + ar + fb('Test client sends requests') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Read statistics', 'right after', 1),
+     'Postgres counts every query. We clear the counts, send the requests, then read how often each query ran.') +
+     `<table><tr><th>Query</th><th class="n">runs per request</th><th class="n">average</th></tr><tr><td><code>SELECT … FROM items WHERE project_id = $1</code></td><td class="n hot">11</td><td class="n">0.9 ms</td></tr><tr><td><code>SELECT … FROM projects WHERE id = ANY($1)</code></td><td class="n">1</td><td class="n">0.4 ms</td></tr></table>` },
+ { id: 'speed', name: 'CPU', c: 'amber', s: 'One function uses a quarter of CPU',
+   body: how(fb('Test client') + ar + fb('your app') + ar + fb('Note the running function', 'every 10 ms', 1) + ar + fb('Share per function'),
+     'While requests run, we note which function is running every 10 ms. A function\'s share is how often it was seen. This is a separate run from timing, because it slows the app.') +
+     `<table><tr><th>Function</th><th class="n">550 items</th><th class="n">55k items</th></tr><tr><td><code>ItemRepository.ofProject</code></td><td class="n">24.5 %</td><td class="n hot">61 %</td></tr><tr><td><code>byTypeThenNumber</code></td><td class="n">14.2 %</td><td class="n">18 %</td></tr><tr><td><code>serializeItems</code></td><td class="n">6.8 %</td><td class="n">7 %</td></tr></table>` },
+ { id: 'memory', name: 'Memory use', c: 'green', s: '312 MB at most, within the limit',
+   body: how(fb('Test client') + ar + fb('your app, all its processes') + ar + fb('Linux memory counter', 'highest point per round', 1),
+     'Linux counts the memory of the whole container, so every worker process is included.') +
+     `<table><tr><th>Reading</th><th class="n">usual</th><th class="n">highest</th><th>Limit</th></tr><tr><td>Memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td>512 MB, never reached</td></tr><tr><td>CPU time per round</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td>no limit set</td></tr></table>` },
+ { id: 'io', name: 'Disk', c: 'green', s: '4 KB written per request (logs)',
+   body: how(fb('Test client') + ar + fb('your app') + ar + fb('Linux disk counter', 'bytes read and written', 1),
+     'Linux counts the bytes the container reads from and writes to disk. Reads from the memory cache count as zero.') +
+     `<table><tr><th>Data size</th><th class="n">read per request</th><th class="n">written per request</th></tr><tr><td>550 items</td><td class="n">0 B</td><td class="n">4.1 KB</td></tr><tr><td>55k items</td><td class="n">0 B</td><td class="n">4.3 KB</td></tr></table>` },
+ { id: 'size', name: 'Build size', c: 'grey', s: 'Not checked: not a web project',
+   body: '<p>Not checked. Build size only applies when the build produces files for a browser, such as a <code>dist/</code> or <code>build/</code> folder.</p>' },
+ { id: 'history', name: 'Earlier code', c: 'grey', s: 'Not checked: nobody asked',
+   body: '<p>Not checked. Ask to compare two versions, for example <code>main</code> and your branch, to see whether something got slower and in which commit.</p>' },
+];
+const LIST = ['summary', ...ISSUES.map(i => i.id), ...AREAS.map(a => a.id)];
+
+const nav = document.getElementById('nav'), pane = document.getElementById('pane'), main = document.getElementById('main');
+nav.innerHTML =
+  `<button class="item" data-id="summary"><span class="k">≡</span><b>Summary</b><small>What is wrong, in one page</small></button>` +
+  `<div class="group">Fix first</div>` +
+  ISSUES.map((i, n) => `<button class="item" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}<span class="imp ${i.imp}">${i.impText.split(' ')[0]}</span></b><small>${i.line}</small></button>`).join('') +
+  `<div class="group">Health check</div>` +
+  AREAS.map(a => `<button class="item ${a.c}" data-id="${a.id}"><span class="dot" aria-hidden="true"></span><b>${a.name}</b><small>${a.s}</small></button>`).join('') +
+  `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the list</p>`;
+
+const backBtn = '<button class="linkbtn back" data-back>Back to list</button>';
+function summary() {
+  return `${backBtn}<h1>Your API gets 33 times slower as projects grow, and its memory never stops rising.</h1>
+  <h3 style="margin-top:0">Fix first</h3>
+  <ol class="fix">${ISSUES.map(i => `<li><button data-go="${i.id}"><b>${i.short}</b><span>${i.line}</span></button></li>`).join('')}</ol>
+  <h3>Health check</h3><div class="hgrid">${AREAS.map(a => `<button data-go="${a.id}"><span class="dot ${a.c}" aria-hidden="true"></span><b>${a.name}</b><small>${a.s}</small></button>`).join('')}</div>`;
 }
-health.addEventListener('click', e => { const b = e.target.closest('.hc'); if (b) open(b.dataset.id, true); });
-tabs.addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) open(b.dataset.id); });
-open('latency');
+function issue(i) {
+  const area = AREAS.find(a => a.id === i.area);
+  return `${backBtn}<h2>${i.title}</h2>
+  <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge sure">${i.sure}</span><span class="badge">${area.name}</span></div>
+  <dl class="rows">${i.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+  <div class="actions"><button class="try">Try this fix</button>${i.tryNote}</div>
+  <details class="more"><summary>Numbers behind this</summary><div>${i.more}</div></details>
+  <p class="related">All ${area.name.toLowerCase()} numbers and how we measured them: ${go(area.id, area.name)}</p>`;
+}
+function area(a) {
+  const mine = ISSUES.filter(i => i.area === a.id);
+  return `${backBtn}<h2>${a.name}</h2><p class="lead">${a.s}.</p>${a.body}
+  ${mine.length ? `<p class="related">What to fix here: ${mine.map(i => go(i.id, i.short)).join(', ')}</p>` : ''}`;
+}
+function show(id, focus) {
+  if (!LIST.includes(id)) id = 'summary';
+  nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
+  const i = ISSUES.find(x => x.id === id), a = AREAS.find(x => x.id === id);
+  pane.innerHTML = i ? issue(i) : a ? area(a) : summary();
+  main.scrollTop = 0;
+  if (history.replaceState) history.replaceState(null, '', '#' + id);
+  document.body.classList.toggle('detail', !!focus);
+  if (focus) main.focus({ preventScroll: true });
+}
+nav.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) show(b.dataset.id, true); });
+pane.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go, true);
+  if (e.target.closest('[data-back]')) document.body.classList.remove('detail');
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); return; }
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key) || e.target.closest('details,input,textarea')) return;
+  const cur = LIST.indexOf(location.hash.slice(1) || 'summary');
+  const next = LIST[Math.max(0, Math.min(LIST.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1)))];
+  e.preventDefault(); show(next); nav.querySelector(`[data-id="${next}"]`).scrollIntoView({ block: 'nearest' });
+});
+let tip;
+document.addEventListener('click', e => {
+  const x = e.target.closest('.term');
+  tip?.remove(); tip = null;
+  if (!x) return;
+  tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); tip.textContent = TERMS[x.dataset.t];
+  document.body.append(tip);
+  const r = x.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - 340)) + 'px'; tip.style.top = (r.bottom + 6) + 'px';
+});
+main.addEventListener('scroll', () => { tip?.remove(); tip = null; });
+const dr = document.getElementById('drawer');
 document.getElementById('how').onclick = () => dr.classList.add('open');
 document.getElementById('close').onclick = () => dr.classList.remove('open');
+show(location.hash.slice(1) || 'summary');
 </script></body></html>

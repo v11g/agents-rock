@@ -245,7 +245,11 @@ run". `endpoint:` refs are accepted as an alias of `route:` in new runs' `data.j
 
 **Reader:** a mid-level engineer. The report answers, in this order and in plain words: what is wrong,
 how bad, what to fix first, how sure we are. Technical numbers are one click away, never in front.
-The sections below describe the parts; the mockup shows the order: answer sentence → "Fix first"
+**Layout: a two-pane workspace, no long page.** A fixed list on the left (Summary · Fix first ·
+Health check) and one item at a time on the right; only the right pane scrolls. Issues link to their
+area and areas list their issues; ↑/↓ moves through the list; the URL hash keeps the place; on a
+narrow screen the list opens items full-screen with "Back to list". The sections below describe the
+parts; the mockup shows the order inside them: answer sentence → "Fix first"
 (3 numbered items) → Health check (8 plain-language status lines) → What to fix (one card per
 proposal: what we saw · why it matters · where · what to try · how sure, with "Numbers behind this"
 folded) → All measurements (tabs, each with its "How we measured this" diagram). Jargon (p95, N+1,
