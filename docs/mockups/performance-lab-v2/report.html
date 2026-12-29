@@ -54,7 +54,7 @@ aside h2{font:600 1.2rem var(--serif);margin:0 0 .6rem}aside ul{padding-left:1.1
 
 <section class="verdict" aria-label="Verdict">
   <p>Requests slow down as projects grow because every overview loads all items into Node, and memory keeps rising by about 2 KB per request in the item serializer.</p>
-  <div class="do"><b>Do first:</b> count overview numbers in SQL (latency, up to −71 %). Then look at the serializer cache (leak growth in both runs).</div>
+  <div class="do"><b>Do first:</b> count overview numbers in SQL (latency; ceiling −61 % of CPU at 55k). Then look at the serializer cache (leak growth in both runs).</div>
 </section>
 
 <section class="panel" id="panel" aria-live="polite"></section>
@@ -120,7 +120,7 @@ const P = {
   <tr><td><code>GET /items</code></td><td class="n">60</td><td class="n">18</td><td class="n">41</td><td class="n">77</td><td class="n">0 %</td></tr></table>
   <p class="note">Noise between windows: 2.4 %. Trials use it as the starting noise floor.</p></div>
   <div><h3>Data ladder</h3><table><tr><th>Route</th><th class="n">550</th><th class="n">5.5k</th><th class="n">55k</th></tr><tr><td>/overview p95</td><td class="n">58</td><td class="n">240</td><td class="n bad">1,900</td></tr><tr><td>/items p95</td><td class="n">41</td><td class="n">52</td><td class="n">160</td></tr></table>
-  <h3>Proposals for latency</h3>${prop('Count overview numbers in SQL','measured',[['Where','<code>overview.service.ts:18</code>'],['Evidence','ofProject 71 % of /overview time · 3 queries return 1,650 rows for 12 numbers · data ×100 → p95 ×33']],71,[45,65])}</div></div>`,
+  <h3>Proposals for latency</h3>${prop('Count overview numbers in SQL','measured',[['Where','<code>overview.service.ts:18</code>'],['Evidence','ofProject 24.5 % of CPU at 550, 61 % at 55k · /overview p95 ×33 when data ×100 · loop-query: 11 calls per request']],61,[30,50])}</div></div>`,
  memory: () => `<h2>Memory and CPU time</h2><p class="lead">From the app container's cgroup during clean timing, so every worker counts. Peak reset before each window.</p>
   <div class="cols"><div><svg viewBox="0 0 460 170" width="100%" role="img" aria-label="Peak memory per window, all under the 512 MB limit">${[298,305,312,301,309].map((v,i)=>`<rect x="${40+i*80}" y="${150-v/512*130}" width="40" height="${v/512*130}" fill="var(--meter)"/><text x="${50+i*80}" y="165">w${i+1}</text>`).join('')}<line x1="30" x2="440" y1="20" y2="20" stroke="var(--bad)" stroke-dasharray="4 3"/><text x="380" y="15">limit 512 MB</text></svg>
   <table><tr><th>Reading</th><th class="n">median</th><th class="n">max</th><th>Limit</th></tr><tr><td>Peak memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td class="good">pass · 0 of 5 over</td></tr><tr><td>CPU time per window</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td class="mut">no limit set</td></tr></table></div>
