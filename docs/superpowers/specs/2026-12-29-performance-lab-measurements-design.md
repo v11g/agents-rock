@@ -1,0 +1,276 @@
+# performance-lab measurements v2 — design
+
+Date: 2026-12-29 · Status: draft for approval · Plugin: `performance` (0.1.0 → 0.2.0)
+Builds on: `docs/superpowers/specs/2026-11-25-performance-lab-design.md` (v1 design, still valid where not
+replaced here). Report and trial mockups: `docs/mockups/performance-lab-v2/`.
+
+## 1. Intent
+
+v1 answers one question well: *which functions burn CPU, and what to change*. fast-anything V4
+(MIT OR Apache-2.0, EL4CTEO, commit `3663054`, 2026-12-24) measures much more — memory, leaks, I/O,
+build size, history — and, above all, decides "faster" with a statistics engine that has a noise
+control. This design brings **every V4 measurement area that fits a Linux Docker sandbox** into
+performance-lab for the two runtimes it supports today (Node, Python), before any new language is
+added. New languages later only have to fill the same shapes.
+
+The rule from v1 stays: **scripts produce every number; the agent writes words; `check` rejects
+words without a measured number behind them.** Each new area follows it.
+
+Ideas are re-implemented in our own JavaScript; where a V4 file is the source of an idea it is named
+in `references/credits.md` (V4 is MIT OR Apache-2.0, so copying with the notice is allowed, but our
+code is JS and theirs mostly Rust/TS).
+
+## 2. Goals, non-goals, anti-goals
+
+Goals
+- Measure seven dimensions on every run: **speed (CPU), latency, memory, leaks, I/O, database,
+  delivery size**, plus **history** (git guard) on request.
+- Decide every before/after comparison (trials, guard) with one statistics engine: three interleaved
+  groups (base, candidate, control), bootstrap 95 % interval, noise floor, minimum gain.
+- Measure latency and resources **without the profiler attached** (v1 measured p95 while sampling).
+- New evidence kinds and ceilings so proposals can be about memory, I/O or leaks, not only CPU.
+- Redesign the report as a dimension scorecard; redesign the trial page around the three-group chart.
+
+Non-goals
+- GPU, VRAM and Windows job counters (no GPU or job objects in a Linux container).
+- Automatic code edits by fixed AST rules, and autonomous "search and apply a winner": performance-lab
+  proposes; a human starts trials; agents edit; nothing is applied.
+- Function-level call replay (needs a capture per language; for HTTP apps V4 itself falls back to
+  whole-response checks, which trials already do).
+- New languages (separate design, after this one).
+
+Anti-goals
+- A dimension shown as "ok" when it was not measured. Missing counters are **unavailable**, never 0.
+- A "faster" verdict whose interval overlaps the noise.
+- Leak "growth" claimed from one run, or from a cache that fills and flattens.
+- Any new phase that weakens v1 isolation (no host reach, no build network, never write into the project).
+
+## 3. What a run does (phases)
+
+```
+up (v1) → seed (v1)
+  1. clean timing      K load windows, no profiler           → latency per route, resources, noise
+  2. CPU profile       1 window per scale, sampler on        → functions (v1), pattern detectors
+  3. leak check        2 fresh app processes × 11 checkpoints → leak verdict, allocation sites
+  4. size              reads build output in the staged copy → delivery size (only if a web build exists)
+  5. guard (optional)  base vs head through the stats engine → history verdict
+report → trials (on demand)
+```
+
+Phases never overlap: the profiler, forced GC and `tracemalloc` distort time, so timing numbers come
+only from phase 1. Data ladder (1×/10×/100×) applies to phases 1–2 as in v1; phase 3 runs at 1×.
+
+Time budget for the main run grows from ~15 to ~22 minutes: phase 1 adds K=5 windows of
+`workload.seconds` (default 15 s) per scale; phase 3 adds 2 × 11 batches (~2 min). Over budget → the
+100× scale is skipped first (v1 rule), then phase 3 runs with 6 checkpoints and says so.
+
+## 4. The statistics engine (shared)
+
+Pure functions in `scripts/lib/stats/`, no OS access, seeded for reproducible output.
+
+- **Groups and order.** `base` (A), `candidate` (B), `control` (C = base again). Rounds cycle the six
+  orders `ABC CBA BCA ACB CAB BAC`; a seed picks which build plays which letter, so a cold start is not
+  always paid by base. One warm-up round before timing, not counted.
+- **Runs.** 7 per group by default, minimum 3 (below 3: show the plain ratio, no verdict). One
+  extension to 21 per group, only when the median ratio is past the bar but the interval's low end is
+  not, the goal is speed, and the reading does not lean slower. Never for resource goals or guard.
+- **Metric per run.** Trials and guard use the workload's **median latency of the target route** per
+  window (latency target), or the resource reading (resource goal). Whole-window wall time is used for
+  `kind: script`.
+- **Interval.** Percentile bootstrap, 2,000 resamples per group of the median, ratio = base ÷ candidate
+  (> 1 faster); ends at 2.5 % / 97.5 %, clamped to contain the point estimate.
+- **Noise.** From `bootstrap(base, control)`: the larger distance of its ends from 1; floor 0.5 %.
+- **Verdict.** `faster` if `low > max(1 + noise, 1 / (1 − minGain))` (minGain 3 % → 1.031);
+  `slower` if `high < 1 / (1 + noise)`; else `inconclusive`. Resource goals: same rule on the
+  reduction, and speed may not get worse than 5 %.
+- **Multi-goal ranking** (trial revisions): a revision is dropped when another matches or beats it on
+  every goal and strictly on one; the rest are ranked by the geometric mean of their conservative
+  ratios (a gain inside noise counts as 1). Goals: speed, memory, cpu, io.
+
+Cost, stated in the trial page: 3 groups × 7 = 21 windows (~6 min at 15 s); with extension 63
+(~17 min). v1 trials used 6.
+
+## 5. The dimensions
+
+Each: what is measured · how, inside the sandbox · output · limits. All readings carry
+`unavailable` when a counter is missing.
+
+### 5.1 Speed (CPU) — v1, kept
+Per-function CPU share from the Node inspector / Python all-thread sampler, phase 2. Unchanged,
+except that endpoint numbers no longer come from this window.
+
+### 5.2 Latency — extended
+Phase 1 windows, profiler off: per route `count, ok, failed, p50, p95, p99, rps`, plus app
+**startup time** (container start → readiness probe passes). Pooled numbers across routes. The
+spread of route medians across the K windows is the run's **noise estimate**, reused by trials.
+Response checks get stricter in trials only (see §6): status, content type and body hash per request;
+`Date`/`Keep-Alive` ignored.
+
+### 5.3 Memory and CPU time (resources)
+Read from the **app container's cgroup v2** during phase 1, so every worker is covered (gunicorn,
+Node cluster): `memory.peak` (reset before each window by writing to it; kernel ≥ 6.12, else a fresh
+container per window), `memory.current` sampled every 250 ms, `cpu.stat usage_usec`, `io.stat
+rbytes/wbytes` (I/O is §5.5). Read with `docker exec app cat /sys/fs/cgroup/…` (no host access).
+Output per window and the median across windows; optional **limits** in `scenario.limits`
+(`maxMemory`, `maxCpu`, `maxRead`, `maxWrite`) checked against every window: `pass | exceeded |
+inconclusive | unavailable`. CPU readings under 50 ms per window are not compared.
+
+### 5.4 Leaks
+Phase 3, its own app process (never the timing or profiling one):
+- **Node:** `perf-agent.cjs` gains a leak mode: on each checkpoint it yields to the event loop, runs
+  GC twice (`--expose-gc` only in this phase), reads `heapUsed + external`, and keeps an inspector
+  `HeapProfiler.startSampling` (interval 16 KiB) to name allocation sites.
+- **Python:** `perf_run.py` gains a leak mode with `tracemalloc.start(1)`; sites from
+  `take_snapshot().statistics('lineno')`.
+- **Resident fallback** (any runtime, multi-worker servers): cgroup `memory.current` per checkpoint.
+- **Batches:** the loader sends one warm-up batch, one baseline batch, then 10 batches of the
+  workload's requests × `iterations`; a checkpoint is taken after each batch through the existing
+  `/perf` control files (`checkpoint` → `<key>.cp<n>`).
+- **Two fresh processes**, verdicts combined: agree → that verdict; disagree → inconclusive.
+- **Decision** (per process, after V4): Theil–Sen slope over the 11 readings, `trend = slope × 10`,
+  noise = median absolute deviation from the fit, floor 128 KiB (runtime) / 1 MiB (resident).
+  `growth` needs all of: trend ≥ floor; final rise ≥ max(floor, trend/2); trend ≥ 8 × noise; ≥ 8 of 10
+  deltas ≥ slope/4; the last 3 deltas ≥ slope/4; early- and late-half slopes within [slope/2, 2×slope];
+  late ≥ ⅔ × early (a filling cache fails this). Otherwise `stable` (with its reason) or `inconclusive`.
+- **Sites:** only with `growth`, project files only (classifier from v1), only sites seen in both
+  processes, top 8.
+- **Stable is stated with its detection limit:** "needs ≥ 128 KiB over 10 batches (≈ X per request)".
+- Responses must be byte-identical across batches (seeded DB); a difference stops the phase.
+- Growth is "a reason to investigate", never "a leak proven" — the report says so.
+
+### 5.5 I/O
+cgroup `io.stat` rbytes/wbytes per phase-1 window (page-cache reads count 0 — stated). Per-request
+read/write = window bytes ÷ ok requests. Evidence for proposals about logging, temp files, uploads.
+
+### 5.6 Database — extended
+v1 `pg_stat_statements` (phase 1 now, profiler off), plus **pattern detectors** shared with speed
+(after V4 "architecture insights"), computed from sampled caller→callee pairs and query stats:
+`loop-io` (≥ 3 timed SQL/HTTP/file calls inside one hot function — the N+1 shape), `repeated-inputs`
+(≥ 1 % self, ≥ 12 calls, ≥ 3 calls per distinct input), `shared-helper` (≥ 2 % self, ≥ 2 callers
+each ≥ 5 %), `hot-chain` (each edge ≥ 2 %). Detectors produce evidence, not proposals.
+
+### 5.7 Delivery size
+Phase 4, only when the staged copy has a web build output (`dist/`, `build/`, `.next/static`,
+`public/build` after the sandbox build is copied out): logical bytes, file count, 12 largest files,
+duplicate groups (SHA-256), and the compressed size a server would send (gzip 9 / Brotli 6, computed,
+never written into the project). Optional cost line (`bytes ÷ 1e9 × downloads × price`) when the
+user gives downloads and price. No project code runs. Not a web project → the dimension says
+"not a web build".
+
+### 5.8 History (guard) — on request
+`lab.mjs guard <runDir> --base <rev> --head <rev>`: both revisions staged from git blobs (v1 staging,
+credential audit), both built, compared with the engine (§4), fixed 7 runs, no extension;
+`--max-slowdown` 5 %, `--max-growth` 5 % for one resource goal. Verdict `pass | regression |
+inconclusive | mismatch` (responses differ). `--investigate --since <rev> --steps 12`: first-parent
+bisection, one sandbox build per midpoint, assumes one transition, reports the first bad commit and up
+to 25 changed paths. Budget shown before it starts.
+
+## 6. Trials — changes
+
+- Re-measure uses the engine: candidate vs base vs control, 7 runs, one extension to 21.
+- **Project checks** come back: when the project has a test command the agent found (or
+  `scenario.checks.test`), the worker sandbox runs it; the summary is parsed (Node test runner, TAP,
+  pytest, Jest) and a revision may not report **fewer passing tests** than base. No parsable summary
+  → `inconclusive`, shown. The v1 same-responses check stays.
+- Revisions are ranked by the multi-goal rule (§4); the trial page shows the trade-off ("faster, uses
+  12 % more memory").
+- Cost line before a revision starts: "≈ 6 min (up to 17 if the result is close)".
+
+## 7. Evidence, refs and checks
+
+New `ref` kinds (resolved by `check` against the new findings files):
+
+```
+res:<scale>:<memory|cpu>            phase-1 resource median          ceiling: memory, cpu-time
+io:<scale>:<read|write>             phase-1 I/O per request          no ceiling
+leak:<site file>:<line>             allocation site from a growth    ceiling: leak (bytes per request)
+pattern:<kind>:<file>:<line>        detector hit                     no ceiling
+size:<file>                         delivery size of one file        ceiling: size
+route:<scale>:<name>                replaces endpoint:, same meaning no ceiling
+guard:<metric>                      guard comparison                 no ceiling
+```
+
+Ceilings: `cpu` (v1, Node only), **memory** (a proposal about one structure can save at most the
+memory the evidence attributes to it), **leak** (at most the measured bytes per request), **size**
+(at most that file's bytes). Layer rules from v1 apply unchanged; `check` refuses a ceiling of a
+different dimension than the proposal's `dimension` field (new, required: `speed | latency | memory |
+leak | io | database | size`).
+
+## 8. Report redesign
+
+Mockup: `docs/mockups/performance-lab-v2/report.html` (interactive, illustrative numbers).
+
+**The story:** v1 was one long page of findings; v2 is a **scorecard of dimensions** with one shared
+state vocabulary, and each dimension opens its own evidence and its own proposals.
+
+- **Header:** project, run, scope, machine note; the lab folder path.
+- **Scorecard:** one tile per dimension — Speed, Latency, Memory, Leaks, I/O, Database, Size,
+  History — each with a state word from one vocabulary: `ok`, `attention`, `growth`, `regression`,
+  `inconclusive`, `unavailable`, `not run`, and its headline number. Click → that dimension's panel.
+- **Verdict:** 2–3 sentences and "do first", written by the agent, pointing at dimensions.
+- **Dimension panel:** evidence first (the right chart for the dimension: per-route latency table and
+  window dots with the noise band; resource per-window bars with limit line; leak 11-checkpoint trend
+  for both processes with the fitted slope; CPU function bars; query table with calls per request;
+  size top files), then **the proposals of that dimension**, each with its ceiling bar, then ruled-out
+  items of that dimension.
+- **Method** and **Not measured** move to a side drawer ("How this was measured"), so the first screen
+  is the answer.
+- **Trials** list stays, now with verdict word, interval and noise per best revision.
+- Charts are plain DOM/SVG, no library, no network (as v1).
+
+Trial page (`docs/mockups/performance-lab-v2/trial.html`): the revision scale stays; the detail
+gains the **three-group runs chart** (base · candidate · control dots per round, median lines), the
+95 % interval and noise, the multi-goal trade-off row, and passing tests before → after.
+
+## 9. Files and data
+
+```
+runs/<id>/
+  timing/<scale>.json     phase 1: {windows:[{routes, pooled, resources, io}], noise, startupMs}
+  findings/<scale>.json   phase 2 (v1 shape, routes removed) + patterns[]
+  leaks.json              phase 3: {verdict, processes:[{checkpoints, slope, trend, noise, verdict, reason}], sites[]}
+  size.json               phase 4 or {skipped: reason}
+  guard/<n>.json          on request
+  data.json               agent: + dimension per proposal and ruled-out item
+```
+
+New/changed scripts (names indicative; the plan fixes them): `stats/{bootstrap,schedule,verdict,
+theilsen}.mjs`, `timing.mjs`, `cgroup.mjs`, `leaks.mjs`, `size.mjs`, `guard.mjs`, `patterns.mjs`,
+`perf-agent.cjs` and `perf_run.py` leak modes, `report-*.mjs` rewritten for the scorecard, `check-rules`
+for new refs and ceilings. New `lab.mjs` subcommands: `timing`, `leaks`, `size`, `guard`.
+
+## 10. Approaches considered
+
+| Approach | Trade-off | Outcome |
+|---|---|---|
+| Port languages first, measurements later | every new measurement then has to be built 12 times | Rejected (user agreed: measurements first) |
+| Take only stats + memory + I/O | smallest; leaves history, checks, size, patterns out | Rejected by the user: take all areas that fit |
+| **All areas that fit a Linux container; one engine; scorecard report** | biggest change since v1; longer main run; trials cost 21–63 windows | **Chosen** |
+| Use host `perf`/eBPF for resources | needs privileged containers; breaks isolation; not on Docker Desktop | Rejected; cgroup v2 instead |
+
+## 11. Phases of delivery
+
+1. **Engine + clean timing + resources + I/O** (stats library, phase 1, cgroup readers, trials on the
+   engine, report scorecard skeleton with Speed/Latency/Memory/I/O/Database).
+2. **Leaks** (agent/probe leak modes, Theil–Sen decision, leak panel, leak refs/ceiling).
+3. **Checks + guard/investigate** (test-count parsing in trials, history dimension).
+4. **Patterns + size** (detectors, size phase, remaining panels) and final report polish.
+
+Each phase ships on its own (minor version bump per phase).
+
+## 12. Spikes and open questions (first tasks of the plans)
+
+1. cgroup v2 inside the app container: are `memory.peak`, `cpu.stat`, `io.stat` readable without
+   privileges on Docker Engine 29 (Linux) and Docker Desktop (macOS)? Is `memory.peak` writable
+   (reset) on kernel 6.17? Fallback: fresh container per window.
+2. `io.stat` with overlayfs: does it see the container's writes? If not, I/O is `unavailable`.
+3. Node leak mode: `--expose-gc` plus inspector sampling inside the existing preload, without
+   changing phase 2 behaviour.
+4. Python `tracemalloc` overhead on a real Flask/FastAPI app at 1×: does phase 3 stay under ~2 min?
+5. Guard cost: two Docker builds per comparison and one per bisection midpoint — confirm the budget
+   message is honest on a real repo.
+
+## 13. Left to the planner
+
+Exact module split, JSON field names beyond §9, CSS of the new report beyond the mockup, detector
+thresholds' tuning after the first real runs (start with V4's numbers above).

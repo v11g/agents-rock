@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>apps/api – performance report</title>
+<style>
+:root{--paper:#e8ecef;--sheet:#fbfcfd;--ink:#141c24;--dim:#5d6c78;--rule:#d3dbe1;--grid:#edf1f4;--meter:#44586a;--bad:#b4232f;--bad-soft:#b4232f14;--ok:#2f6b4a;--ok-soft:#2f6b4a14;--warn:#c8960c;--warn-soft:#fbf1cf;--off:#8a99a6;
+--serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#11171c;--sheet:#1a2229;--ink:#dbe2e8;--dim:#a3b2be;--rule:#2c3740;--grid:#222c34;--meter:#8fa8bb;--bad:#e26c60;--bad-soft:#e26c6021;--ok:#7cc39a;--ok-soft:#7cc39a1c;--warn:#d9a92a;--warn-soft:#3b3519;--off:#6b7a86;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+.page{max-width:76rem;margin:0 auto;padding:1.6rem 1.4rem 4rem}
+header{display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap}
+h1{font:600 2rem/1.15 var(--serif);margin:0 0 .25rem}
+.sub{color:var(--dim);font-size:.9rem;margin:0}
+.btn{font:600 .86rem var(--sans);border:1px solid var(--rule);background:var(--sheet);color:var(--ink);border-radius:.35rem;padding:.4rem .85rem;cursor:pointer}
+/* scorecard: the one bold element */
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.6rem,1fr));gap:.6rem;margin:1.4rem 0 1.2rem}
+.tile{all:unset;cursor:pointer;background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.75rem .85rem .8rem;display:flex;flex-direction:column;gap:.2rem;border-top:4px solid var(--off)}
+.tile:hover{border-color:var(--meter)}.tile[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-2px}
+.tile .n{font-size:.85rem;color:var(--dim)}.tile .v{font:600 1.35rem/1.2 var(--serif)}.tile .s{font:700 .72rem var(--sans);letter-spacing:.02em}
+.tile.ok{border-top-color:var(--ok)}.tile.ok .s{color:var(--ok)}
+.tile.attention,.tile.growth{border-top-color:var(--warn)}.tile.attention .s,.tile.growth .s{color:var(--warn)}
+.tile.regression{border-top-color:var(--bad)}.tile.regression .s{color:var(--bad)}
+.tile.off{border-top-color:var(--off);opacity:.8}.tile.off .s{color:var(--dim)}
+.verdict{background:var(--sheet);border:1px solid var(--rule);border-left:4px solid var(--warn);border-radius:.5rem;padding:1rem 1.2rem;margin-bottom:1.4rem}
+.verdict p{font:1.12rem/1.5 var(--serif);margin:0 0 .5rem;max-width:62ch}.verdict .do{font-size:.92rem;color:var(--dim)}.verdict .do b{color:var(--ink)}
+.panel{background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:1.2rem 1.4rem}
+.panel h2{font:600 1.35rem var(--serif);margin:0}.panel .lead{color:var(--dim);font-size:.9rem;margin:.2rem 0 1rem;max-width:72ch}
+.cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.4rem}@media(max-width:860px){.cols{grid-template-columns:1fr}}
+h3{font:600 1rem var(--serif);margin:1.2rem 0 .5rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{text-align:left;font-weight:600;color:var(--dim);font-size:.78rem;padding:.35rem .5rem;border-bottom:1px solid var(--rule)}
+td{padding:.45rem .5rem;border-bottom:1px solid var(--grid)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+code{font:.85em var(--mono)}
+.bar{height:.6rem;background:var(--grid);border-radius:2px;position:relative}.bar i{position:absolute;inset:0 auto 0 0;background:var(--meter);border-radius:2px}
+.bad{color:var(--bad);font-weight:600}.good{color:var(--ok);font-weight:600}.mut{color:var(--dim)}
+svg text{fill:var(--dim);font:11px var(--sans)}
+.prop{border:1px solid var(--rule);border-radius:.45rem;padding:.85rem 1rem;margin-top:.7rem;background:var(--paper)}
+.prop h4{font:600 1rem var(--serif);margin:0 0 .35rem}.prop .tag{font:700 .7rem var(--sans);border:1px solid var(--ok);color:var(--ok);border-radius:99px;padding:0 .45rem;margin-left:.4rem}
+.prop dl{display:grid;grid-template-columns:6.5rem 1fr;gap:.25rem .8rem;margin:0;font-size:.88rem}.prop dt{color:var(--dim)}.prop dd{margin:0}
+.ceil{height:.8rem;background:var(--grid);border-radius:2px;position:relative;max-width:20rem}.ceil .c{position:absolute;inset:0 auto 0 0;border-right:2px dashed var(--bad);background:var(--bad-soft)}.ceil .e{position:absolute;top:.2rem;bottom:.2rem;background:var(--ok);border-radius:2px}
+.try{margin-top:.6rem;font:600 .82rem var(--sans);border:1px solid var(--ok);background:var(--ok);color:#fff;border-radius:.3rem;padding:.3rem .8rem;cursor:pointer}
+.note{font-size:.82rem;color:var(--dim);margin:.5rem 0 0}
+aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,92vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.2rem 1.4rem;overflow:auto;transform:translateX(100%);transition:transform .2s;box-shadow:-8px 0 24px #0002}
+aside.open{transform:none}@media (prefers-reduced-motion:reduce){aside{transition:none}}
+aside h2{font:600 1.2rem var(--serif);margin:0 0 .6rem}aside ul{padding-left:1.1rem;margin:.4rem 0}aside li{margin:.25rem 0;font-size:.9rem}
+.mock{position:fixed;left:.8rem;bottom:.8rem;font-size:.72rem;background:var(--bad);color:#fff;padding:.2rem .6rem;border-radius:3px}
+</style></head><body><div class="page">
+<header>
+  <div><h1>apps/api performance report</h1>
+  <p class="sub">Run 29 Dec 2026, 14:02 · whole project · Node 22 · 550 / 5,500 / 55,000 items · results in <code>~/.performance-lab/api-3f2a91c0/runs/20261229-140212</code></p></div>
+  <button class="btn" id="how">How this was measured</button>
+</header>
+
+<div class="score" role="group" aria-label="Dimensions" id="score"></div>
+
+<section class="verdict" aria-label="Verdict">
+  <p>Requests slow down as projects grow because every overview loads all items into Node, and memory keeps rising by about 2 KB per request in the item serializer.</p>
+  <div class="do"><b>Do first:</b> count overview numbers in SQL (latency, up to −71 %). Then look at the serializer cache (leak growth in both runs).</div>
+</section>
+
+<section class="panel" id="panel" aria-live="polite"></section>
+</div>
+
+<aside id="drawer" aria-label="How this was measured">
+  <button class="btn" id="close" style="float:right">Close</button>
+  <h2>How this was measured</h2>
+  <ul>
+    <li><b>Sandbox:</b> production build from <code>dist/</code>, own Postgres, no internet, host unreachable (TCP and UDP checked).</li>
+    <li><b>Clean timing:</b> 5 windows × 15 s per scale, profiler off. Latency, memory, CPU time and I/O come from these.</li>
+    <li><b>CPU profile:</b> 1 window per scale with the sampler on. Only function shares come from it.</li>
+    <li><b>Leak check:</b> 2 fresh processes × 11 checkpoints at 550 items, GC forced before each reading.</li>
+    <li><b>Request mix:</b> 85 % read / 15 % write, guessed from routes.</li>
+    <li>Absolute numbers hold on this machine only (8 cores, Docker 29.7).</li>
+  </ul>
+  <h2>Not measured</h2>
+  <ul><li><b>Bulk import</b> failed in the sandbox (413), so it is left out of every number.</li><li><b>History:</b> no guard comparison was asked for.</li></ul>
+</aside>
+<div class="mock">MOCKUP · illustrative numbers</div>
+
+<script>
+const D = [
+ {id:'speed',n:'Speed',v:'24.5 %',sub:'top function CPU',s:'attention',w:'attention'},
+ {id:'latency',n:'Latency',v:'58 ms',sub:'p95 /overview at 550',s:'attention',w:'attention'},
+ {id:'memory',n:'Memory',v:'312 MB',sub:'peak, within limit',s:'ok',w:'ok'},
+ {id:'leaks',n:'Leaks',v:'+2.1 KB',sub:'per request, both runs',s:'growth',w:'growth'},
+ {id:'io',n:'I/O',v:'4 KB',sub:'written per request',s:'ok',w:'ok'},
+ {id:'db',n:'Database',v:'11 ×',sub:'queries per request',s:'attention',w:'N+1'},
+ {id:'size',n:'Size',v:'—',sub:'not a web build',s:'off',w:'not run'},
+ {id:'history',n:'History',v:'—',sub:'no guard asked for',s:'off',w:'not run'},
+];
+const score = document.getElementById('score'), panel = document.getElementById('panel');
+score.innerHTML = D.map(d => `<button class="tile ${d.s}" data-id="${d.id}" aria-pressed="false"><span class="n">${d.n}</span><span class="v">${d.v}</span><span class="mut" style="font-size:.78rem">${d.sub}</span><span class="s">${d.w}</span></button>`).join('');
+
+const prop = (t, tag, rows, ceil, exp) => `<div class="prop"><h4>${t}<span class="tag">${tag}</span></h4><dl>${rows.map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('')}
+ ${ceil!=null?`<dt>Ceiling</dt><dd><div class="ceil"><div class="c" style="width:${ceil}%"></div><div class="e" style="left:${exp[0]}%;width:${exp[1]-exp[0]}%"></div></div><span class="mut" style="font-size:.8rem">ceiling −${ceil} % · expected −${exp[0]} to −${exp[1]} %</span></dd>`:''}</dl><button class="try">Try this fix</button></div>`;
+
+const dots = (rows) => { // window dots with noise band, per route
+  const max = 80, x = (ms) => 140 + ms / max * 300;
+  return `<svg viewBox="0 0 460 ${rows.length*34+30}" width="100%" role="img" aria-label="Median per window for each route">${rows.map(([r,ws],i)=>{const y=i*34+22,m=[...ws].sort((a,b)=>a-b)[2];return `<text x="0" y="${y+4}">${r}</text><rect x="${x(Math.min(...ws))}" y="${y-7}" width="${x(Math.max(...ws))-x(Math.min(...ws))}" height="14" fill="var(--grid)"/>${ws.map(w=>`<circle cx="${x(w)}" cy="${y}" r="3.5" fill="var(--meter)"/>`).join('')}<line x1="${x(m)}" x2="${x(m)}" y1="${y-9}" y2="${y+9}" stroke="var(--ink)" stroke-width="2"/>`}).join('')}<text x="140" y="${rows.length*34+26}">0</text><text x="430" y="${rows.length*34+26}">${max} ms</text></svg>`;
+};
+
+const leakChart = () => {
+  const a=[0,190,410,600,820,1010,1230,1420,1650,1840,2050], b=[0,220,400,630,800,1040,1210,1460,1630,1870,2080];
+  const x=i=>30+i*40, y=v=>150-v/2200*130, line=(s,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2" points="${s.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>${s.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="${c}"/>`).join('')}`;
+  return `<svg viewBox="0 0 460 175" width="100%" role="img" aria-label="Live memory after GC rises steadily over 10 batches in both runs"><line x1="30" y1="150" x2="440" y2="150" stroke="var(--rule)"/>${line(a,'var(--warn)')}${line(b,'var(--meter)')}<text x="30" y="168">warm-up</text><text x="400" y="168">batch 10</text><text x="34" y="20">+2.05 MB</text></svg><p class="note"><span style="color:var(--warn)">●</span> run 1 · <span style="color:var(--meter)">●</span> run 2 · trend 205 KB per batch, noise 9 KB, threshold 128 KB. Late half ≥ ⅔ of early half, so not a filling cache.</p>`;
+};
+
+const P = {
+ speed: () => `<h2>Speed</h2><p class="lead">Share of CPU time per project function, from one profiled window per scale. Functions under 2 % are hidden (31).</p>
+  <div class="cols"><div><table><tr><th>Function</th><th class="n">550</th><th class="n">55k</th><th style="width:35%"></th></tr>
+  <tr><td><code>ItemRepository.ofProject</code><br><span class="mut">item.repository.ts:31</span></td><td class="n">24.5 %</td><td class="n">61 %</td><td><div class="bar"><i style="width:98%"></i></div></td></tr>
+  <tr><td><code>byTypeThenNumber</code><br><span class="mut">item-defaults.ts:42</span></td><td class="n">14.2 %</td><td class="n">18 %</td><td><div class="bar"><i style="width:57%"></i></div></td></tr>
+  <tr><td><code>serializeItems</code><br><span class="mut">serialize.ts:12</span></td><td class="n">6.8 %</td><td class="n">7 %</td><td><div class="bar"><i style="width:27%"></i></div></td></tr></table>
+  <h3>Patterns found</h3><table><tr><td><b>hot-chain</b> route → ofProject → byTypeThenNumber, every edge ≥ 2 %</td></tr><tr><td><b>loop-io</b> ofProject issues 3 SQL calls inside one loop</td></tr></table></div>
+  <div><h3>Proposals for speed</h3>${prop('Sort items: parse each id once','measured',[['Where','<code>item-defaults.ts:42</code>'],['Evidence','byTypeThenNumber 14.2 % CPU · sort time ×13 when items ×10']],14,[5,10])}</div></div>`,
+ latency: () => `<h2>Latency</h2><p class="lead">5 clean windows per scale, profiler off. Each dot is one window's median; the band is the spread; the line is the median of medians. Startup 1.8 s.</p>
+  <div class="cols"><div>${dots([['GET /overview',[56,58,61,57,59]],['POST /items',[33,35,36,34,38]],['GET /items',[17,18,18,19,17]],['GET /inbox',[21,22,22,23,21]]])}
+  <table><tr><th>Route</th><th class="n">req/s</th><th class="n">p50</th><th class="n">p95</th><th class="n">p99</th><th class="n">failed</th></tr>
+  <tr><td><code>GET /overview</code></td><td class="n">30</td><td class="n">24</td><td class="n bad">58</td><td class="n">96</td><td class="n">0 %</td></tr>
+  <tr><td><code>POST /items</code></td><td class="n">30</td><td class="n">35</td><td class="n">80</td><td class="n">140</td><td class="n">0 %</td></tr>
+  <tr><td><code>GET /items</code></td><td class="n">60</td><td class="n">18</td><td class="n">41</td><td class="n">77</td><td class="n">0 %</td></tr></table>
+  <p class="note">Noise between windows: 2.4 %. Trials use it as the starting noise floor.</p></div>
+  <div><h3>Data ladder</h3><table><tr><th>Route</th><th class="n">550</th><th class="n">5.5k</th><th class="n">55k</th></tr><tr><td>/overview p95</td><td class="n">58</td><td class="n">240</td><td class="n bad">1,900</td></tr><tr><td>/items p95</td><td class="n">41</td><td class="n">52</td><td class="n">160</td></tr></table>
+  <h3>Proposals for latency</h3>${prop('Count overview numbers in SQL','measured',[['Where','<code>overview.service.ts:18</code>'],['Evidence','ofProject 71 % of /overview time · 3 queries return 1,650 rows for 12 numbers · data ×100 → p95 ×33']],71,[45,65])}</div></div>`,
+ memory: () => `<h2>Memory and CPU time</h2><p class="lead">From the app container's cgroup during clean timing, so every worker counts. Peak reset before each window.</p>
+  <div class="cols"><div><svg viewBox="0 0 460 170" width="100%" role="img" aria-label="Peak memory per window, all under the 512 MB limit">${[298,305,312,301,309].map((v,i)=>`<rect x="${40+i*80}" y="${150-v/512*130}" width="40" height="${v/512*130}" fill="var(--meter)"/><text x="${50+i*80}" y="165">w${i+1}</text>`).join('')}<line x1="30" x2="440" y1="20" y2="20" stroke="var(--bad)" stroke-dasharray="4 3"/><text x="380" y="15">limit 512 MB</text></svg>
+  <table><tr><th>Reading</th><th class="n">median</th><th class="n">max</th><th>Limit</th></tr><tr><td>Peak memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td class="good">pass · 0 of 5 over</td></tr><tr><td>CPU time per window</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td class="mut">no limit set</td></tr></table></div>
+  <div><h3>Proposals for memory</h3><p class="mut">None. Peak memory stays flat across scales (+4 % at 55k).</p></div></div>`,
+ leaks: () => `<h2>Leaks</h2><p class="lead">Two fresh processes, 10 batches of the workload each, live memory read after forced GC. Growth in both runs, so the verdict is growth. This is a reason to investigate, not proof of a leak.</p>
+  <div class="cols"><div>${leakChart()}<h3>Allocation sites seen in both runs</h3><table><tr><th>Site</th><th class="n">retained</th></tr><tr><td><code>serialize.ts:27</code> <span class="mut">cache.set(key, json)</span></td><td class="n">1.7 MB</td></tr><tr><td><code>audit.ts:88</code></td><td class="n">0.3 MB</td></tr></table></div>
+  <div><h3>Proposals for leaks</h3>${prop('Bound the serializer cache','measured',[['Where','<code>serialize.ts:27</code>'],['Evidence','1.7 MB retained at this site in both runs · +2.1 KB per request']],null,null)}<p class="note">Leak ceiling: at most the 2.1 KB per request measured at this site.</p></div></div>`,
+ io: () => `<h2>I/O</h2><p class="lead">Bytes the app container read and wrote during clean timing. Reads served from the page cache count as 0.</p><table><tr><th>Scale</th><th class="n">read / request</th><th class="n">written / request</th></tr><tr><td>550</td><td class="n">0 B</td><td class="n">4.1 KB</td></tr><tr><td>55k</td><td class="n">0 B</td><td class="n">4.3 KB</td></tr></table><p class="note">Writes are request logs. Flat across scales, so no proposal.</p>`,
+ db: () => `<h2>Database</h2><p class="lead">pg_stat_statements during clean timing. Calls per request above 5 suggest an N+1.</p><table><tr><th>Query</th><th class="n">calls / request</th><th class="n">mean</th><th class="n">share of request time</th></tr><tr><td><code>SELECT … FROM items WHERE project_id = $1</code></td><td class="n bad">11</td><td class="n">0.9 ms</td><td class="n">38 %</td></tr><tr><td><code>SELECT … FROM projects WHERE id = ANY($1)</code></td><td class="n">1</td><td class="n">0.4 ms</td><td class="n">2 %</td></tr></table><p class="note">Database shares are shown for diagnosis and never used as a savings ceiling.</p>`,
+ size: () => `<h2>Size</h2><p class="lead">Not a web build: no <code>dist/</code>, <code>build/</code> or <code>.next/static</code> output after the sandbox build, so delivery size was not measured.</p>`,
+ history: () => `<h2>History</h2><p class="lead">No guard comparison was asked for. Ask for one to compare two revisions with the same scenario, for example <code>main</code> against this branch.</p>`,
+};
+function show(id){ score.querySelectorAll('.tile').forEach(t=>t.setAttribute('aria-pressed', t.dataset.id===id)); panel.innerHTML = P[id](); }
+score.addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) show(t.dataset.id); });
+show('latency');
+const dr = document.getElementById('drawer');
+document.getElementById('how').onclick = () => dr.classList.add('open');
+document.getElementById('close').onclick = () => dr.classList.remove('open');
+</script></body></html>
