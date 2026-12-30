@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { changed, consume } from './bridge-jobs.mjs';
 import { runTurn } from './chat-turn.mjs';
 import { readTrial } from './trial-store.mjs';
-import { open } from './trial-paths.mjs';
 import { saveChat } from './trial-inbox.mjs';
 
 // The reply goes right after the message it answers.
@@ -25,19 +24,19 @@ function nextMessage(runDir, n, signal) {
 
 async function turn(b, runDir, at) {
   saveChat(runDir, at.n, (c) => ({ ...c, messages: setStatus(c, at.msg.id, { status: 'sent' }) }));
-  b.hub.send(open(runDir).run.id, 'chat', at.n);
   return runTurn(b, runDir, at).catch((e) => ({ status: 'failed', error: e.message }));
 }
 
 // Oldest queued message first, one turn at a time. After each turn (answered or not) requests.json entries become
 // queued revisions, unless the trial was closed meanwhile (consume rechecks) or the turn was cancelled: a stopping
 // bridge must start no job, and the next bridge's restore consumes them by id. The entry leaves chats in the same
-// synchronous step as the last empty check, so a message added after it starts a new drain.
+// synchronous step as the last empty check, so a message added after it starts a new drain. The report is rebuilt after
+// every turn, so the open page shows the reply.
 async function answer(b, runDir, at) {
   const o = await turn(b, runDir, at);
   saveChat(runDir, at.n, (c) => stored(c, at.msg, o));
-  b.hub.send(open(runDir).run.id, 'chat', at.n);
-  if (!at.signal.aborted && consume(b.work, runDir, at.n).length) await changed(b.work, runDir);
+  if (!at.signal.aborted) consume(b.work, runDir, at.n);
+  await changed(b.work, runDir);
 }
 
 // A failure after the turn (storing, consuming) is logged; the message ends failed unless it was already stored,

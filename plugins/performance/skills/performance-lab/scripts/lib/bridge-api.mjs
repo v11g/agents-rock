@@ -33,7 +33,7 @@ export async function apiMessage(b, c) {
   }
   if (readTrial(c.runDir, c.n).trial.closed) return reply(c.res, 409, { error: 'the trial is closed' });
   const msg = addMessage(c.runDir, c.n, text);
-  b.hub.send(c.id, 'chat', c.n);
+  await changed(b.work, c.runDir);
   reply(c.res, 200, { id: msg.id });
   Promise.resolve().then(() => b.deliver(b, c.runDir, c.n)).catch((e) => console.error(`chat: ${e.message}`));
 }
@@ -45,6 +45,12 @@ export async function apiKeep(b, c) {
   updateTrial(c.runDir, c.n, { kept: k });
   await changed(b.work, c.runDir);
   reply(c.res, 200, { kept: k });
+}
+
+// POST …/api/trial/<n>/close: the page's Drop. Branches stay.
+export async function apiClose(b, c) {
+  if (readTrial(c.runDir, c.n).trial.closed) return reply(c.res, 409, { error: 'the trial is closed' });
+  await ctlClose(b, c);
 }
 
 // Control routes (bridge.mjs only, control token): close a trial; stop the bridge.

@@ -240,8 +240,10 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 .request{margin-top:1rem;display:grid;gap:.5rem;justify-items:start}.request code.cmd{display:block;padding:.45rem .6rem;font-size:.82rem;word-break:break-all}
 .request button{font-weight:600;font-size:.84rem;border:1px solid var(--ink);border-radius:.4rem;padding:.3rem .8rem;background:var(--sheet);color:var(--ink);cursor:pointer}
 .why-no{font-size:.84rem;color:var(--dim);margin:.5rem 0 0}
+.flash{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(36rem,92vw);margin:0;padding:.55rem .9rem;border-radius:.4rem;background:var(--ink);color:var(--sheet);font-size:.88rem;z-index:10;cursor:pointer}
 </style></head><body>
 <div class="bar"><div class="crumbs" id="crumbs" role="navigation" aria-label="You are here"></div><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
+<p class="flash" id="flash" role="alert" hidden></p>
 <div class="work">
   <nav aria-label="Report contents" id="nav"></nav>
   <main id="main" tabindex="-1"><div id="stepbar"></div><div class="pane" id="pane"></div></main>
@@ -736,5 +738,40 @@ const dr = document.getElementById('drawer');
 document.getElementById('drawerbody').innerHTML = drawer();
 document.getElementById('how').onclick = () => dr.classList.add('open');
 document.getElementById('close').onclick = () => dr.classList.remove('open');
+// Live mode: actions post to the bridge with the page token, and a refusal shows as text. On `update` the page reloads
+// the model and redraws in place, keeping the view, the scroll position and the chat draft.
+const flash = document.getElementById('flash');
+const say = msg => { flash.textContent = msg; flash.hidden = !msg; };
+flash.onclick = () => say('');
+async function post(path, body) {
+  say('');
+  try {
+    const r = await fetch(`api/${path}?t=${encodeURIComponent(TOKEN)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+    const out = await r.json().catch(() => ({}));
+    if (r.ok) return out;
+    say(out.error ? cap(out.error) + '.' : `The bridge answered ${r.status}.`);
+  } catch { say('The bridge is not answering. Start it again to try fixes and chat.'); }
+}
+async function refresh() {
+  const r = await fetch(`raw/report.json?t=${encodeURIComponent(TOKEN)}`).catch(() => null);
+  if (!r?.ok) return;
+  MODEL = await r.json();
+  const top = main.scrollTop, y = scrollY, was = chatFor, q = chatcol.querySelector('input'), draft = q?.value, typing = document.activeElement === q;
+  render(here());
+  main.scrollTop = top; scrollTo(0, y);
+  document.getElementById('drawerbody').innerHTML = drawer();
+  const nq = chatcol.querySelector('input');
+  if (nq && chatFor === was) { nq.value = draft ?? ''; if (typing) nq.focus(); }
+}
+if (TOKEN) {
+  Object.assign(bridge, {
+    try: async id => { const r = await post('try', { proposal: id }); if (r) { await refresh(); show('t' + r.n, true); } },
+    keep: (n, rev) => post(`trial/${n}/keep`, { rev }),
+    drop: n => post(`trial/${n}/close`),
+    // A refused message goes back into the box.
+    send: async (n, text) => { if (await post(`trial/${n}/message`, { text })) return; const q = chatcol.querySelector('input'); if (q && !q.value) q.value = text; },
+  });
+  new EventSource(`api/events?t=${encodeURIComponent(TOKEN)}`).addEventListener('update', refresh);
+}
 show(here() || 'summary');
 </script></body></html>

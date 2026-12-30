@@ -115,7 +115,7 @@ test('raw sends html with a sandbox CSP', async () => {
   assert.match(r.headers['content-type'], /^text\/html/);
 });
 
-test('pages: newest run, report, trial page and 404s', async () => {
+test('pages: newest run, report and 404s', async () => {
   const { b, id, dir } = await served();
   assert.equal((await call(b, { path: '/' })).status, 404, 'no run has a report yet');
   writeFileSync(join(dir, 'report.html'), '<h1>report</h1>');
@@ -123,12 +123,9 @@ test('pages: newest run, report, trial page and 404s', async () => {
   assert.deepEqual([root.status, root.headers.location], [302, `/r/${id}/?t=${b.token}`]);
   const page = await call(b, { path: `/r/${id}/` });
   assert.deepEqual([page.status, page.body, page.headers['referrer-policy']], [200, '<h1>report</h1>', 'no-referrer']);
-  const n = trial(dir, 'p1', 'x');
-  writeFileSync(join(dir, `trial-${n}.html`), 'trial');
-  assert.equal((await call(b, { path: `/r/${id}/trial/${n}` })).body, 'trial');
-  const missing = ['/r/20000101-000000/', `/r/${id}/trial/9`, `/r/${id}/nope`, `/r/${id}/trial/${n}/log/1`];
+  const missing = ['/r/20000101-000000/', `/r/${id}/trial/9`, `/r/${id}/nope`];
   const out = await Promise.all(missing.map((path) => call(b, { path })));
-  assert.deepEqual(out.map((r) => r.status), [404, 404, 404, 200]);
+  assert.deepEqual(out.map((r) => r.status), [404, 404, 404]);
 });
 
 test('try creates trial 1 and queues v1', { timeout: 30e3 }, async () => {
