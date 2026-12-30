@@ -89,6 +89,12 @@ test('a ceiling function outside where is a problem', () => {
   assert.ok(has(run(proposal({ where: [{ file: 'src/other.js' }] })).problems, /not in where/));
 });
 
+test('a proposal id may not clash with a page address', () => {
+  const r = run(...['summary', 'speed', 'history', 't3', 'p1', 'tea'].map((id) => proposal({ id })));
+  const clash = r.problems.filter((p) => /id clashes with a page address; use p1, p2/.test(p)).map((p) => p.split(':')[0]);
+  assert.deepEqual(clash, ['summary', 'speed', 'history', 't3']);
+});
+
 test('effort and change kind are checked', () => {
   const r = run(proposal({ effort: { lines: 0, risk: 'wild' }, change: { kind: 'rewrite' } }));
   assert.ok(has(r.problems, /effort.lines/) && has(r.problems, /effort.risk/) && has(r.problems, /change.kind/));

@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { assertV2, openRun } from './lab.mjs';
 import { readJson } from './paths.mjs';
 import { resolveRef } from './refs.mjs';
-import { ceiling, dimension, effort, stack } from './check-rules.mjs';
+import { ceiling, dimension, effort, pageId, stack } from './check-rules.mjs';
 
 function evidence(items, ev, say) {
   const ok = [];
@@ -45,6 +45,7 @@ export function checkData(data, ev) {
     const say = (m) => void problems.push(`${p.id}: ${m}`);
     const ok = evidence(p.evidence, ev, say);
     if (!p.evidence?.length) say('no evidence: move it to suspected');
+    pageId(p, say);
     dimension(p, say);
     ceiling({ p, ev, ok, say });
     effort(p, say);

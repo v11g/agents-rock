@@ -94,7 +94,8 @@ export async function measure(job) {
 
 // The counted windows, compact, for the rounds chart.
 const compact = (windows, target) => windows.filter((x) => x.round > 0).map(({ round, role, w }) => ({ round, role,
-  p50: metricOf('speed', target)(w), memoryPeak: w.resources?.memoryPeak ?? null, cpuMsPerRequest: w.resources?.cpuMsPerRequest ?? null }));
+  p50: metricOf('speed', target)(w), memoryPeak: w.resources?.memoryPeak ?? null, cpuMsPerRequest: w.resources?.cpuMsPerRequest ?? null,
+  io: metricOf('io')(w) }));
 
 export async function record(job) {
   const { commit, files } = await commitAll(job.wt, `perf: ${job.trial.slug} v${job.at.k}`);

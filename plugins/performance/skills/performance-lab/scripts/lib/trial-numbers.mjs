@@ -34,10 +34,3 @@ function entry(r) {
 export function best(revs) {
   return rankRevisions(revs.map(entry).filter(Boolean)).find((x) => !x.dropped)?.rev ?? null;
 }
-
-// Trials whose revisions changed a file the proposal names. trials: readTrial results.
-export function conflicts(trials, p) {
-  const files = new Set((p.where ?? []).map((w) => w.file));
-  const hit = (t) => t.revs.some((r) => (r.diff?.files ?? []).some((f) => files.has(f)));
-  return trials.filter(hit).map((t) => t.trial.n);
-}

@@ -33,7 +33,7 @@ test('revision runs five steps and records them', async () => {
   assert.deepEqual([v.measure.goal, v.measure.target, v.measure.verdict], ['speed', 'list', 'inconclusive']);
   assert.deepEqual(['base', 'candidate', 'control'].map((g) => v.measure.groups[g].length), [7, 7, 7]);
   assert.equal(v.rounds.length, 21, 'counted rounds only');
-  assert.deepEqual(v.rounds[0], { round: 1, role: v.rounds[0].role, p50: 5, memoryPeak: 900, cpuMsPerRequest: v.rounds[0].cpuMsPerRequest });
+  assert.deepEqual(v.rounds[0], { round: 1, role: v.rounds[0].role, p50: 5, memoryPeak: 900, cpuMsPerRequest: v.rounds[0].cpuMsPerRequest, io: 0 });
   assert.deepEqual([v.responses.status, v.pids, v.childRuns.length], ['same', [], 1], JSON.stringify(v.responses));
   const log = logOf(dir, n, 1);
   assert.deepEqual(log.filter((l) => l.perf === 'step').map((l) => [l.n, l.name]), STEPS.map((s, i) => [i, s]));

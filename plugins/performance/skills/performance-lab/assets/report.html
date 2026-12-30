@@ -283,10 +283,10 @@ const IMPACT = { big: ['big', 'Big'], medium: ['mid', 'Medium'], small: ['sm', '
 const impactOf = i => IMPACT[i.impact.label] ?? IMPACT.small;
 const STATE = { ok: ['moss', 'OK'], attention: ['amber', 'Needs attention'], 'n+1': ['amber', 'Same query repeats'], growth: ['amber', 'Growing'],
   regression: ['red', 'Over a limit'], inconclusive: ['grey', 'Not clear'], unavailable: ['grey', 'Could not be read'], 'not run': ['grey', 'Not checked'] };
-const stateOf = a => STATE[a.state] ?? ['grey', a.state];
+const stateOf = a => STATE[a.state] ?? ['grey', h(a.state)];
 // The unit of each area's spark values, as model-areas.mjs records them.
 const UNIT = { speed: '%', latency: 'ms', memory: 'MB', io: 'KB', database: '×' };
-const withUnit = (v, unit) => (unit === 'ms' && v >= 1000 ? `${num(v / 1000)} s` : `${num(v)}${unit === '×' ? '×' : unit ? ' ' + unit : ''}`);
+const withUnit = (v, unit) => (unit === 'ms' && v >= 1000 ? `${num(v / 1000)} s` : `${num(v)}${unit === '×' ? '×' : unit ? ' ' + h(unit) : ''}`);
 
 /* ---------- tiny SVG kit ---------- */
 const pts = a => a.map(p => p.join(',')).join(' ');
@@ -324,17 +324,18 @@ const areaChart = (a, o = {}) => ((a?.spark ?? []).length > 1 ? sizeChart({ valu
 function resultChart(exp, got) {
   const lo = Math.min(0, Math.floor(got[0] / 5) * 5), hi = Math.max(5, Math.ceil(Math.max(exp[1], got[2]) / 5) * 5);
   const L = 40, W = 420, x = p => L + (p - lo) / (hi - lo) * W, ticks = [0, 1, 2, 3].map(k => lo + k * (hi - lo) / 3);
-  return `<svg viewBox="0 0 560 96" role="img" aria-label="Expected ${exp[0]} to ${exp[1]} percent less CPU; measured ${num(got[1])} percent, range ${num(got[0])} to ${num(got[2])}">
+  return `<svg viewBox="0 0 560 96" role="img" aria-label="Expected ${h(exp[0])} to ${h(exp[1])} percent less CPU; measured ${num(got[1])} percent, range ${num(got[0])} to ${num(got[2])}">
     <defs><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--moss)" stroke-width="2"/></pattern></defs>
     ${ticks.map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="14" y2="66" stroke="var(--grid)"/><text x="${x(v)}" y="84" text-anchor="middle">${num(v)} % less CPU</text>`).join('')}
     <rect x="${x(exp[0])}" y="18" width="${x(exp[1]) - x(exp[0])}" height="44" fill="url(#hx)" opacity=".55"/>
-    <text x="${x(exp[0])}" y="12" style="fill:var(--moss)">Expected ${exp[0]}–${exp[1]} %</text>
+    <text x="${x(exp[0])}" y="12" style="fill:var(--moss)">Expected ${h(exp[0])}–${h(exp[1])} %</text>
     <line x1="${x(got[0])}" x2="${x(got[2])}" y1="40" y2="40" class="s-ink" stroke-width="3" stroke-linecap="round"/>
     <circle cx="${x(got[1])}" cy="40" r="6" class="f-ink"/><text x="${x(got[2]) + 10}" y="44" class="lab">Measured ${num(got[1])} % (${num(got[0])}–${num(got[2])} %)</text></svg>`;
 }
-// What the rounds chart plots: time for speed goals (a script's time is in seconds), else the resource reading.
+// What the rounds chart plots: time for speed goals (a script's time is in seconds), else the goal's own reading.
 function roundMetric(m) {
   if (m.goal === 'speed') return m.target === 'script' ? ['p50', 's', 'Script time', 1] : ['p50', 'ms', `Typical time of ${m.target}`, 1];
+  if (m.goal === 'io') return ['io', 'KB', 'Disk read and written per request', 1 / 1024];
   return m.goal === 'memory' ? ['memoryPeak', 'MB', 'Highest memory', 1 / 1048576] : ['cpuMsPerRequest', 'ms', 'CPU per request', 1];
 }
 // Each round runs your code, the change, and your code again; the repeat shows how much numbers wobble alone.

@@ -36,6 +36,12 @@ export function ceiling(c) {
   if (fn) expected(c.p.expectedPct, fn.item.share * 100, c.say);
 }
 
+// Proposal ids share the report's URL hash with its other views.
+const AREAS = ['speed', 'latency', 'memory', 'leaks', 'io', 'database', 'size', 'history'];
+export function pageId(p, say) {
+  if (p.id === 'summary' || AREAS.includes(p.id) || /^t\d+$/.test(p.id)) say('id clashes with a page address; use p1, p2…');
+}
+
 export function dimension(p, say) {
   if (!DIMENSIONS.includes(p.dimension)) say(`dimension must be one of ${DIMENSIONS.join(', ')}`);
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trialScale, trialTarget, best, conflicts } from '../lib/trial-numbers.mjs';
+import { trialScale, trialTarget, best } from '../lib/trial-numbers.mjs';
 
 // A timing summary: routes failing in a window are already left out.
 const SUMMARY = { routes: { a: { p95: 11 }, b: { p95: 85 } }, excluded: ['c'] };
@@ -49,14 +49,6 @@ test('a revision with no responses is not best', () => {
 
 test('unchecked responses can still be best', () => {
   assert.equal(best([R(1, M('faster', 1.2), { responses: { status: 'unchecked' } })]), 1);
-});
-
-const T = (n, files) => ({ trial: { n }, revs: [{ diff: { files } }, {}] });
-const WHERE = [{ file: 'src/a.js' }, { file: 'x.js' }];
-
-test('conflicts finds trials touching the same files', () => {
-  const out = conflicts([T(1, ['src/a.js']), T(2, ['src/b.js']), T(3, [])], { where: WHERE });
-  assert.deepEqual(out, [1]);
 });
 
 test('route, resource and I/O refs name the scale; a route ref names the target', () => {

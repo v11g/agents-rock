@@ -19,10 +19,11 @@ const measure = { goal: 'speed', target: 'GET /items', runs: 7, groups: { base: 
 const rounds = [1, 2, 3].flatMap((round) => [['base', 100], ['candidate', 60], ['control', 101]]
   .map(([role, p50]) => ({ round, role, p50, memoryPeak: null, cpuMsPerRequest: null })));
 
-// The report fixture with a nasty title, a general suspicion, and trial 1: a measured try and a failed one.
+// The report fixture with a nasty title, a general suspicion, trial 1 (a measured try and a failed one) and trial 2.
 function page() {
   const c = fixture();
   c.data.proposals.find((x) => x.id === 'p2').title = ROUTE;
+  c.data.proposals.push({ ...c.data.proposals.find((x) => x.id === 'p2'), id: 'p3', title: 'Index the sort' });
   const { dir } = profiled(c);
   const { n } = newTrial(dir, 'p1');
   newRevision(dir, n, { from: 'baseline', brief: '# Cache the item list\n' });
@@ -30,9 +31,18 @@ function page() {
   writeInside(dir, `applied/${n}/v1.diff`, '--- a/src/items.js\n+++ b/src/items.js\n-old <b>\n+new\n');
   newRevision(dir, n, { from: 'v1', brief: '# Cache the item list\n\n## From the human\nAlso cache the ids\n' });
   updateRev(dir, { n, k: 2 }, { status: 'failed', error: 'the worker changed no file' });
+  ioTrial(dir);
   const file = join(dir, 'report.html');
   writeFileSync(file, renderPage(buildModel(dir)));
   return pathToFileURL(file).href;
+}
+
+// Trial 2, on p3, with a disk goal: its rounds chart plots bytes read and written per request.
+function ioTrial(dir) {
+  const { n } = newTrial(dir, 'p3');
+  newRevision(dir, n, { from: 'baseline', brief: '# Index the sort\n' });
+  const io = rounds.map((r) => ({ ...r, io: r.p50 * 1024 }));
+  updateRev(dir, { n, k: 1 }, { status: 'done', measure: { ...measure, goal: 'io' }, rounds: io, responses: { status: 'same', diffs: [] } });
 }
 
 // Polls a page expression until it is truthy; the page renders on hashchange.
@@ -66,6 +76,8 @@ async function trial(p) {
   assert.match(await p.eval(text('#pane pre.diff')), /-old <b>/);
   await p.eval(`document.querySelector('[data-rev="2"]').click()`);
   assert.match(await p.eval(text('#pane')), /This try failed: the worker changed no file/);
+  await visit(p, 't2');
+  assert.match(await p.eval(text('#s-speed svg')), / KB[\s\S]*Disk read and written per request/);
 }
 
 async function issueAndArea(p) {
