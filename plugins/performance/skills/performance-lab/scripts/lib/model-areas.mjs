@@ -77,14 +77,23 @@ function database({ findings, scenario }) {
 }
 
 const later = () => ({ state: 'not run', headline: 'Not checked', spark: [], figures: [] });
+// What got worse since the earlier run, in words; '' when nothing did. Failing rows have no changePct.
+function worse(rows, from) {
+  const fails = rows.filter((r) => r.failing).length;
+  const slower = rows.filter((r) => !r.noise && r.changePct > 0).length;
+  const said = fails ? [fails > 1 ? `${fails} routes now fail` : '1 route now fails'] : [];
+  if (!slower) return fails ? `${said[0]}, unlike in run ${from}` : '';
+  said.push(fails ? `${slower} got slower` : `${slower} route${slower > 1 ? 's' : ''} got slower`);
+  return `${said.join(', ')} than in run ${from}`;
+}
+
 // compare: model.compare; its rows mark changes within compareRuns' noise threshold.
 function history({ compare }) {
   if (!compare) return later();
   const { from, rows } = compare;
-  const slower = rows.filter((r) => !r.noise && r.changePct > 0).length;
-  let [state, headline] = ['ok', `Compared with run ${from}`];
-  if (slower) [state, headline] = ['attention', `${slower} ${slower > 1 ? 'routes' : 'route'} got slower than in run ${from}`];
-  if (!rows.length) [state, headline] = ['unavailable', `Nothing could be compared with run ${from}`];
+  const bad = worse(rows, from);
+  let [state, headline] = bad ? ['attention', bad] : ['ok', `Compared with run ${from}`];
+  if (!rows.length) [state, headline] = ['inconclusive', `Nothing could be compared with run ${from}`];
   return { state, headline, spark: [], figures: [] };
 }
 const RULES = { speed, latency, memory, leaks: later, io, database, size: later, history };

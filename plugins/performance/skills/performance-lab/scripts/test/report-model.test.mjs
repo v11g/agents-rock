@@ -20,7 +20,7 @@ test('the model of the report fixture validates and carries the run facts', () =
   const m = buildModel(dir);
   assert.deepEqual(validateModel(m), []);
   assert.equal(m.schema, 'performance-lab/report@2');
-  assert.deepEqual(Object.keys(m.run), ['id', 'project', 'scope', 'measuredAt', 'scales', 'runtime', 'kind', 'lab', 'git']);
+  assert.deepEqual(Object.keys(m.run), ['id', 'project', 'scope', 'windowSeconds', 'measuredAt', 'scales', 'runtime', 'kind', 'lab', 'git']);
   assert.deepEqual([m.run.project, m.run.scales, m.run.runtime, m.run.kind, m.run.lab], ['proj', [550, 5500], 'node', 'server', lab]);
   assert.equal(m.answer, 'The API loads every item.');
   assert.equal(m.doFirst, 'p1');

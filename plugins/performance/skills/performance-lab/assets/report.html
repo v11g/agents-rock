@@ -458,7 +458,9 @@ function impact(i) {
 }
 const runDir = () => `${MODEL.run.lab}/runs/${MODEL.run.id}`;
 const whyNoTry = i => (!MODEL.run.git ? NO_GIT : ['leaks', 'size'].includes(i.area) ? LATER : null);
-const tryBtn = i => `<button class="try" data-try="${h(i.id)}"${whyNoTry(i) ? ` disabled title="${h(whyNoTry(i))}"` : ''}>Try this fix</button>`;
+// A try times 24 windows (a warm-up and 7 rounds of 3), 66 when a close result extends it; 15 s when the run has no window length.
+const tryCost = (s = MODEL.run.windowSeconds ?? 15) => `≈ ${Math.ceil(24 * s / 60)} min (up to ${Math.ceil(66 * s / 60)} if the result is close)`;
+const tryBtn = i => `<button class="try" data-try="${h(i.id)}"${whyNoTry(i) ? ` disabled title="${h(whyNoTry(i))}"` : ''}>Try this fix</button>${whyNoTry(i) ? '' : `<span class="why-no cost">${tryCost()}</span>`}`;
 // Static page: "Try this fix" shows the request to paste to Claude Code, which starts the bridge and queues the fix.
 const request = i => `<div class="request"><p class="why-no">${NO_BRIDGE}. Or paste this to Claude Code; it starts the bridge and queues this fix:</p><code class="cmd">Try proposal ${h(i.id)} of run ${h(runDir())} with performance-lab</code><button data-copy>Copy request</button></div>`;
 // Chat column: the agent of the trial you are looking at (on its trial, or on its fix).
@@ -608,7 +610,7 @@ function areaBody(a) {
   return (chart ? `<div class="hero gridpaper">${chart}</div>` : '') +
     (m?.steps.length ? how(m.steps.map(h).join(' '), flow(['Test client', 'sends the requests'], ['your app'], [h(m.probe), 'reads the numbers', 1])) : '') +
     (a.figures.length ? `<table class="t"><tr><th>Reading</th><th class="n">value</th></tr>${a.figures.map(f => `<tr><td>${h(f.label)}</td><td class="n">${value(f)}</td></tr>`).join('')}</table>` : '') +
-    (cmp ? `<h3>Compared with run ${h(cmp.from)}</h3><table class="t"><tr><th>Route</th><th class="n">before</th><th class="n">now</th><th class="n">change</th></tr>${cmp.rows.map(r => `<tr><td><code>${h(r.endpoint)}</code></td><td class="n">${withUnit(r.p95Before, 'ms')}</td><td class="n">${withUnit(r.p95After, 'ms')}</td><td class="n">${r.noise ? 'noise' : `${r.changePct > 0 ? '+' : '−'}${num(Math.abs(r.changePct))} %`}</td></tr>`).join('')}</table>` : '');
+    (cmp ? `<h3>Compared with run ${h(cmp.from)}</h3><table class="t"><tr><th>Route</th><th class="n">before</th><th class="n">now</th><th class="n">change</th></tr>${cmp.rows.map(r => `<tr><td><code>${h(r.endpoint)}</code></td><td class="n">${withUnit(r.p95Before, 'ms')}</td><td class="n">${r.failing ? 'failing' : withUnit(r.p95After, 'ms')}</td><td class="n">${r.failing ? '<span class="bad-t">now fails</span>' : r.noise ? 'noise' : `${r.changePct > 0 ? '+' : '−'}${num(Math.abs(r.changePct))} %`}</td></tr>`).join('')}</table>` : '');
 }
 let from = null;
 function area(a) {

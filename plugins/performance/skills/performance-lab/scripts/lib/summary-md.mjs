@@ -8,7 +8,8 @@ function item(i) {
 
 const section = (title, items) => (items.length ? ['', `## ${title}`, '', ...items] : []);
 
-const change = (r) => `- ${r.endpoint}: p95 ${Math.round(r.p95Before)} ms to ${Math.round(r.p95After)} ms (${r.changePct.toFixed(1)}%${r.noise ? ', noise' : ''})`;
+const change = (r) => (r.failing ? `- ${r.endpoint}: p95 ${Math.round(r.p95Before)} ms before, failing now`
+  : `- ${r.endpoint}: p95 ${Math.round(r.p95Before)} ms to ${Math.round(r.p95After)} ms (${r.changePct.toFixed(1)}%${r.noise ? ', noise' : ''})`);
 
 // m: the report model.
 export function renderSummary(m) {

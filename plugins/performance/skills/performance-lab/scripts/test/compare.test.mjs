@@ -22,7 +22,14 @@ test('comparison skips endpoints that failed in either run', () => {
   const run = (endpoints) => ({ 1: { endpoints } });
   const before = run({ ok: ep(100), badNow: ep(100), badThen: ep(100, 0.6), nul: ep(null) });
   const after = run({ ok: ep(90), badNow: ep(1, 0.5), badThen: ep(50), nul: ep(5) });
-  assert.deepEqual(compareRuns(before, after).map((r) => r.endpoint), ['ok']);
+  assert.deepEqual(compareRuns(before, after).map((r) => r.endpoint), ['ok', 'badNow']);
+});
+
+const only = (a) => ({ 1: { endpoints: { a } } });
+
+test('comparison keeps a route that worked before and fails now, marked failing', () => {
+  const rows = compareRuns(only({ p95: 100 }), only({ p95: null, failRate: 1 }));
+  assert.deepEqual(rows, [{ endpoint: 'a', p95Before: 100, p95After: null, changePct: null, noise: false, failing: true }]);
 });
 
 test('init with --from then report shows the comparison', () => {

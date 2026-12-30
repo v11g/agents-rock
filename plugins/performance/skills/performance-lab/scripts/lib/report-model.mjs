@@ -26,7 +26,8 @@ function comparison({ run, lab, findings }) {
 // scales: the item count at each profiled scale, null where none was recorded.
 function facts({ run, scenario, lab, findings }, seeded) {
   const sandbox = scenario.sandbox ?? {};
-  return { id: run.id, project: basename(run.project), scope: scenario.scope ?? null, measuredAt: run.startedAt ?? null,
+  return { id: run.id, project: basename(run.project), scope: scenario.scope ?? null,
+    windowSeconds: sandbox.kind === 'script' ? null : scenario.workload?.seconds ?? null, measuredAt: run.startedAt ?? null,
     scales: Object.keys(findings).map((s) => seeded[s]?.items ?? null), runtime: sandbox.runtime ?? null,
     kind: sandbox.kind ?? null, lab, git: Boolean(run.git) };
 }

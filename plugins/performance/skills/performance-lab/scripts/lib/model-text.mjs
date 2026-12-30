@@ -61,6 +61,6 @@ export const TEXT = {
   },
   size: { ...LATER, name: 'Build size' },
   history: { ...LATER, name: 'Earlier code', means: { ...LATER.means, ok: 'The table shows how each route changed since that run.',
-    attention: 'Users of those routes wait longer than before. The table shows by how much.',
-    unavailable: 'No shared routes were measured in both runs, so we do not know whether anything got slower.' } },
+    attention: 'Some routes got slower or started failing since that run. The table shows which.',
+    inconclusive: 'No shared routes were measured in both runs, so we do not know whether anything got slower.' } },
 };

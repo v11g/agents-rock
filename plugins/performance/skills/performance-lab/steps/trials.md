@@ -18,6 +18,7 @@ Commands are `node scripts/bridge.mjs <command> …` from this skill's folder. O
 2. A pasted "Copy request" text names a proposal: `bridge.mjs start <runDir>`, then
    `bridge.mjs try <runDir> <proposalId>`, and point the human at the URL, with the cost (step 3).
 3. Before a try starts, tell the human the cost: "≈ 6 min (up to 17 if the result is close)".
+   That is for 15 s windows; the report page shows it for the run's own `seconds`, next to "Try this fix".
 4. The human reads the trial on the report page, asks for another try in the chat, and picks
    "Mark as kept" or "Drop this trial". Revising from your own chat uses `bridge.mjs revise` only.
 5. When the human is done with a trial: `bridge.mjs close <runDir> <n>` ("Drop this trial" does the same).

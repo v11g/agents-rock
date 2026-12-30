@@ -111,7 +111,7 @@ test('speed: a CPU limit that could not be judged is never ok', () => {
 
 // The history card over these compareRuns rows: [changePct, noise] per route.
 function historyCard(...changes) {
-  const rows = changes.map(([changePct, noise]) => ({ changePct, noise }));
+  const rows = changes.map(([changePct, noise]) => ({ changePct, noise, failing: changePct === null }));
   const compare = { from: '20261125-140200', rows };
   const a = byId(ctx({ compare })).history;
   assert.ok(a.means && !/Not measured/.test(a.means));
@@ -119,12 +119,19 @@ function historyCard(...changes) {
 }
 
 test('history: nothing compared is never ok', () => {
-  assert.deepEqual(historyCard(), ['unavailable', 'Nothing could be compared with run 20261125-140200']);
+  assert.deepEqual(historyCard(), ['inconclusive', 'Nothing could be compared with run 20261125-140200']);
 });
 
 test('history: routes slower beyond the noise threshold need attention', () => {
   assert.deepEqual(historyCard([40, false], [2, true], [-30, false]), ['attention', '1 route got slower than in run 20261125-140200']);
   assert.deepEqual(historyCard([40, false], [9, false]), ['attention', '2 routes got slower than in run 20261125-140200']);
+});
+
+test('history: a route that fails now needs attention and is named in the headline', () => {
+  const failing = [null, false];
+  assert.deepEqual(historyCard(failing, [4, true]), ['attention', '1 route now fails, unlike in run 20261125-140200']);
+  assert.deepEqual(historyCard(failing, failing, [40, false], [9, false]),
+    ['attention', '2 routes now fail, 2 got slower than in run 20261125-140200']);
 });
 
 test('history: routes the same or faster are ok', () => {
