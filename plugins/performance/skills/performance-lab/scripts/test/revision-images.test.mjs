@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { record, writeInside } from '../lib/lab.mjs';
 import { gitState } from '../lib/git.mjs';
 import { best } from '../lib/trial-numbers.mjs';
+import { schedule } from '../lib/stats/schedule.mjs';
 import { readJson, tmp } from './helpers.mjs';
 import { nth, SCRIPT } from './measure-helpers.mjs';
 import { SANDBOX } from './up-helpers.mjs';
@@ -33,11 +34,11 @@ async function tried(r, id = 'p1') {
 }
 
 test('a candidate that answers differently is measured, recorded and never best', async () => {
-  const body = "process.stdout.write(JSON.stringify({ responses: [{ name: 'list', status: 200, body: { id: n === 1 ? 2 : 1 } }] }))";
+  const body = "process.stdout.write(JSON.stringify({ responses: [{ name: 'list', status: 200, body: { id: n === 1 ? 2 : 1, at: n } }] }))";
   const v = await tried(trialRun([['--check /workload\\.json$', 0, '', nth(join(tmp(), 'checks'), body)]]));
   assert.equal(v.status, 'done', v.error);
   assert.equal(v.responses.status, 'different');
-  assert.deepEqual(v.responses.diffs.map((d) => [d.path, d.base, d.rev]), [['$.id', 1, 2]]);
+  assert.deepEqual(v.responses.diffs.map((d) => [d.path, d.base, d.rev]), [['$.id', 1, 2]], '$.at differs between the reference checks: masked');
   assert.equal(v.rounds.length, 21);
   assert.equal(best([{ ...v, measure: { ...v.measure, verdict: 'faster' } }]), null);
 });
@@ -71,4 +72,26 @@ test('a memory proposal on a script project is inconclusive without rounds', asy
   assert.deepEqual([v.measure.verdict, v.measure.reason], ['inconclusive', 'memory and I/O are measured for server apps only']);
   assert.deepEqual(v.rounds, []);
   assert.equal(r.lines().filter((l) => /--force-recreate app$/.test(l)).length, 0, 'no window ran');
+});
+
+// p50 per load call in schedule order: base and control 5; counted candidates alternate 4.75 / 4.95,
+// so the point clears the bar while the low end does not, and the trial extends to 21 rounds.
+function closeCall(seed) {
+  const { roles } = schedule(7, seed);
+  const calls = [...schedule(7, seed).windows, ...schedule(21, seed).windows.filter((x) => x.round >= 8)];
+  let c = 0;
+  return calls.map((x) => (roles[x.letter] !== 'candidate' || x.round === 0 ? 5 : [4.75, 4.95][c++ % 2]));
+}
+
+test('a close result extends to 21 rounds once', async () => {
+  const p50 = JSON.stringify(closeCall(101));
+  const body = `const r = { count: 10, ok: 10, failed: 0, failRate: 0, rps: 2, p50: ${p50}[n - 1], p95: 9, p99: 9 };
+    process.stdout.write(JSON.stringify({ seconds: 5, endpoints: { list: r }, pooled: r }))`;
+  const r = trialRun([['/workload\\.mjs /workload\\.json', 0, '', nth(join(tmp(), 'loads'), body)]]);
+  const v = await tried(r);
+  assert.equal(v.status, 'done', v.error);
+  assert.equal(v.measure.runs, 21);
+  assert.deepEqual(['base', 'candidate', 'control'].map((g) => v.measure.groups[g].length), [21, 21, 21]);
+  assert.equal(v.rounds.length, 63);
+  assert.equal(r.lines().filter((l) => /\/workload\.mjs \/workload\.json$/.test(l)).length, 24 + 42);
 });
