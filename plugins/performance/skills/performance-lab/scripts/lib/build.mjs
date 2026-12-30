@@ -32,7 +32,7 @@ async function buildGeneric(ctx, fallback) {
   const r = await build(ctx, `${ctx.prefix}base`, ['-f', join(ctx.dir, 'generic.Dockerfile'), ...helpers, ctx.src]);
   if (r.code !== 0) throw new Error(`the generic ${ctx.sandbox.runtime} image failed to build:\n${tail(r)}`);
   const outcome = { dockerfile: 'generic', buildArgsApplied: false, ...(fallback && { fallback }) };
-  record(ctx.dir, { build: outcome });
+  record(ctx.dir, { [ctx.recordAs]: outcome });
   return r.tag;
 }
 
@@ -54,7 +54,8 @@ async function stagePinned(ctx) {
 // Base image from <opts.src>/ (tagged <opts.prefix>base): the project's Dockerfile (offline unless allowBuildNetwork; generic on offline failure),
 // else the generic one. Returns the image tag.
 export async function buildBase(runDir, sandbox, opts = {}) {
-  const ctx = { dir: runDir, run: openRun(runDir).run, sandbox, src: opts.src ?? 'src', prefix: opts.prefix ?? '' };
+  const ctx = { dir: runDir, run: openRun(runDir).run, sandbox, src: opts.src ?? 'src', prefix: opts.prefix ?? '',
+    recordAs: opts.prefix ? 'refBuild' : 'build' };
   if (!sandbox.dockerfile) return buildGeneric(ctx);
   await stagePinned(ctx);
   const net = opts.allowBuildNetwork ? [] : ['--network=none'];
@@ -62,7 +63,7 @@ export async function buildBase(runDir, sandbox, opts = {}) {
   if (opts.allowBuildNetwork) record(runDir, { allowBuildNetwork: true });
   const r = await build(ctx, `${ctx.prefix}base`, ['-f', `${ctx.src}/${sandbox.dockerfile}`, ...net, ...args, ctx.src]);
   const outcome = { dockerfile: sandbox.dockerfile, network: net.length ? 'none' : 'allowed', buildArgsApplied: args.length > 0 };
-  if (r.code === 0) record(runDir, { build: outcome });
+  if (r.code === 0) record(runDir, { [ctx.recordAs]: outcome });
   if (r.code === 0) return r.tag;
   if (opts.allowBuildNetwork) throw new Error(`your Dockerfile failed to build:\n${tail(r)}`);
   return buildGeneric(ctx, `your Dockerfile failed to build without network:\n${tail(r)}`);

@@ -40,7 +40,7 @@ export function resources(snaps, okRequests, seconds) {
 
 const LIMITS = { memory: ['maxMemory', 'memoryPeak'], cpu: ['maxCpu', 'cores'], read: ['maxRead', 'readPerRequest'],
   write: ['maxWrite', 'writePerRequest'] };
-const CPU_FLOOR_MS = 50;
+export const CPU_FLOOR_MS = 50;
 
 // A limit is reached at equality. A window that cannot be judged never passes.
 function verdict(windows, [limit, field], limits) {

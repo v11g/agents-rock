@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runRounds } from '../lib/rounds.mjs';
 import { buildRefImage } from '../lib/ref-image.mjs';
 import { record } from '../lib/lab.mjs';
 import { readJson } from './helpers.mjs';
+import { SANDBOX } from './up-helpers.mjs';
 import { measureRun } from './measure-helpers.mjs';
 
 const SNAP = JSON.stringify({ memoryCurrent: 400, memoryPeak: 900, cpuUsec: 1000, ioRead: 0, ioWrite: 0 });
@@ -48,4 +49,36 @@ test('the reference image is staged from the base code and named in compose-ref.
   assert.ok(existsSync(join(dir, 'src-ref', 'server.js')));
   assert.deepEqual(readJson(join(dir, 'compose-ref.json')).services, { app: { image: tag } });
   assert.ok(lines().some((l) => l.startsWith(`build -t perf-${run.projectHash}-${run.id}-ref-base `) && l.endsWith(' src-ref')));
+});
+
+const refOf = async (dir, root) => {
+  const ref = join(root, 'wt');
+  mkdirSync(ref, { recursive: true });
+  writeFileSync(join(ref, 'server.js'), 'base\n');
+  return ref;
+};
+
+test('the reference image is built with the same network rule as the candidate', async () => {
+  const { dir, root, lines } = measureRun([], { ...SANDBOX, dockerfile: 'Dockerfile' });
+  const ref = await refOf(dir, root);
+  writeFileSync(join(ref, 'Dockerfile'), 'FROM node:22\n');
+  record(dir, { allowBuildNetwork: true, build: { dockerfile: 'Dockerfile' } });
+  await buildRefImage({ dir, opts: {} }, ref);
+  const built = lines().find((l) => l.includes(' -f src-ref/Dockerfile '));
+  assert.ok(built && !built.includes('--network=none'), built);
+  const rec = readJson(join(dir, 'run.json'));
+  assert.deepEqual([rec.build, rec.refBuild.dockerfile, rec.refBuild.network], [{ dockerfile: 'Dockerfile' }, 'Dockerfile', 'allowed']);
+});
+
+test('a second reference build keeps no deleted files and leaves the candidate build record', async () => {
+  const { dir, root } = measureRun();
+  const ref = await refOf(dir, root);
+  writeFileSync(join(ref, 'old.js'), 'old\n');
+  await buildRefImage({ dir, opts: {} }, ref);
+  rmSync(join(ref, 'old.js'));
+  await buildRefImage({ dir, opts: {} }, ref);
+  assert.ok(existsSync(join(dir, 'src-ref', 'server.js')));
+  assert.ok(!existsSync(join(dir, 'src-ref', 'old.js')));
+  const rec = readJson(join(dir, 'run.json'));
+  assert.deepEqual([rec.build, rec.refBuild.dockerfile], [undefined, 'generic']);
 });

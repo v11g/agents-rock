@@ -1,11 +1,11 @@
 // Turns the windows of interleaved rounds into one verdict with the statistics engine.
+import { CPU_FLOOR_MS } from './cgroup.mjs';
 import { failed } from './refs.mjs';
 import { bootstrapRatio, noiseOf } from './stats/bootstrap.mjs';
 import { resourceVerdict, shouldExtend, verdictOf } from './stats/verdict.mjs';
 
 const ROLES = ['base', 'candidate', 'control'];
 const GOALS = { speed: 'speed', latency: 'speed', database: 'speed', memory: 'memory', io: 'io' };
-const CPU_FLOOR_MS = 50;
 
 export function goalOf(proposal) {
   const goal = GOALS[proposal.dimension];
@@ -21,7 +21,7 @@ function latency(w, target) {
 
 const READ = {
   memory: (r) => r.memoryPeak,
-  io: (r) => (r.readPerRequest === null || r.writePerRequest === null ? null : r.readPerRequest + r.writePerRequest),
+  io: (r) => (r.readPerRequest == null || r.writePerRequest == null ? null : r.readPerRequest + r.writePerRequest),
   cpu: (r) => (r.cpuMs < CPU_FLOOR_MS ? null : r.cpuMsPerRequest),
 };
 
