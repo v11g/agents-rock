@@ -30,7 +30,7 @@ const json = (x) => esc(JSON.stringify(x));
 function responses(r) {
   if (!r) return '';
   if (r.status === 'same') return '<p class="good">Responses match the baseline.</p>';
-  if (r.status === 'unchecked') return `<p class="hint">Responses not compared: ${esc(r.note)}</p>`;
+  if (r.status === 'unchecked') return `<p class="hint">Responses not compared: ${esc(r.note ?? r.reason)}</p>`;
   const rows = (r.diffs ?? []).map((d) => `<tr><td>${esc(d.request)}</td><td><code>${esc(d.path)}</code></td><td>${json(d.base)}</td><td>${json(d.rev)}</td></tr>`);
   return `<div class="fails"><b>Responses differ from the baseline</b><table><tr><th>Request</th><th>Path</th><th>Baseline</th><th>This revision</th></tr>${rows.join('')}</table></div>`;
 }

@@ -43,6 +43,19 @@ test('a candidate that answers differently is measured, recorded and never best'
   assert.equal(best([{ ...v, measure: { ...v.measure, verdict: 'faster' } }]), null);
 });
 
+test('a workload that changes data leaves the answers unchecked, even when they differ', async () => {
+  const body = "process.stdout.write(JSON.stringify({ responses: [{ name: 'list', status: 200, body: { id: n } }] }))";
+  const r = trialRun([['--check /workload\\.json$', 0, '', nth(join(tmp(), 'checks'), body)]]);
+  const file = join(r.dir, 'scenario.json');
+  const sc = readJson(file);
+  sc.workload.requests.push({ name: 'add', method: 'POST', path: '/items' });
+  writeFileSync(file, JSON.stringify(sc));
+  const v = await tried(r);
+  assert.equal(v.status, 'done', v.error);
+  assert.deepEqual([v.responses.status, v.responses.reason], ['unchecked', 'the workload changes data, so answers cannot be compared in one sandbox']);
+  assert.equal(r.lines().filter((l) => /--check \/workload\.json$/.test(l)).length, 1, 'no reference checks');
+});
+
 test('the candidate builds under the profiled run\'s network rule', async () => {
   const r = dockerfileRun();
   record(r.dir, { allowBuildNetwork: true });

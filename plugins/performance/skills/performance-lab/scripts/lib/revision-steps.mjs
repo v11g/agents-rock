@@ -54,6 +54,9 @@ function sameImages(dir) {
   }
 }
 
+const READS = ['GET', 'HEAD', 'OPTIONS'];
+const UNSAFE = { status: 'unchecked', diffs: [], reason: 'the workload changes data, so answers cannot be compared in one sandbox' };
+
 // The candidate's sandbox (its answers checked), the reference image beside it, then the reference answers twice for the mask.
 // The child is downed by runRevision once the measure step ends, also on failure.
 export async function sandbox(job) {
@@ -63,6 +66,12 @@ export async function sandbox(job) {
   job.child = await openSource(job.runDir, job.wt, sourceOpts(job));
   await buildRefImage(job.child, await job.ctx.once(`${job.run.id}:wt`, () => baseWorktree(job.runDir)));
   sameImages(job.child.dir);
+  // Earlier checks' writes stay in the data the reference answers from, so a writing workload cannot be compared here.
+  const requests = openRun(job.child.dir).scenario.workload?.requests ?? [];
+  if (requests.some((r) => !READS.includes(String(r.method).toUpperCase()))) {
+    job.responses = UNSAFE;
+    return;
+  }
   const ref = [await checkResponses(job.child, REF_OVERRIDE), await checkResponses(job.child, REF_OVERRIDE)];
   job.responses = compareResponses(ref[0] ?? undefined, ref[0] && responseMask(...ref), job.child.responses ?? undefined);
 }
