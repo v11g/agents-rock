@@ -174,3 +174,10 @@ test('trials section states trials are measured alone', () => {
   assert.match(t, /p95 GET \/items: 100 → 60 ms \(−40%\)/);
   assert.match(html(c), /<a href="#trials">Trials · 1<\/a>/);
 });
+
+test('evidence names where a timing or resource ref came from', () => {
+  const c = fixture();
+  c.timing[1].windows = [{ resources: { memoryPeak: 900, readPerRequest: 0 } }];
+  c.data.ruledOut[0].evidence = [{ ref: 'route:1:GET /items', note: 'a' }, { ref: 'res:1:memory', note: 'b' }, { ref: 'io:1:read', note: 'c' }];
+  assert.match(section(html(c), 'ruled-out'), /a<span class="src">load test<\/span>.*b<span class="src">container<\/span>.*c<span class="src">container</s);
+});

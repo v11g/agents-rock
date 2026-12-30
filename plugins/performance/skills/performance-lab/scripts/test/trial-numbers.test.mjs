@@ -95,3 +95,8 @@ test('conflicts finds trials touching the same files', () => {
   const out = conflicts([T(1, ['src/a.js']), T(2, ['src/b.js']), T(3, [])], { where: WHERE });
   assert.deepEqual(out, [1]);
 });
+
+test('route, resource and I/O refs name the scale; a route ref names the target', () => {
+  for (const ref of ['route:10:list', 'res:10:cpu', 'io:10:read']) assert.equal(trialScale({ evidence: [{ ref }] }, [1, 10]), 10, ref);
+  assert.equal(trialTarget({ evidence: [{ ref: 'route:1:a' }] }, RUNS), 'a');
+});

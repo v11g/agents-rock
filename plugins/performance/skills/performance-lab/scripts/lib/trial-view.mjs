@@ -12,7 +12,7 @@ export function baselineOf(dir, scale) {
 }
 
 // The proposal's ceiling function {file, name, share}, or null.
-export const ceilingFn = (p, findings) => (p.ceiling ? resolveRef(p.ceiling.ref, findings).item ?? null : null);
+export const ceilingFn = (p, findings) => (p.ceiling ? resolveRef(p.ceiling.ref, { findings }).item ?? null : null);
 
 // t: {proposal, findings, base}. The ceiling function's CPU share before (baseline) and after (rev), in percent.
 export function cpuOf(t, rev) {

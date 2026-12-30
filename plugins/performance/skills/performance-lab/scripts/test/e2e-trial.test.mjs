@@ -53,8 +53,9 @@ const FAKE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'trial', 
 const ep = { count: 100, ok: 100, failed: 0, cancelled: 0, failRate: 0, rps: 60, p50: 5, p95: 9, p99: 18 };
 const FIND = { scale: 1, cpuSeconds: 10, timeKind: 'cpu', hidden: 0, unmapped: false, functions: [], endpoints: { count: ep }, queries: [] };
 // The fake claude edits the file named after "EDIT:" in the brief, which carries the proposal's check.
-const PROPOSAL = { id: 'p1', title: 'Count faster', change: { kind: 'code' }, where: [{ file: 'server.js' }], ceiling: null,
-  evidence: [{ ref: 'endpoint:1:count', note: 'count is the slowest endpoint' }], effort: { lines: 2, risk: 'low', note: 'one line' },
+const TIMING = { windows: [], summary: { routes: { count: ep }, excluded: [] } };
+const PROPOSAL = { id: 'p1', dimension: 'latency', title: 'Count faster', change: { kind: 'code' }, where: [{ file: 'server.js' }], ceiling: null,
+  evidence: [{ ref: 'route:1:count', note: 'count is the slowest endpoint' }], effort: { lines: 2, risk: 'low', note: 'one line' },
   check: 'count p95 drops\nEDIT: server.js' };
 const DATA = { stack: ['node'], verdict: { text: 'Counting is slow.', doFirst: 'p1' }, proposals: [PROPOSAL], ruledOut: [], suspected: [], notMeasured: [] };
 
@@ -63,6 +64,7 @@ test('try on node-sqlite runs v1 to done and the report shows the trial', { skip
   const { dir } = profiledRun(t);
   writeInside(dir, 'data.json', DATA);
   writeInside(dir, 'findings/1.json', FIND);
+  writeInside(dir, 'timing/1.json', TIMING);
   assert.equal(cli('check', dir).out.trim(), 'data clean');
   try {
     const started = await bridge(['try', dir, 'p1']);

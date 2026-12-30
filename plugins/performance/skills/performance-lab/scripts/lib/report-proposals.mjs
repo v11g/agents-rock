@@ -2,10 +2,10 @@ import { resolveRef } from './refs.mjs';
 import { LABEL, ceilingPct, esc, ordered } from './report-order.mjs';
 import { tryAct } from './report-trials.mjs';
 
-const SRC = { fn: 'profile', query: 'query log', endpoint: 'load test', ladder: 'data ladder' };
+const SRC = { fn: 'profile', query: 'query log', route: 'load test', ladder: 'data ladder', res: 'container', io: 'container' };
 
 const evidence = (list, c) => (list ?? []).map((e) => {
-  const kind = resolveRef(e.ref, c.findings).kind;
+  const kind = resolveRef(e.ref, c).kind;
   return `${esc(e.note || e.ref)}<span class="src">${SRC[kind] ?? 'ref'}</span>`;
 }).join('<br>');
 

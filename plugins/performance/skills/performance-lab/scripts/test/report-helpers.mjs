@@ -9,18 +9,21 @@ const at = (scale, p95, extra) => ({ scale, cpuSeconds: 10, timeKind: 'cpu', hid
   functions: [fn('loadAll', ['src/items.js', 42], 0.4), fn('sortIds', ['src/sort.js', 7], 0.1)],
   endpoints: { 'GET /items': ep(p95), 'POST /pay': ep(0, 0.8) }, queries: [{ query: 'SELECT * FROM items', share: 0.2 }], ...extra });
 
-const cpu = { id: 'p1', title: 'Cache the item list', change: { kind: 'cache' }, where: [{ file: 'src/items.js', line: 42 }],
-  evidence: [{ ref: 'fn:1:src/items.js:42', note: 'loadAll takes 40% of CPU' }, { ref: 'endpoint:1:GET /items', note: 'GET /items is slow' }],
+const timed = (p95) => ({ windows: [{ resources: null }], summary: { routes: { 'GET /items': ep(p95) }, excluded: ['POST /pay'] } });
+
+const cpu = { id: 'p1', dimension: 'latency', title: 'Cache the item list', change: { kind: 'cache' }, where: [{ file: 'src/items.js', line: 42 }],
+  evidence: [{ ref: 'fn:1:src/items.js:42', note: 'loadAll takes 40% of CPU' }, { ref: 'route:1:GET /items', note: 'GET /items is slow' }],
   ceiling: { ref: 'fn:1:src/items.js:42' }, expectedPct: [10, 30], effort: { lines: 20, risk: 'low', note: 'small change' }, check: 'rerun the same scenario' };
-const db = { id: 'p2', title: 'Add an index on items', change: { kind: 'index' }, where: [{ file: 'src/sort.js', line: 7 }],
+const db = { id: 'p2', dimension: 'database', title: 'Add an index on items', change: { kind: 'index' }, where: [{ file: 'src/sort.js', line: 7 }],
   evidence: [{ ref: 'query:1:0', note: 'src/sort.js issues it' }, { ref: 'ladder:GET /items', note: 'p95 grows with data' }],
   ceiling: null, effort: { lines: 2, risk: 'low', note: 'one statement' }, check: 'query time drops' };
 
 const base = () => structuredClone({
   data: { stack: ['node'], verdict: { text: 'The API loads every item.', doFirst: 'p1' }, proposals: [db, cpu], ruledOut:
-    [{ title: 'Raise the pool', why: 'common cause', evidence: [{ ref: 'endpoint:1:GET /items', note: 'pool idle' }] }],
+    [{ title: 'Raise the pool', why: 'common cause', dimension: 'latency', evidence: [{ ref: 'endpoint:1:GET /items', note: 'pool idle' }] }],
     suspected: [{ title: 'Missing index', why: 'no index in schema', how: 'read the query log at 100x' }], notMeasured: ['Bulk import was rejected'] },
   findings: { 1: at(1, 41), 10: at(10, 200) },
+  timing: { 1: timed(41), 10: timed(200) },
   scales: { 1: { scale: 1, items: 550, seedSeconds: 3 }, 10: { scale: 10, items: 5500, seedSeconds: 30 },
     100: { scale: 100, items: null, seedSeconds: null, skipped: 'seeding 10x took 3 min' } },
   run: { id: '20261125-140200', project: '/work/shop', projectHash: 'abc12345', startedAt: '2026-11-25T14:02:00.000Z',
@@ -36,7 +39,7 @@ export function fixture(over = {}) {
   const c = { ...base(), ...over };
   c.data = { ...base().data, ...over.data };
   c.run = { ...base().run, ...over.run };
-  c.labels = checkData(c.data, c.findings).labels;
+  c.labels = checkData(c.data, c).labels;
   return c;
 }
 
@@ -53,5 +56,6 @@ export function writeRun(dir, c) {
   writeInside(dir, 'data.json', c.data);
   mkdirSync(join(dir, 'findings'), { recursive: true });
   for (const [s, f] of Object.entries(c.findings)) writeInside(dir, `findings/${s}.json`, f);
+  for (const [s, t] of Object.entries(c.timing)) writeInside(dir, `timing/${s}.json`, t);
   for (const [s, r] of Object.entries(c.scales)) writeInside(dir, `scales/${s}.json`, r);
 }

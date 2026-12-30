@@ -5,15 +5,15 @@ export { side, compare } from './trial-side.mjs';
 
 const evidenceRefs = (p) => (p.evidence ?? []).map((e) => e.ref);
 
-// The scale of the ceiling ref, else of the first fn/endpoint/query ref, else 1; capped to what the run profiled.
+// The scale of the ceiling ref, else of the first ref that names a scale, else 1; capped to what the run profiled.
 export function trialScale(p, scalesDone) {
-  const ref = p.ceiling?.ref ?? evidenceRefs(p).find((r) => /^(fn|endpoint|query):\d+:/.test(r));
+  const ref = p.ceiling?.ref ?? evidenceRefs(p).find((r) => /^(fn|query|route|endpoint|res|io):\d+:/.test(r));
   const want = ref ? Number(ref.split(':')[1]) : 1;
   return Math.max(Math.min(...scalesDone), ...scalesDone.filter((s) => s <= want));
 }
 
 // The endpoint a proposal names (first endpoint/ladder ref), if any.
-export const namedTarget = (p) => evidenceRefs(p).map((r) => /^(?:endpoint:\d+:|ladder:)(.+)$/.exec(r)?.[1]).find(Boolean);
+export const namedTarget = (p) => evidenceRefs(p).map((r) => /^(?:(?:route|endpoint):\d+:|ladder:)(.+)$/.exec(r)?.[1]).find(Boolean);
 
 // The named endpoint; else the slowest endpoint by median p95; no endpoints at all: the script.
 // runs: [{endpoints}], e.g. the repeated windows or a findings file.
