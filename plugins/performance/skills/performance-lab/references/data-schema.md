@@ -35,6 +35,7 @@ A ref that points at nothing is a problem. An endpoint that failed in the sandbo
 
 ## Rules
 
+- `verdict.text` is required: it is the answer sentence at the top of the report.
 - At least one evidence ref per proposal; with none, move the item to `suspected`.
 - `ceiling` is an `fn` ref that is also in `evidence`, from a Node run (CPU time), whose file is in `where`. The ceiling is that function's share of CPU in percent.
 - `expectedPct` is `[lo, hi]` with `0 <= lo <= hi <= ceiling`.

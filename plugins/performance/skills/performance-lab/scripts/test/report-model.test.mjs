@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { writeInside } from '../lib/lab.mjs';
+import { record, writeInside } from '../lib/lab.mjs';
 import { newRevision, newTrial, updateRev, updateTrial } from '../lib/trial-store.mjs';
 import { saveChat } from '../lib/trial-inbox.mjs';
 import { validateModel } from '../lib/model-check.mjs';
@@ -20,7 +20,7 @@ test('the model of the report fixture validates and carries the run facts', () =
   const m = buildModel(dir);
   assert.deepEqual(validateModel(m), []);
   assert.equal(m.schema, 'performance-lab/report@2');
-  assert.deepEqual(Object.keys(m.run), ['id', 'project', 'scope', 'measuredAt', 'scales', 'runtime', 'kind', 'lab']);
+  assert.deepEqual(Object.keys(m.run), ['id', 'project', 'scope', 'measuredAt', 'scales', 'runtime', 'kind', 'lab', 'git']);
   assert.deepEqual([m.run.project, m.run.scales, m.run.runtime, m.run.kind, m.run.lab], ['proj', [550, 5500], 'node', 'server', lab]);
   assert.equal(m.answer, 'The API loads every item.');
   assert.equal(m.doFirst, 'p1');
@@ -86,7 +86,7 @@ test('buildModel throws the validation problems', () => {
   const c = fixture();
   delete c.data.verdict;
   writeInside(dir, 'data.json', c.data);
-  assert.throws(() => buildModel(dir), /missing: answer/);
+  assert.throws(() => buildModel(dir), /verdict\.text is missing/);
 });
 
 test('validateModel names schema, keys, area states and numbers', () => {
@@ -95,4 +95,41 @@ test('validateModel names schema, keys, area states and numbers', () => {
   const bad = { schema: 'x', run: {}, issues: [issue], areas: [area] };
   const out = validateModel(bad).join('\n');
   for (const re of [/schema/, /missing: answer/, /missing: trials/, /area speed: unknown state fine/, /issues\.0\.ceiling\.pct: not a finite number/]) assert.match(out, re);
+});
+
+test('the guessed request mix is told only when a load test ran', () => {
+  const guess = /mix is guessed from the routes, not from real logs/;
+  assert.match(buildModel(profiled(fixture()).dir).notes.join('\n'), guess);
+  const c = fixture();
+  c.scenario.workload = null;
+  assert.doesNotMatch(buildModel(profiled(c).dir).notes.join('\n'), guess);
+});
+
+test('a skipped data size is listed as not measured, with its reason', () => {
+  const m = buildModel(profiled(fixture()).dir);
+  assert.ok(m.notMeasured.includes('100×: skipped, seeding 10x took 3 min'), m.notMeasured.join('\n'));
+});
+
+test('a failed try keeps its reason', () => {
+  const { dir } = profiled(fixture());
+  const { n } = newTrial(dir, 'p1');
+  newRevision(dir, n, { from: 'baseline', brief: 'do it' });
+  updateRev(dir, { n, k: 1 }, { status: 'failed', error: 'the worker changed no file' });
+  assert.equal(buildModel(dir).trials[0].tries[0].error, 'the worker changed no file');
+});
+
+test('the model carries what was ruled out and suspected, by area', () => {
+  const c = fixture();
+  c.data.suspected = [{ title: 'Buffer kept', why: 'grows', how: 'heap snapshot', dimension: 'leak' }];
+  const m = buildModel(profiled(c).dir);
+  const evidence = [{ ref: 'endpoint:1:GET /items', note: 'pool idle' }];
+  assert.deepEqual(m.ruledOut, [{ area: 'latency', title: 'Raise the pool', why: 'common cause', evidence }]);
+  assert.deepEqual(m.suspected, [{ area: 'leaks', title: 'Buffer kept', why: 'grows', how: 'heap snapshot' }]);
+});
+
+test('the model says whether the project is a git repository', () => {
+  assert.equal(buildModel(profiled(fixture()).dir).run.git, false);
+  const { dir } = profiled(fixture());
+  record(dir, { git: { head: 'a'.repeat(40), dirty: false, root: '/work/shop', rel: '' } });
+  assert.equal(buildModel(dir).run.git, true);
 });

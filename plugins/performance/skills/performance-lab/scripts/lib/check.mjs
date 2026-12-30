@@ -40,6 +40,7 @@ export function checkData(data, ev) {
   const problems = [];
   const labels = {};
   const words = new Set((data.stack ?? []).join(' ').toLowerCase().split(/[^a-z+]+/));
+  if (!String(data.verdict?.text ?? '').trim()) problems.push('verdict.text is missing: write the answer sentence of the report');
   for (const p of data.proposals ?? []) {
     const say = (m) => void problems.push(`${p.id}: ${m}`);
     const ok = evidence(p.evidence, ev, say);

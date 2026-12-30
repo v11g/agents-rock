@@ -23,7 +23,7 @@ function attempt(dir, r) {
   const diff = text(dir, `v${r.rev}.diff`);
   const lines = diff?.replace(/\n$/, '').split('\n') ?? [];
   return { try: r.rev, label: label(text(dir, `brief-v${r.rev}.md`) ?? '', r.rev), status: r.status,
-    ...(r.status === 'running' && { step: stepOf(r) }), responses: r.responses ?? null, measure: r.measure ?? null,
+    ...(r.status === 'running' && { step: stepOf(r) }), ...(r.error && { error: r.error }), responses: r.responses ?? null, measure: r.measure ?? null,
     rounds: r.rounds ?? [], diff: diff === null ? null : lines.slice(0, DIFF_LINES).join('\n'), diffTruncated: lines.length > DIFF_LINES };
 }
 

@@ -179,3 +179,10 @@ test('a run made by 0.1 is refused', () => {
   writeFileSync(join(runDir, 'run.json'), JSON.stringify(old));
   assert.throws(() => checked(runDir), { message: 'made by performance-lab 0.1 — start a new run' });
 });
+
+test('a verdict without text is a problem', () => {
+  for (const verdict of [undefined, { doFirst: 'p1' }, { text: '  ' }]) {
+    const r = checkData({ ...data(proposal()), verdict }, EV);
+    assert.deepEqual(r.problems, ['verdict.text is missing: write the answer sentence of the report']);
+  }
+});
