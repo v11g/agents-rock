@@ -10,11 +10,12 @@ import { profile } from './lib/measure.mjs';
 import { seed, seedApi, seedRecord } from './lib/seed-record.mjs';
 import { checkRun } from './lib/check.mjs';
 import { reportRun } from './lib/report-run.mjs';
+import { timing } from './lib/timing.mjs';
 
 const USAGE = 'usage: lab.mjs init <project> [--scope <folder>] [--from <runId>] | config <runDir> '
   + '| up <runDir> [--allow-host-reach] [--allow-build-network] [--keep] | seed <runDir> [--keep] -- <argv…> '
   + '| seed-api <runDir> <seed.json> [--keep] | seed-record <runDir> --scale N (--items K --seconds S | --skip <reason>) '
-  + '| profile <runDir> --scale N [--runs K] [--keep] | check <runDir> | report <runDir> | down <runDir> | sweep';
+  + '| profile <runDir> --scale N [--runs K] [--keep] | timing <runDir> --scale N [--windows K] [--keep] | check <runDir> | report <runDir> | down <runDir> | sweep';
 
 const OPTIONS = { scope: { type: 'string' }, from: { type: 'string' } };
 const KEEP = { keep: { type: 'boolean' } };
@@ -73,12 +74,13 @@ function recordCmd(args) {
     seconds: values.seconds &&= Number(values.seconds), skip: values.skip });
 }
 
-function profileCmd(args) {
-  const { values, positionals } = parse(args, { ...KEEP, scale: { type: 'string' }, runs: { type: 'string' } }, 1);
-  return profile(positionals[0], Number(values.scale), { ...values, runs: values.runs &&= Number(values.runs) });
+// profile and timing: --scale N and one count flag (--runs or --windows).
+function scaled(args, work, count) {
+  const { values, positionals } = parse(args, { ...KEEP, scale: { type: 'string' }, [count]: { type: 'string' } }, 1);
+  return work(positionals[0], Number(values.scale), { ...values, [count]: values[count] &&= Number(values[count]) });
 }
 
-const COMMANDS = { init, config, up: upCmd, seed: seedCmd, 'seed-api': seedApiCmd, 'seed-record': recordCmd, profile: profileCmd,
+const COMMANDS = { init, config, up: upCmd, seed: seedCmd, 'seed-api': seedApiCmd, 'seed-record': recordCmd, profile: (args) => scaled(args, profile, 'runs'), timing: (args) => scaled(args, timing, 'windows'),
   check: ([runDir]) => checkRun(runDir), report: ([runDir]) => reportRun(runDir), down: downCmd, sweep: sweepCmd };
 
 try {

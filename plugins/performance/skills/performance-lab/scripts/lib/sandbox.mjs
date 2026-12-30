@@ -68,9 +68,9 @@ async function bootstrap(dir, sandbox, name) {
 }
 
 // flags: e.g. --force-recreate, so a profile window starts with a fresh /perf.
-export async function startApp(dir, sandbox, flags = []) {
+export async function startApp(dir, sandbox, { flags = [], override } = {}) {
   if (sandbox.kind !== 'server') return;
-  await must(compose(dir, ['up', '-d', '--no-deps', ...flags, 'app']), 'starting the app');
+  await must(compose(dir, ['up', '-d', '--no-deps', ...flags, 'app'], { override }), 'starting the app');
   const url = `http://app:${sandbox.port}${sandbox.readyPath}`;
   const r = await compose(dir, ['exec', '-T', 'loader', 'node', '/probe.mjs', url, '180'], { deadline: DEADLINES.probe });
   if (r.code !== 0) throw new Error(`the app never answered at ${url} within 180 s`);

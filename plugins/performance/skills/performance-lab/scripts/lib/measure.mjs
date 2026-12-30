@@ -18,7 +18,7 @@ function ctl(dir, sandbox, cmd) {
   return must(compose(dir, ['exec', '-T', ...env, 'app', runtimeBin(sandbox), file, cmd]), `profiler ${cmd}`);
 }
 
-async function pg(dir, sandbox, sql) {
+export async function pg(dir, sandbox, sql) {
   const p = sandbox.postgres;
   if (!p) return null;
   return (await must(compose(dir, ['exec', '-T', p.service, 'psql', '-U', p.user, '-d', p.db, '-At', '-c', sql]), 'query stats')).out;
@@ -47,20 +47,24 @@ async function closeWindow(dir, sandbox, raw) {
   return { profileMissing: `app exited (code ${app.ExitCode}) during the window` };
 }
 
+export async function runLoad(dir, workload) {
+  const load = compose(dir, ['exec', '-T', 'loader', 'node', '/workload.mjs', '/workload.json'], { deadline: (workload.seconds + 60) * 1000 });
+  return JSON.parse((await must(load, 'the workload')).out);
+}
+
 // The window: profiler start, workload, query stats read at once (before stop adds its own work).
 async function window(dir, { sandbox, workload }) {
   writeInside(dir, 'loader-workload.json', workload);
   await must(compose(dir, ['cp', join(dir, 'loader-workload.json'), 'loader:/workload.json']), 'copying the workload');
   await pg(dir, sandbox, PG_RESET);
   await ctl(dir, sandbox, 'start');
-  const load = compose(dir, ['exec', '-T', 'loader', 'node', '/workload.mjs', '/workload.json'], { deadline: (workload.seconds + 60) * 1000 });
-  const { endpoints } = JSON.parse((await must(load, 'the workload')).out);
+  const { endpoints } = await runLoad(dir, workload);
   const stats = await pg(dir, sandbox, PG_QUERY);
   return { endpoints, queries: stats === null ? [] : queryShares(parsePg(stats), Object.values(endpoints)) };
 }
 
 async function serverWindow(dir, scenario, { scale, key }) {
-  await startApp(dir, scenario.sandbox, ['--force-recreate']);
+  await startApp(dir, scenario.sandbox, { flags: ['--force-recreate'] });
   const measured = await window(dir, scenario);
   const raw = freshRaw(dir, key);
   const closed = await closeWindow(dir, scenario.sandbox, raw);

@@ -58,7 +58,9 @@ export const tail = (r) => `${r.out}${r.err}`.trim().split('\n').slice(-30).join
 
 export function compose(runDir, args, opts = {}) {
   const { name } = JSON.parse(readFileSync(join(runDir, 'compose.json'), 'utf8'));
-  return docker(['compose', '-f', 'compose.json', '-p', name, '--env-file', 'empty.env', ...args], { ...opts, cwd: runDir });
+  const { override, ...rest } = opts;
+  const files = ['-f', 'compose.json', ...(override ? ['-f', override] : [])];
+  return docker(['compose', ...files, '-p', name, '--env-file', 'empty.env', ...args], { ...rest, cwd: runDir });
 }
 
 export async function imageInfo(ref) {
