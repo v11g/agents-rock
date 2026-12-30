@@ -5,6 +5,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { findChrome } from '../../../../../presales/skills/analyze-requirements/scripts/lib/chrome.mjs';
 import { openPage } from '../../../../../presales/skills/analyze-requirements/scripts/lib/cdp.mjs';
 import { serveBridge } from '../lib/bridge-serve.mjs';
+import { changed } from '../lib/bridge-jobs.mjs';
 import { record } from '../lib/lab.mjs';
 import { writeReport } from '../lib/report-run.mjs';
 import { newRevision, newTrial, readTrial, updateRev } from '../lib/trial-store.mjs';
@@ -63,6 +64,17 @@ async function send(p, dir) {
   await p.eval(`document.querySelector('#chatcol input').value = 'why the cache?'; document.querySelector('#chatcol button:not(.x)').click()`);
   await until(p, `${text('#chatcol .msgs')}.includes('why the cache?')`);
   assert.equal(readTrial(dir, 1).chat.messages[0].text, 'why the cache?');
+  assert.match(await p.eval(text('#chatcol .msgs .m.u small')), /^Waiting$/, 'an unanswered message says so');
+}
+
+// An open "Numbers behind this" stays open across an update.
+async function detailsKept(p, b, dir) {
+  await p.eval(`location.hash = '#p1'`);
+  await until(p, `!!document.querySelector('#pane details')`);
+  await p.eval(`document.querySelector('#pane details').open = true; document.querySelector('#pane > *').dataset.stale = '1'`);
+  await changed(b.work, dir);
+  await until(p, `!document.querySelector('[data-stale]')`);
+  assert.equal(await p.eval(`document.querySelector('#pane details').open`), true);
 }
 
 test('live page: Try, Keep and Send go through the bridge and update redraws in place', { ...skip, timeout: 60e3 }, async () => {
@@ -72,6 +84,7 @@ test('live page: Try, Keep and Send go through the bridge and update redraws in 
     await refusedTry(p);
     await keepAndUpdate(p, dir);
     await send(p, dir);
+    await detailsKept(p, b, dir);
     assert.deepEqual(p.errors, []);
   } finally {
     p.close();

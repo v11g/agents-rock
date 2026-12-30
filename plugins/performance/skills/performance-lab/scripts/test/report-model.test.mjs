@@ -61,6 +61,17 @@ test('a trial is shown with its tries, diff cut at 200 lines, decision and chat'
   assert.deepEqual(t.chat, [{ who: 'human', text: 'why?' }]);
 });
 
+test('a chat message not answered says why', () => {
+  const { dir } = profiled(fixture());
+  const { n } = newTrial(dir, 'p1');
+  const said = (id, status, more) => ({ id, from: 'human', text: id, status, ...more });
+  saveChat(dir, n, (c) => ({ ...c, messages: [said('a', 'answered'), { id: 'r', from: 'agent', text: 'because' }, said('q', 'queued'),
+    said('s', 'sent'), said('i', 'interrupted'), said('f', 'failed', { error: 'claude exited 1' })] }));
+  assert.deepEqual(buildModel(dir).trials[0].chat, [{ who: 'human', text: 'a' }, { who: 'agent', text: 'because' },
+    { who: 'human', text: 'q', note: 'Waiting' }, { who: 'human', text: 's', note: 'Answering…' },
+    { who: 'human', text: 'i', note: 'Interrupted, send it again' }, { who: 'human', text: 'f', note: 'Failed: claude exited 1' }]);
+});
+
 test('a kept or closed trial records the decision', () => {
   const { dir } = profiled(fixture());
   const a = newTrial(dir, 'p1').n;

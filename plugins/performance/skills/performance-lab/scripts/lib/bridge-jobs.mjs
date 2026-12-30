@@ -9,12 +9,11 @@ import { interruptChat, requestsOf } from './trial-inbox.mjs';
 import { removeWorktree } from './worktree.mjs';
 
 // The lab's revision work: one queue (3 at once), one measuring slot, one single flight.
-// hooks: {rebuild(runDir), notify?(runDir), log?(runDir, n)}; jobs: queued and running jobs by run, trial and revision;
+// hooks: {rebuild(runDir), notify?(runDir)}; jobs: queued and running jobs by run, trial and revision;
 // chats: the running chat drain of a trial (chat.mjs), by run and trial.
 export function makeJobs(hooks) {
   const work = { queue: makeQueue({ limit: 3 }), jobs: new Map(), chats: new Map(), hooks };
-  work.ctx = { slot: makeSlot(), once: makeOnce(), onChange: (runDir) => changed(work, runDir),
-    onLog: (runDir, n) => hooks.log?.(runDir, n) };
+  work.ctx = { slot: makeSlot(), once: makeOnce(), onChange: (runDir) => changed(work, runDir) };
   return work;
 }
 

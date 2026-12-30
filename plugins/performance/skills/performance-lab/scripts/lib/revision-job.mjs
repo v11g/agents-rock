@@ -5,9 +5,8 @@ import { open, read, tdir } from './trial-paths.mjs';
 import { alive, pidRecord } from './pids.mjs';
 
 const TAIL = 30;
-const LOG_MS = 1000;
 
-// One revision job's state; at: {n, k}. ctx: {slot, once, onChange?(runDir), onLog?(runDir, n), signal?}.
+// One revision job's state; at: {n, k}. ctx: {slot, once, onChange?(runDir), signal?}.
 export function openJob(ctx, runDir, at) {
   const { trial, revs } = readTrial(runDir, at.n);
   const rev = revs.find((r) => r.rev === at.k);
@@ -24,21 +23,10 @@ export function save(job, patch) {
   return updateRev(job.runDir, job.at, { pids: job.pids, childRuns: job.childRuns, steps: job.steps, ...patch });
 }
 
-// Open trial pages reload the log at most once per LOG_MS per revision, after the lines that came in that time.
-function logged(job) {
-  if (job.logTimer || !job.ctx.onLog) return;
-  job.logTimer = setTimeout(() => {
-    job.logTimer = null;
-    job.ctx.onLog(job.runDir, job.at.n);
-  }, LOG_MS);
-  job.logTimer.unref();
-}
-
 // One line of v<k>.log; the last lines are kept for a failure.
 export function append(job, line, text = line) {
   appendFileSync(join(tdir(job.runDir, job.at.n), `v${job.at.k}.log`), `${line}\n`);
   job.tail = [...job.tail, text].slice(-TAIL);
-  logged(job);
 }
 
 export const out = (job, text) => append(job, JSON.stringify({ perf: 'out', text }), text);

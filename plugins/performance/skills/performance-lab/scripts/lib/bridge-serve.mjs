@@ -86,8 +86,7 @@ function idleTimer(b, ms) {
 export async function serveBridge(lab, opts = {}) {
   if (!takeLock(lab)) return null;
   const b = { lab, token: newToken(), control: newToken(), hub: makeHub(), deliver: opts.deliver ?? deliver };
-  b.work = makeJobs({ rebuild: opts.rebuild ?? rebuild, notify: (runDir) => b.hub.send(basename(runDir), 'update'),
-    log: (runDir, n) => b.hub.send(basename(runDir), 'log', n) });
+  b.work = makeJobs({ rebuild: opts.rebuild ?? rebuild, notify: (runDir) => b.hub.send(basename(runDir), 'update') });
   try {
     b.server = await listen(b, router(b));
   } catch (e) {

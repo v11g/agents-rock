@@ -30,12 +30,16 @@ async function turn(b, runDir, at) {
 // Oldest queued message first, one turn at a time. After each turn (answered or not) requests.json entries become
 // queued revisions, unless the trial was closed meanwhile (consume rechecks) or the turn was cancelled: a stopping
 // bridge must start no job, and the next bridge's restore consumes them by id. The entry leaves chats in the same
-// synchronous step as the last empty check, so a message added after it starts a new drain. The report is rebuilt after
-// every turn, so the open page shows the reply.
+// synchronous step as the last empty check, so a message added after it starts a new drain.
+// A failure after the turn strands the message (below). Either way the report is rebuilt, so the open page shows it.
 async function answer(b, runDir, at) {
-  const o = await turn(b, runDir, at);
-  saveChat(runDir, at.n, (c) => stored(c, at.msg, o));
-  if (!at.signal.aborted) consume(b.work, runDir, at.n);
+  try {
+    const o = await turn(b, runDir, at);
+    saveChat(runDir, at.n, (c) => stored(c, at.msg, o));
+    if (!at.signal.aborted) consume(b.work, runDir, at.n);
+  } catch (e) {
+    stranded(runDir, at, e);
+  }
   await changed(b.work, runDir);
 }
 
@@ -56,7 +60,7 @@ function stranded(runDir, { n, msg }, e) {
 async function drain(b, runDir, { n, key, signal }) {
   let msg;
   try {
-    while ((msg = nextMessage(runDir, n, signal))) await answer(b, runDir, { n, msg, signal }).catch((e) => stranded(runDir, { n, msg }, e));
+    while ((msg = nextMessage(runDir, n, signal))) await answer(b, runDir, { n, msg, signal });
   } finally {
     b.work.chats.delete(key);
   }

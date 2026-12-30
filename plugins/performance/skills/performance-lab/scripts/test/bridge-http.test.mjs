@@ -5,7 +5,6 @@ import { record } from '../lib/lab.mjs';
 import { join } from 'node:path';
 import { listTrials, readTrial, updateTrial } from '../lib/trial-store.mjs';
 import { tdir } from '../lib/trial-paths.mjs';
-import { append, openJob } from '../lib/revision-job.mjs';
 import { until } from './remeasure-helpers.mjs';
 import { rev, trial } from './revision-helpers.mjs';
 import { call, closeAll, served } from './bridge-helpers.mjs';
@@ -31,16 +30,16 @@ test('rejects a foreign Host', async () => {
 
 test('rejects a cross-origin POST and SSE', async () => {
   const { b, id, dir } = await served();
-  const n = trial(dir, 'p1', 'x');
+  trial(dir, 'p1', 'x');
   const post = (origin) => call(b, { method: 'POST', path: `/r/${id}/api/try`, body: { proposal: 'p2' }, headers: { origin } });
   const sse = (path, origin) => call(b, { path, headers: { origin } });
   const site = (v) => call(b, { path: `/r/${id}/api/events`, headers: { origin: null, 'sec-fetch-site': v } });
   const bad = await Promise.all([post('http://evil.test'), post(null), sse(`/r/${id}/api/events`, 'http://evil.test'),
-    sse(`/r/${id}/api/trial/${n}/events`, `http://127.0.0.1:${b.port + 1}`), site('cross-site'), site('same-site')]);
+    sse(`/r/${id}/api/events`, `http://127.0.0.1:${b.port + 1}`), site('cross-site'), site('same-site')]);
   assert.deepEqual(bad.map((r) => r.status), [403, 403, 403, 403, 403, 403]);
   assert.equal(listTrials(dir).length, 1, 'no trial was started');
   // A same-origin EventSource sends no Origin (Fetch standard); with or without Sec-Fetch-Site: same-origin it is let in.
-  const good = await Promise.all([sse(`/r/${id}/api/trial/${n}/events`, null), site('same-origin'), sse(`/r/${id}/api/events`)]);
+  const good = await Promise.all([sse(`/r/${id}/api/events`, null), site('same-origin'), sse(`/r/${id}/api/events`)]);
   assert.deepEqual(good.map((r) => [r.status, r.headers['content-type']]), Array(3).fill([200, 'text/event-stream']));
   good.forEach((r) => r.res.destroy());
 });
@@ -163,18 +162,6 @@ test('keep marks an existing revision', async () => {
   assert.deepEqual([(await keep(7)).status, (await keep('1')).status], [400, 400]);
   assert.equal((await keep(1)).status, 200);
   assert.equal(readTrial(dir, n).trial.kept, 1);
-});
-
-test('a log line reaches the trial page as a log event', { timeout: 30e3 }, async () => {
-  const { b, id, dir } = await served();
-  const n = trial(dir, 'p1', 'x');
-  const sse = await call(b, { path: `/r/${id}/api/trial/${n}/events` });
-  let text = '';
-  sse.res.on('data', (d) => (text += d));
-  append(openJob(b.work.ctx, dir, { n, k: 1 }), 'a line');
-  await until(() => /event: log/.test(text));
-  assert.match(text, new RegExp(`event: log\ndata: {"n":${n}}`));
-  sse.res.destroy();
 });
 
 test('a stopping bridge refuses new work with 503', async (t) => {

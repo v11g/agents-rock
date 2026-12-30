@@ -7,6 +7,10 @@ import { best } from './trial-numbers.mjs';
 import { stepOf } from './trial-view.mjs';
 
 const DIFF_LINES = 200;
+// A human message not yet answered, or not answered at all, says so.
+const NOTE = { queued: 'Waiting', sent: 'Answering…', interrupted: 'Interrupted, send it again' };
+const note = (m) => (m.status === 'failed' ? `Failed: ${m.error}` : NOTE[m.status]);
+const said = (m) => (note(m) ? { who: m.from, text: m.text, note: note(m) } : { who: m.from, text: m.text });
 
 function text(dir, name) {
   const file = join(dir, name);
@@ -43,7 +47,7 @@ function view(runDir, { trial, revs, chat }) {
   const shown = revs.find((r) => r.rev === (trial.kept ?? recommended)) ?? revs.at(-1);
   return { n: trial.n, issue: trial.proposal, state: state(trial, revs), branch: shown?.branch ?? null, recommended,
     decision: decision(trial), tries: revs.map((r) => attempt(tdir(runDir, trial.n), r)),
-    chat: chat.messages.map((m) => ({ who: m.from, text: m.text })) };
+    chat: chat.messages.map(said) };
 }
 
 // ctx: {dir} of checked(). Returns Trial[].

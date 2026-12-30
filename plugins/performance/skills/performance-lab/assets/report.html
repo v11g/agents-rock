@@ -240,6 +240,7 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 .request{margin-top:1rem;display:grid;gap:.5rem;justify-items:start}.request code.cmd{display:block;padding:.45rem .6rem;font-size:.82rem;word-break:break-all}
 .request button{font-weight:600;font-size:.84rem;border:1px solid var(--ink);border-radius:.4rem;padding:.3rem .8rem;background:var(--sheet);color:var(--ink);cursor:pointer}
 .why-no{font-size:.84rem;color:var(--dim);margin:.5rem 0 0}
+.m small{display:block;font-size:.75rem;opacity:.75}
 .flash{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(36rem,92vw);margin:0;padding:.55rem .9rem;border-radius:.4rem;background:var(--ink);color:var(--sheet);font-size:.88rem;z-index:10;cursor:pointer}
 </style></head><body>
 <div class="bar"><div class="crumbs" id="crumbs" role="navigation" aria-label="You are here"></div><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
@@ -470,7 +471,7 @@ function drawChat(id) {
   if (chatFor !== tr.n) { chatFor = tr.n; chatOpen = tr.state === 'running'; } // open while running
   chatcol.hidden = !chatOpen; document.body.classList.toggle('chat', chatOpen);
   chatcol.innerHTML = `<div class="grip" role="separator" aria-orientation="vertical" aria-label="Resize the chat" tabindex="0" aria-valuenow="${Math.round(chatcol.offsetWidth || 384)}"></div><header><div><b>Chat with the agent of trial ${tr.n}</b><small>Fix ${fixNo(i)}: ${h(i.title)}${tr.state === 'running' ? '. Being tried now.' : ''}</small></div><button class="x" data-closechat aria-label="Close chat">×</button></header>
-    <div class="msgs" aria-live="polite">${tr.chat.map(m => `<div class="m ${m.who === 'human' ? 'u' : 'a'}">${h(m.text)}</div>`).join('') || '<p class="hint">No messages yet.</p>'}</div>
+    <div class="msgs" aria-live="polite">${tr.chat.map(m => `<div class="m ${m.who === 'human' ? 'u' : 'a'}">${m.note ? `<small>${h(m.note)}</small>` : ''}${h(m.text)}</div>`).join('') || '<p class="hint">No messages yet.</p>'}</div>
     <p class="hint">${TOKEN ? 'Ask why, or describe another way to try. A described change becomes a new try, measured the same way.' : NO_BRIDGE + '.'}</p>
     <form class="ask"><input placeholder="Message the agent" aria-label="Message the agent of trial ${tr.n}"${off}><button${off}>Send</button></form>`;
   chatcol.querySelector('.msgs').scrollTop = 1e6;
@@ -752,26 +753,46 @@ async function post(path, body) {
     say(out.error ? cap(out.error) + '.' : `The bridge answered ${r.status}.`);
   } catch { say('The bridge is not answering. Start it again to try fixes and chat.'); }
 }
+// What a redraw would lose: scroll positions, open <details> (by summary text), the chat draft and where the chat was read to.
+function viewState() {
+  const q = chatcol.querySelector('input'), m = chatcol.querySelector('.msgs');
+  return { top: main.scrollTop, y: scrollY, chat: chatFor, draft: q?.value ?? '', typing: document.activeElement === q,
+    open: new Set([...document.querySelectorAll('details[open]>summary')].map(x => x.textContent)),
+    msgs: m && m.scrollTop + m.clientHeight < m.scrollHeight - 4 ? m.scrollTop : null };
+}
+function restoreView(v) {
+  main.scrollTop = v.top; scrollTo(0, v.y);
+  document.querySelectorAll('details').forEach(d => { if (v.open.has(d.querySelector('summary')?.textContent)) d.open = true; });
+  const q = chatcol.querySelector('input'), m = chatcol.querySelector('.msgs');
+  if (chatFor !== v.chat) return;
+  if (q) { q.value = v.draft; if (v.typing) q.focus(); }
+  if (m && v.msgs !== null) m.scrollTop = v.msgs; // a reader scrolled up stays there; one at the end sees the new message
+}
+let refreshes = 0, goTo = null; // goTo: a trial just started, shown once the model has it
 async function refresh() {
+  const seq = ++refreshes;
   const r = await fetch(`raw/report.json?t=${encodeURIComponent(TOKEN)}`).catch(() => null);
-  if (!r?.ok) return;
-  MODEL = await r.json();
-  const top = main.scrollTop, y = scrollY, was = chatFor, q = chatcol.querySelector('input'), draft = q?.value, typing = document.activeElement === q;
+  const model = r?.ok ? await r.json().catch(() => null) : null;
+  if (!model || seq !== refreshes) return; // a newer refresh is on its way
+  MODEL = model;
+  const v = viewState();
   render(here());
-  main.scrollTop = top; scrollTo(0, y);
   document.getElementById('drawerbody').innerHTML = drawer();
-  const nq = chatcol.querySelector('input');
-  if (nq && chatFor === was) { nq.value = draft ?? ''; if (typing) nq.focus(); }
+  restoreView(v);
+  if (goTo && trialById(goTo)) { show(goTo, true); goTo = null; }
 }
 if (TOKEN) {
   Object.assign(bridge, {
-    try: async id => { const r = await post('try', { proposal: id }); if (r) { await refresh(); show('t' + r.n, true); } },
+    try: async id => { const r = await post('try', { proposal: id }); if (r) { goTo = 't' + r.n; refresh(); } },
     keep: (n, rev) => post(`trial/${n}/keep`, { rev }),
     drop: n => post(`trial/${n}/close`),
-    // A refused message goes back into the box.
-    send: async (n, text) => { if (await post(`trial/${n}/message`, { text })) return; const q = chatcol.querySelector('input'); if (q && !q.value) q.value = text; },
+    // A refused message goes back into the box, if that trial's chat is still the one shown.
+    send: async (n, text) => { if (await post(`trial/${n}/message`, { text })) return; const q = chatcol.querySelector('input'); if (q && !q.value && chatFor === n) q.value = text; },
   });
-  new EventSource(`api/events?t=${encodeURIComponent(TOKEN)}`).addEventListener('update', refresh);
+  const events = new EventSource(`api/events?t=${encodeURIComponent(TOKEN)}`);
+  events.addEventListener('update', refresh);
+  events.addEventListener('open', refresh); // also after a reconnect: catch up on updates missed meanwhile
+
 }
 show(here() || 'summary');
 </script></body></html>

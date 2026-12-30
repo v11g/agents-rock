@@ -56,7 +56,6 @@ const ROUTES = [
   ['GET', `${RUN}${TRIAL}`, (b, c) => c.res.writeHead(302, { location: `/r/${c.id}/?t=${b.token}#t${c.n}` }).end()],
   ['GET', `${RUN}/raw/(.+)`, raw],
   ['GET', `${RUN}/api/events`, (b, c) => b.hub.add(c.res, { run: c.id })],
-  ['GET', `${RUN}/api${TRIAL}/events`, (b, c) => b.hub.add(c.res, { run: c.id, n: c.n })],
   ['POST', `${RUN}/api/try`, apiTry],
   ['POST', `${RUN}/api${TRIAL}/message`, apiMessage],
   ['POST', `${RUN}/api${TRIAL}/keep`, apiKeep],
