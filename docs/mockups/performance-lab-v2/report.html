@@ -14,7 +14,7 @@
 @media (prefers-color-scheme:dark){:root{--paper:#0f151b;--sheet:#151d25;--ink:#e7ecf0;--ink2:#c3ccd4;--dim:#93a0ab;--rule:#25313c;--grid:#1c2630;--sel:#1d2a44;
 --red:#ff7b63;--red-bg:#3a1d18;--amber:#e8b252;--amber-bg:#352a15;--moss:#72c99c;--moss-bg:#16302a;--grey:#5f6c77;--blue:#8aa5ff;color-scheme:dark}}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);display:grid;grid-template-rows:auto 1fr;overflow:hidden;font-feature-settings:"tnum"}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);display:grid;grid-template-rows:auto auto 1fr;overflow:hidden;font-feature-settings:"tnum"}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 code{font:.86em var(--mono);background:var(--grid);padding:.05rem .3rem;border-radius:3px}
 button{font:inherit;color:inherit}
@@ -24,7 +24,16 @@ button{font:inherit;color:inherit}
 .bar{display:flex;align-items:baseline;gap:1.6rem;padding:.65rem 1.4rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.86rem;color:var(--dim)}
 .bar b{color:var(--ink);font-weight:600;font-size:.95rem}.bar .sp{flex:1}
 
-.work{display:grid;grid-template-columns:minmax(15rem,19rem) 1fr auto;min-height:0}
+.work{display:grid;grid-template-columns:minmax(14rem,17rem) 1fr;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0}
+/* health strip: 8 areas, always visible */
+.strip{display:flex;align-items:stretch;border-bottom:1px solid var(--rule);background:var(--sheet);overflow-x:auto;scrollbar-width:thin}
+.chip{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr;align-content:start;gap:.05rem;padding:.55rem .9rem .6rem;border-right:1px solid var(--rule);min-width:8.6rem;flex:1}
+.chip:hover{background:var(--grid)}.chip[aria-current=true]{background:var(--sel);box-shadow:inset 0 -3px 0 var(--ink)}
+.chip svg{width:100%;height:1.25rem;overflow:visible;margin-bottom:.25rem}
+.chip b{font-weight:600;font-size:.84rem;line-height:1.2}.chip .state{font-size:.7rem}
+.trialsbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:.5rem;padding:0 1.1rem;font-weight:600;font-size:.84rem;white-space:nowrap;flex:none}
+.trialsbtn:hover{background:var(--grid)}.trialsbtn sup{background:var(--amber);color:#fff;border-radius:99px;font-size:.66rem;padding:.05rem .4rem}
 
 /* left list: small multiples */
 nav{border-right:1px solid var(--rule);overflow:auto;padding:.9rem .7rem 2rem}
@@ -75,14 +84,7 @@ h3{font-weight:600;font-size:1rem;margin:2.2rem 0 .7rem}
 .fixes .k{grid-column:1;grid-row:1/3;font-weight:600;font-size:1.7rem;color:var(--grey);line-height:1}
 .fixes b{grid-column:2;grid-row:1;font-weight:600}.fixes .d{grid-column:2;grid-row:2;color:var(--ink2);font-size:.92rem}.fixes .pill{grid-column:3;grid-row:1/3}
 
-/* health grid */
-.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr));border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
-.hgrid button{all:unset;box-sizing:border-box;cursor:pointer;padding:.8rem .9rem .9rem;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);display:grid;gap:.15rem}
-.hgrid button:hover{background:var(--sheet)}
-.hgrid svg{width:100%;height:2.1rem;overflow:visible;margin-bottom:.25rem}
-.hgrid b{font-weight:600;font-size:.93rem}.hgrid small{color:var(--dim);font-size:.8rem;line-height:1.35}
 .state{font-size:.72rem;font-weight:600}.state.red{color:var(--red)}.state.amber{color:var(--amber)}.state.moss{color:var(--moss)}.state.grey{color:var(--dim)}
-
 /* issue */
 .badges{display:flex;gap:.45rem;flex-wrap:wrap;margin:0 0 1.6rem}
 .badge{font-size:.78rem;font-weight:500;padding:.1rem .6rem;border-radius:99px;background:var(--grid);color:var(--ink2)}
@@ -127,29 +129,27 @@ table.t{border-collapse:collapse;width:100%;font-size:.92rem}
 .t td{padding:.5rem;border-bottom:1px solid var(--rule)}.t .n{text-align:right}.t .hot{color:var(--red);font-weight:600}
 .noise{font-size:.85rem;color:var(--dim);margin:.7rem 0 0}
 
-/* agent column */
-.agent{border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0;width:3.4rem}
-.agent.open{width:min(25rem,32vw)}
-.agent .ah{display:flex;align-items:center;gap:.6rem;padding:.65rem .75rem;border-bottom:1px solid var(--rule)}
-.agent .ah b{font-weight:600;flex:1}.agent:not(.open) .ah b,.agent:not(.open) .abody{display:none}
-.toggle{all:unset;cursor:pointer;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--ink);color:var(--paper);position:relative;font-size:.85rem}
-.toggle sup{position:absolute;top:-.35rem;right:-.4rem;background:var(--amber);color:#fff;border-radius:99px;font-size:.62rem;padding:0 .32rem;line-height:1.35;border:2px solid var(--sheet)}
-.toggle sup:empty{display:none}
-.abody{flex:1;display:flex;flex-direction:column;min-height:0}
-.trials{border-bottom:1px solid var(--rule);max-height:42%;overflow:auto}
-.tr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;width:100%;padding:.65rem .85rem;font-size:.86rem;border-bottom:1px solid var(--grid)}
-.tr:hover{background:var(--grid)}.tr[aria-current=true]{background:var(--sel)}
-.tr b{font-weight:500}.tr small{color:var(--dim);font-size:.76rem}.tr svg{grid-row:1/3;grid-column:2;width:5.5rem;height:1.6rem;overflow:visible}
-.running{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--amber);margin-right:.35rem;animation:pulse 1.4s infinite}
+/* agent dock: sticks to the bottom of the item, tied to the fix you are reading */
+.dock{border-top:1px solid var(--rule);background:var(--sheet);flex:none}
+.dock[hidden]{display:none}
+.dbar{display:flex;align-items:center;gap:1rem;padding:.65rem 2.4rem;max-width:52rem}
+.dbar .who2{flex:1;font-size:.88rem;color:var(--ink2)}.dbar .who2 b{color:var(--ink);font-weight:600}
+.dbar .linkbtn{font-size:.86rem}
+.try{font-weight:600;font-size:.9rem;border:0;border-radius:.4rem;padding:.5rem 1.05rem;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}.try:hover{background:var(--blue)}
+.dchat{display:none;border-top:1px solid var(--grid);height:min(17rem,38vh);flex-direction:column;max-width:52rem;padding:0 1.6rem}
+.dock.open .dchat{display:flex}
+.msgs{flex:1;overflow:auto;padding:.8rem .8rem;display:flex;flex-direction:column;gap:.5rem}
+.m{max-width:80%;padding:.45rem .7rem;border-radius:.6rem;font-size:.88rem;line-height:1.45}.m.a{background:var(--paper);border-top-left-radius:.15rem}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper);border-top-right-radius:.15rem}
+.ask{display:flex;gap:.5rem;padding:.65rem .8rem .9rem}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.4rem;padding:.45rem .65rem;background:var(--paper);color:var(--ink)}
+.ask button{font-weight:600;font-size:.86rem;border:0;border-radius:.4rem;padding:.45rem .9rem;background:var(--ink);color:var(--paper);cursor:pointer}
+.running{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--amber);margin-right:.4rem;animation:pulse 1.4s infinite}
 @keyframes pulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.running{animation:none}}
-.thead{display:flex;justify-content:space-between;align-items:baseline;padding:.6rem .85rem;font-size:.8rem;color:var(--dim)}
-.thead a{color:var(--blue)}
-.msgs{flex:1;overflow:auto;padding:.4rem .85rem .8rem;display:flex;flex-direction:column;gap:.5rem}
-.m{max-width:92%;padding:.45rem .65rem;border-radius:.6rem;font-size:.86rem;line-height:1.45}.m.a{background:var(--paper);border-top-left-radius:.15rem}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper);border-top-right-radius:.15rem}
-.ask{display:flex;gap:.4rem;padding:.65rem .85rem;border-top:1px solid var(--rule)}.ask input{flex:1;min-width:0;font:inherit;font-size:.86rem;border:1px solid var(--rule);border-radius:.4rem;padding:.4rem .6rem;background:var(--paper);color:var(--ink)}
-.ask button{font-weight:600;font-size:.84rem;border:0;border-radius:.4rem;padding:.4rem .85rem;background:var(--ink);color:var(--paper);cursor:pointer}
-.empty{padding:1rem .85rem;color:var(--dim);font-size:.86rem;margin:0}
-
+.dbar svg{width:5.5rem;height:1.5rem;overflow:visible}
+/* all trials popover */
+.pop{position:fixed;right:.8rem;top:7.2rem;width:min(24rem,94vw);background:var(--sheet);border:1px solid var(--rule);border-radius:.6rem;box-shadow:0 18px 40px -20px #0005;z-index:9;overflow:hidden}
+.pop h3{margin:0;padding:.7rem .9rem;font-size:.85rem;color:var(--dim);border-bottom:1px solid var(--rule)}
+.tr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;width:100%;padding:.65rem .9rem;font-size:.86rem;border-bottom:1px solid var(--grid)}
+.tr:hover{background:var(--grid)}.tr b{font-weight:500}.tr small{color:var(--dim);font-size:.76rem}.tr svg{grid-row:1/3;grid-column:2;width:5.5rem;height:1.6rem;overflow:visible}
 /* drawer */
 aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.4rem 1.6rem;overflow:auto;transform:translateX(105%);transition:transform .2s;z-index:8}
 aside.open{transform:none;box-shadow:-24px 0 48px -24px #0004}@media (prefers-reduced-motion:reduce){aside{transition:none}}
@@ -157,22 +157,22 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 .mock{position:fixed;left:50%;top:.55rem;transform:translateX(-50%);font-size:.7rem;font-weight:600;background:var(--amber-bg);color:var(--amber);padding:.15rem .6rem;border-radius:99px;z-index:7}
 
 @media(max-width:900px){.impact .top{grid-template-columns:1fr}.impact .chart{border-right:0;border-bottom:1px solid var(--rule)}}
-@media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1{display:none}.mock{top:auto;bottom:.9rem;left:.9rem;transform:none}
+@media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1,.mock{display:none}
  body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
  .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
- .agent{position:fixed;right:.9rem;bottom:.9rem;width:auto;border:0;background:none;z-index:6}.agent .ah{border:0;padding:0}
- .agent .toggle{width:3rem;height:3rem;font-size:1.1rem}
- .agent.open{inset:0;background:var(--sheet)}.agent.open .ah{padding:.7rem .9rem;border-bottom:1px solid var(--rule)}.agent.open .toggle{width:1.9rem;height:1.9rem}}
+ .chip{min-width:7.4rem;flex:none}.strip{position:sticky;top:0;z-index:4}
+ body.detail .col{min-height:calc(100vh - 7rem)}.dock{position:sticky;bottom:0}.dbar{padding:.6rem 1rem}.dchat{padding:0}.pop{top:auto;bottom:.8rem}}
 </style></head><body>
 <div class="bar"><b>apps/api</b><span class="m1">Measured 29 Dec 2026, 14:02</span><span class="m2">Data sizes: 550, 5,500 and 55,000 items</span><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
+<div class="strip" id="strip" aria-label="Health check"></div>
 <div class="work">
   <nav aria-label="Report contents" id="nav"></nav>
-  <main id="main" tabindex="-1"><div class="pane" id="pane"></div></main>
-  <section class="agent" id="agent" aria-label="Agent">
-    <div class="ah"><button class="toggle" id="atog" aria-expanded="false" aria-controls="abody" aria-label="Agent">✦<sup id="acount"></sup></button><b>Agent</b></div>
-    <div class="abody" id="abody"></div>
-  </section>
+  <div class="col">
+    <main id="main" tabindex="-1"><div class="pane" id="pane"></div></main>
+    <section class="dock" id="dock" aria-label="Agent for this fix" hidden></section>
+  </div>
 </div>
+<div class="pop" id="pop" hidden></div>
 <aside id="drawer" aria-label="How we measured">
   <button class="linkbtn" id="close" style="float:right">Close</button>
   <h2>How we measured</h2>
@@ -280,8 +280,7 @@ const ISSUES = [
     ['What we saw', `The ${t('p95', 'slowest requests')} to <code>GET /overview</code> grow with the number of items: a sign the code reads all of them.`],
     ['Where', `<code>overview.service.ts:18</code> calls <code>ItemRepository.ofProject</code>, which reads every row of the project. The same query runs ${t('nplus1', '11 times per request')}.`],
     ['What to try', 'Ask the database for the counts with one <code>GROUP BY</code> query instead of loading the items and counting in Node.']],
-   more: `<code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the ${t('ceiling', 'best possible saving')} is 61 % of CPU; we expect 30–50 %. Sources: CPU profile, database statistics, and the three data sizes.`,
-   tryNote: 'An agent tries it on its own branch and measures it again. Nothing is merged.' },
+   more: `<code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the ${t('ceiling', 'best possible saving')} is 61 % of CPU; we expect 30–50 %. Sources: CPU profile, database statistics, and the three data sizes.` },
  { id: 'i2', area: 'leaks', imp: 'mid', impText: 'Medium impact', sure: 'Seen in both test runs', short: 'Stop the serializer cache from growing', line: 'memory rises about 2 KB per request', hurts: 'The app restarts after about 100,000 requests',
    title: 'Memory keeps rising with every request: the serializer cache never forgets', chart: leakChart,
    why: { who: 'Every user, once the app has been running long enough.', what: 'Memory fills up a little with each request. When it hits the limit, the app is killed and restarted, and requests in flight fail.',
@@ -291,8 +290,7 @@ const ISSUES = [
     ['What we saw', 'After freeing unused memory, the app still held 2 MB more after 10 rounds of requests, rising evenly each round, in two separate runs. A cache that fills up and then stays flat would bend; this line does not.'],
     ['Where', '<code>serialize.ts:27</code>, <code>cache.set(key, json)</code>: 1.7 MB of the growth was allocated here in both runs.'],
     ['What to try', 'Give the cache a size limit (for example an LRU with 1,000 entries), or drop it.']],
-   more: 'Rise of 205 KB per round; random variation 9 KB. We only call it growth above 128 KB per round and when both runs agree. It is a reason to look, not proof of a leak.',
-   tryNote: 'The memory-growth check runs again on the fixed branch.' },
+   more: 'Rise of 205 KB per round; random variation 9 KB. We only call it growth above 128 KB per round and when both runs agree. It is a reason to look, not proof of a leak.' },
  { id: 'i3', area: 'speed', imp: 'sm', impText: 'Small impact', sure: 'Confirmed by 2 measurements', short: 'Parse each item id once when sorting', line: 'a small, safe change: about 10 lines', hurts: 'Frees 5–10 % of CPU; nobody waits less',
    title: 'Sorting items parses every id again on each comparison', chart: cpuChart,
    why: { who: 'Every request that lists or sorts items.', what: 'Nobody waits noticeably today. The server does extra work on each request, so it handles fewer requests at once.',
@@ -301,7 +299,7 @@ const ISSUES = [
     ['What we saw', '<code>byTypeThenNumber</code> uses 14 % of CPU, and sorting takes 13 times longer when there are 10 times more items.'],
     ['Where', '<code>item-defaults.ts:42</code>'],
     ['What to try', 'Split each id into type and number once, before sorting. About 10 lines; the order stays the same.']],
-   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.', tryNote: 'Already tried: see trial 1 in the agent column.' },
+   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.' },
 ];
 const flow = (...n) => `<div class="path">${n.map(([a, b, p]) => `<div class="node${p ? ' p' : ''}"><span>${a}</span>${b ? `<small>${b}</small>` : ''}</div>`).join('<div class="wire" aria-hidden="true"></div>')}</div>`;
 const how = (text, f) => `<div class="how"><h3>How we measured this</h3><p>${text}</p>${f}</div>`;
@@ -351,13 +349,13 @@ const LIST = ['summary', ...ISSUES.map(i => i.id), ...AREAS.map(a => a.id)];
 /* ---------- views ---------- */
 const nav = document.getElementById('nav'), pane = document.getElementById('pane'), main = document.getElementById('main');
 const pill = i => `<span class="pill ${i.imp}">${i.impText.split(' ')[0]}</span>`;
+const strip = document.getElementById('strip');
 nav.innerHTML =
   `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, in one page</small>${spark('latency', 'Response time rising')}</button>` +
   `<div class="group">Fix first</div>` +
   ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${i.hurts}</small>${pill(i)}</button>`).join('') +
-  `<div class="group">Health check</div>` +
-  AREAS.map(a => `<button class="item" data-id="${a.id}"><b>${a.name}</b><small><span class="state ${a.c}">${a.st}.</span> ${a.s}</small>${spark(a.id, a.s)}</button>`).join('') +
-  `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the list</p>`;
+  `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the report</p>`;
+const stripAreas = () => AREAS.map(a => `<button class="chip" data-id="${a.id}">${spark(a.id, a.s)}<b>${a.name}</b><span class="state ${a.c}">${a.st}</span></button>`).join('');
 
 const backBtn = '<button class="linkbtn back" data-back>Back to list</button>';
 function summary() {
@@ -366,8 +364,7 @@ function summary() {
   <p class="grammar"><span><i></i>measured</span><span><i class="d"></i>worked out from measurements</span><span><i class="r"></i>a limit users feel</span></p>
   <h3>Fix first</h3>
   <ol class="fixes">${ISSUES.map((i, n) => `<li><button data-go="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><span class="d">${i.hurts}. ${i.line[0].toUpperCase() + i.line.slice(1)}.</span>${pill(i)}</button></li>`).join('')}</ol>
-  <h3>Health check</h3>
-  <div class="hgrid">${AREAS.map(a => `<button data-go="${a.id}">${spark(a.id, a.s)}<span class="state ${a.c}">${a.st}</span><b>${a.name}</b><small>${a.s}</small></button>`).join('')}</div>`;
+  <p class="related">The strip at the top shows all 8 areas we measured. Click one to see its numbers and how we measured them.</p>`;
 }
 function impact(i) {
   const w = i.why;
@@ -384,7 +381,6 @@ function issue(i) {
   <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge">${i.sure}</span><span class="badge">${area.name}</span></div>
   ${impact(i)}
   <dl class="rows">${i.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-  <div class="actions"><button class="try" data-try="${i.id}">Try this fix</button><span>${i.tryNote}</span></div>
   <details class="more"><summary>Numbers behind this</summary><div>${i.more}</div></details>
   <p class="related">All ${area.name.toLowerCase()} numbers and how we measured them: ${go(area.id, area.name)}</p>`;
 }
@@ -396,25 +392,27 @@ function area(a) {
 }
 function show(id, focus) {
   if (!LIST.includes(id)) id = 'summary';
-  nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
   const i = ISSUES.find(x => x.id === id), a = AREAS.find(x => x.id === id);
   pane.innerHTML = i ? issue(i) : a ? area(a) : summary();
+  here = i?.id; dock();
+  document.querySelectorAll('.item,.chip').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
   main.scrollTop = 0;
   if (history.replaceState) history.replaceState(null, '', '#' + id);
   document.body.classList.toggle('detail', !!focus);
   if (focus) main.focus({ preventScroll: true });
 }
 nav.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) show(b.dataset.id, true); });
+strip.addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) show(b.dataset.id, true); if (e.target.closest('.trialsbtn')) togglePop(); });
 pane.addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go, true);
   if (e.target.closest('[data-back]')) document.body.classList.remove('detail');
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); return; }
-  if (!['ArrowDown', 'ArrowUp'].includes(e.key) || e.target.closest('details,input,textarea')) return;
+  if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); pop.hidden = true; return; }
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key) || e.target.closest?.('details,input,textarea')) return;
   const cur = LIST.indexOf(location.hash.slice(1) || 'summary');
   const next = LIST[Math.max(0, Math.min(LIST.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1)))];
-  e.preventDefault(); show(next); nav.querySelector(`[data-id="${next}"]`).scrollIntoView({ block: 'nearest' });
+  e.preventDefault(); show(next); document.querySelector(`[data-id="${next}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 });
 let tip;
 document.addEventListener('click', e => {
@@ -431,37 +429,43 @@ const dr = document.getElementById('drawer');
 document.getElementById('how').onclick = () => dr.classList.add('open');
 document.getElementById('close').onclick = () => dr.classList.remove('open');
 
-/* ---------- agent column: same trials and chat as the trial page ---------- */
+/* ---------- agent dock: the trial and chat of the fix you are reading (same chat as the trial page) ---------- */
 // Result glyph: the 95 % range of the speed change against zero; right of zero is faster.
 const rangeGlyph = (lo, hi) => { const X = p => 50 + p * 4; return `<svg viewBox="0 0 100 30" role="img" aria-label="${lo} to ${hi} percent faster"><line x1="50" y1="6" x2="50" y2="24" class="s-grey" stroke-width="1"/><line x1="${X(lo)}" y1="15" x2="${X(hi)}" y2="15" class="s-moss" stroke-width="5" stroke-linecap="round"/><text x="${X(hi) + 5}" y="19" style="fill:var(--moss);font-weight:600">+${Math.round((lo + hi) / 2)} %</text></svg>`; };
-const TRIALS = [{ n: 1, issue: 'i3', state: 'done', note: 'Faster, all 214 tests pass', lo: 4, hi: 8,
+const TRIALS = [{ n: 1, issue: 'i3', state: 'done', note: 'Faster, all 214 tests still pass', lo: 4, hi: 8,
   chat: [['a', 'I split each id once before sorting. GET /items is 6 % faster (95 % range 4–8 %), noise 1.1 %. All 214 tests still pass.']] }];
-let cur = 1;
-const ag = document.getElementById('agent'), ab = document.getElementById('abody'), atog = document.getElementById('atog');
-function agent() {
-  document.getElementById('acount').textContent = TRIALS.filter(x => x.state === 'run').length || '';
-  const tr = TRIALS.find(x => x.n === cur);
-  ab.innerHTML = `<div class="trials">${TRIALS.map(x => `<button class="tr" data-trial="${x.n}" aria-current="${x.n === cur}"><b>Trial ${x.n}: ${ISSUES.find(i => i.id === x.issue).short}</b><small>${x.state === 'run' ? '<span class="running" aria-hidden="true"></span>' : ''}${x.note}</small>${x.state === 'done' ? rangeGlyph(x.lo, x.hi) : ''}</button>`).join('')}</div>` +
-    (tr ? `<div class="thead"><span>Chat with the agent of trial ${tr.n}</span><a href="trial.html">Open trial page</a></div>
-    <div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
-    <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form>`
-      : `<p class="empty">No trials yet. Press <b>Try this fix</b> on an issue: an agent tries it on its own branch, measures again, and you can chat with it here.</p>`);
-  ab.querySelector('.msgs')?.scrollTo(0, 1e6);
+let here, chatOpen = false;
+const dk = document.getElementById('dock'), pop = document.getElementById('pop');
+const status = tr => tr.state === 'run' ? `<span class="running" aria-hidden="true"></span>${tr.note}` : tr.note;
+function dock() {
+  const tr = TRIALS.find(x => x.issue === here);
+  strip.innerHTML = stripAreas() + `<button class="trialsbtn" aria-haspopup="true">Trials${TRIALS.some(x => x.state === 'run') ? ` <sup>${TRIALS.filter(x => x.state === 'run').length} running</sup>` : ` (${TRIALS.length})`}</button>`;
+  strip.querySelectorAll('.chip').forEach(b => b.setAttribute('aria-current', b.dataset.id === location.hash.slice(1)));
+  dk.hidden = !here; if (!here) return;
+  dk.classList.toggle('open', !!tr && chatOpen);
+  dk.innerHTML = tr
+    ? `<div class="dbar"><span class="who2"><b>Trial ${tr.n}</b> ${status(tr)}</span>${tr.state === 'done' ? rangeGlyph(tr.lo, tr.hi) : ''}
+       <button class="linkbtn" data-chat aria-expanded="${chatOpen}">${chatOpen ? 'Hide chat' : 'Chat with its agent'}</button><a class="linkbtn" href="trial.html">Open trial page</a></div>
+       <div class="dchat"><div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
+       <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form></div>`
+    : `<div class="dbar"><span class="who2"><b>Try this fix.</b> An agent changes the code on its own branch, runs the tests and measures again. Nothing is merged.</span><button class="try" data-try="${here}">Try this fix</button></div>`;
+  dk.querySelector('.msgs')?.scrollTo(0, 1e6);
 }
-function openAgent(on) { ag.classList.toggle('open', on); atog.setAttribute('aria-expanded', on); }
-atog.onclick = () => openAgent(!ag.classList.contains('open'));
-ab.addEventListener('click', e => { const b = e.target.closest('[data-trial]'); if (b) { cur = +b.dataset.trial; agent(); } });
-ab.addEventListener('submit', e => {
-  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
-  TRIALS.find(x => x.n === cur).chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']); agent();
-});
-pane.addEventListener('click', e => {
+function togglePop() {
+  pop.hidden = !pop.hidden;
+  pop.innerHTML = `<h3>Trials of this run</h3>` + TRIALS.map(x => `<button class="tr" data-go="${x.issue}"><b>Trial ${x.n}: ${ISSUES.find(i => i.id === x.issue).short}</b><small>${status(x)}</small>${x.state === 'done' ? rangeGlyph(x.lo, x.hi) : ''}</button>`).join('');
+}
+pop.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { pop.hidden = true; chatOpen = true; show(b.dataset.go, true); } });
+dk.addEventListener('click', e => {
+  if (e.target.closest('[data-chat]')) { chatOpen = !chatOpen; dock(); }
   const b = e.target.closest('[data-try]'); if (!b) return;
-  let tr = TRIALS.find(x => x.issue === b.dataset.try);
-  if (!tr) TRIALS.push(tr = { n: TRIALS.length + 1, issue: b.dataset.try, state: 'run', note: 'Measuring the base, round 2 of 7',
+  TRIALS.push({ n: TRIALS.length + 1, issue: b.dataset.try, state: 'run', note: 'Measuring the base, round 2 of 7',
     chat: [['a', 'Started on its own branch. I will change the code, run the tests, then measure base, change and a control in turn. Ask me anything while it runs.']] });
-  cur = tr.n; openAgent(true); agent();
+  chatOpen = true; dock();
 });
-agent();
+dk.addEventListener('submit', e => {
+  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
+  TRIALS.find(x => x.issue === here).chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']); dock();
+});
 show(location.hash.slice(1) || 'summary');
 </script></body></html>

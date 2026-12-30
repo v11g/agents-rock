@@ -264,10 +264,13 @@ run". `endpoint:` refs are accepted as an alias of `route:` in new runs' `data.j
 
 **Reader:** a mid-level engineer. The report answers, in this order and in plain words: what is wrong,
 how bad, what to fix first, how sure we are. Technical numbers are one click away, never in front.
-**Layout: a two-pane workspace, no long page.** A fixed list on the left (Summary · Fix first ·
-Health check) and one item at a time on the right; only the right pane scrolls. Issues link to their
-area and areas list their issues; ↑/↓ moves through the list; the URL hash keeps the place; on a
-narrow screen the list opens items full-screen with "Back to list". The sections below describe the
+**Layout: health strip, fix list, one item at a time; no long page.** A strip across the top shows all
+8 areas as word-sized charts with a state word, always visible, plus a "Trials" button listing every
+trial of the run. Below it, a fixed list on the left (Summary · Fix first) and one item at a time on
+the right; only the right pane scrolls. Clicking a strip tile opens that area; issues link to their
+area and areas list their issues; ↑/↓ moves through summary, fixes and areas; the URL hash keeps the
+place; on a narrow screen the strip scrolls sideways and the list opens items full-screen with "Back to
+list". The sections below describe the
 parts; the mockup shows the order inside them: answer sentence → "Fix first"
 (3 numbered items) → Health check (8 plain-language status lines) → What to fix (one card per
 proposal: a "Why this matters" block first (who feels it · what happens · the math · the rule behind
@@ -286,13 +289,12 @@ of each area's evidence instead of colour dots, with a state word for colour-bli
 IBM Plex Sans and Plex Mono (OFL), embedded as base64 so the report stays offline (~100 KB). Charts
 are generated SVG from `report.json`; the line draw-in on load respects reduced motion.
 
-**Agent column (kept from v1 trials).** A third column on the right, folded to a narrow rail by
-default with a badge for running trials. Open, it lists this run's trials (state dot, one-line status)
-and the chat with the selected trial's agent, the same chat the trial page has (§6), plus "Open trial
-page" for the Log tab and the revision scale. "Try this fix" opens the column and starts the trial;
-you can ask the agent why while it runs. It needs the bridge; opened as a plain file, the column shows
-the trials list and says "start the bridge to chat". On a narrow screen it is a floating button that
-opens full-screen.
+**Agent dock (kept from v1 trials).** On an issue, a bar sticks to the bottom of the item. With no
+trial yet it says what a trial does and holds the only "Try this fix" button. Once a trial exists it shows
+the trial's state (running, or the result range glyph), "Chat with its agent" (opens the same chat the
+trial page has, §6, inside the dock) and "Open trial page" for the Log tab and revision scale. The agent
+is tied to the fix you are reading, so there is no guessing which trial belongs to which issue. It needs
+the bridge; opened as a plain file, the dock says "start the bridge to chat".
 
 **JSON output.** Every report is written twice from one model: `report.json` (schema
 `performance-lab/report@2`) and `report.html`. `report.mjs` builds the model from the run files, writes
