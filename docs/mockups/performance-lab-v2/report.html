@@ -122,27 +122,53 @@ table.t{border-collapse:collapse;width:100%;font-size:.92rem}
 .t td{padding:.5rem;border-bottom:1px solid var(--rule)}.t .n{text-align:right}.t .hot{color:var(--red);font-weight:600}
 .noise{font-size:.85rem;color:var(--dim);margin:.7rem 0 0}
 
-/* agent dock: sticks to the bottom of the item, tied to the fix you are reading */
-.dock{border-top:1px solid var(--rule);background:var(--sheet);flex:none}
-.dock[hidden]{display:none}
-.dbar{display:flex;align-items:center;gap:1rem;padding:.65rem 2.4rem;max-width:52rem}
-.dbar .who2{flex:1;font-size:.88rem;color:var(--ink2)}.dbar .who2 b{color:var(--ink);font-weight:600}
-.dbar .linkbtn{font-size:.86rem}
-.try{font-weight:600;font-size:.9rem;border:0;border-radius:.4rem;padding:.5rem 1.05rem;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}.try:hover{background:var(--blue)}
-.dchat{display:none;border-top:1px solid var(--grid);height:min(17rem,38vh);flex-direction:column;max-width:52rem;padding:0 1.6rem}
-.dock.open .dchat{display:flex}
-.msgs{flex:1;overflow:auto;padding:.8rem .8rem;display:flex;flex-direction:column;gap:.5rem}
+/* fix thread: one fix read top to bottom; the four steps are a real sequence */
+#stepbar{position:sticky;top:0;z-index:3}#stepbar:empty{display:none}
+.steps{display:flex;align-items:center;gap:.15rem;margin:0;padding:.55rem 2.4rem;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none}
+.steps .of{font-size:.8rem;color:var(--dim);margin-right:.7rem;white-space:nowrap}
+.steps a{cursor:pointer;font-size:.84rem;color:var(--dim);padding:.25rem .65rem .25rem .3rem;border-radius:99px;white-space:nowrap;text-decoration:none}
+.steps a i{font-style:normal;display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;border:1.5px solid currentColor;font-size:.7rem;font-weight:600;margin-right:.4rem}
+.steps a:hover{color:var(--ink)}.steps a.on{color:var(--ink);background:var(--sheet);box-shadow:inset 0 0 0 1px var(--rule)}.steps a.on i{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.steps .sp{flex:1;min-width:1rem}
+.steps .try{padding:.38rem .9rem;font-size:.84rem}
+.thread>section{scroll-margin-top:1.2rem}
+h3.st{display:flex;align-items:baseline;gap:.55rem;font-size:1.2rem;margin:2.8rem 0 1rem;letter-spacing:-.01em}
+h3.st i{font-style:normal;font-weight:600;color:var(--grey)}
+.thread>section:first-of-type h3.st{margin-top:0}
+.try{font-weight:600;font-size:.92rem;border:0;border-radius:.4rem;padding:.55rem 1.1rem;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}.try:hover{background:var(--blue)}
+/* proof: the measured figures behind the fix, each opens its measurement */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0;border:1px solid var(--rule);border-radius:.6rem;background:var(--sheet);overflow:hidden}
+.fact{all:unset;box-sizing:border-box;cursor:pointer;padding:.9rem 1rem 1rem;border-right:1px solid var(--rule);display:grid;gap:.15rem;align-content:start}
+.fact:last-child{border-right:0}.fact:hover{background:var(--grid)}
+.fact .v{font-weight:600;font-size:1.7rem;line-height:1.1;letter-spacing:-.02em}.fact .v.red{color:var(--red)}.fact .v.amber{color:var(--amber)}
+.fact span{font-size:.88rem;color:var(--ink2);line-height:1.35}.fact small{font-size:.8rem;color:var(--blue);margin-top:.35rem}
+/* trial, in place */
+.trial{border:1px solid var(--rule);border-radius:.6rem;background:var(--sheet);margin-top:1rem;overflow:hidden}
+.trial .tb{padding:1rem 1.2rem 1.1rem}
+.trial p{margin:0 0 .8rem;color:var(--ink2);max-width:60ch}
+.tsteps{list-style:none;margin:0 0 .6rem;padding:0;display:grid;gap:.3rem;font-size:.9rem}
+.tsteps li{display:flex;gap:.55rem;align-items:center;color:var(--dim)}.tsteps li::before{content:"";width:.6rem;height:.6rem;border-radius:50%;border:1.5px solid var(--grey)}
+.tsteps li.ok{color:var(--ink)}.tsteps li.ok::before{background:var(--moss);border-color:var(--moss)}
+.tsteps li.now{color:var(--ink);font-weight:600}.tsteps li.now::before{background:var(--amber);border-color:var(--amber);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.tsteps li.now::before{animation:none}}
+.rounds{display:inline-flex;gap:.25rem;margin-left:.4rem;vertical-align:middle}.rounds b{width:1.1rem;height:.4rem;border-radius:2px;background:var(--grid)}.rounds b.d{background:var(--amber)}
+.verdict{font-size:1.15rem;font-weight:600;color:var(--moss);margin:0 0 .2rem}
+.trial svg{display:block;width:100%;max-width:34rem;height:auto;overflow:visible;margin:.4rem 0 .6rem}
+.tlinks{display:flex;gap:1.2rem;font-size:.88rem;border-top:1px solid var(--rule);padding:.65rem 1.2rem;background:var(--paper)}.tlinks a{color:var(--blue)}
+details.chat{border-top:1px solid var(--rule)}details.chat>summary{cursor:pointer;padding:.65rem 1.2rem;font-size:.88rem;color:var(--blue)}
+.msgs{max-height:16rem;overflow:auto;padding:.2rem 1.2rem .6rem;display:flex;flex-direction:column;gap:.5rem}
 .m{max-width:80%;padding:.45rem .7rem;border-radius:.6rem;font-size:.88rem;line-height:1.45}.m.a{background:var(--paper);border-top-left-radius:.15rem}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper);border-top-right-radius:.15rem}
-.ask{display:flex;gap:.5rem;padding:.65rem .8rem .9rem}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.4rem;padding:.45rem .65rem;background:var(--paper);color:var(--ink)}
+.ask{display:flex;gap:.5rem;padding:.4rem 1.2rem 1rem}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.4rem;padding:.45rem .65rem;background:var(--paper);color:var(--ink)}
 .ask button{font-weight:600;font-size:.86rem;border:0;border-radius:.4rem;padding:.45rem .9rem;background:var(--ink);color:var(--paper);cursor:pointer}
-.running{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--amber);margin-right:.4rem;animation:pulse 1.4s infinite}
-@keyframes pulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.running{animation:none}}
-.dbar svg{width:5.5rem;height:1.5rem;overflow:visible}
-/* all trials popover */
-.pop{position:fixed;left:.8rem;bottom:.8rem;width:min(24rem,94vw);background:var(--sheet);border:1px solid var(--rule);border-radius:.6rem;box-shadow:0 18px 40px -20px #0005;z-index:9;overflow:hidden}
-.pop h3{margin:0;padding:.7rem .9rem;font-size:.85rem;color:var(--dim);border-bottom:1px solid var(--rule)}
-.tr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;width:100%;padding:.65rem .9rem;font-size:.86rem;border-bottom:1px solid var(--grid)}
-.tr:hover{background:var(--grid)}.tr b{font-weight:500}.tr small{color:var(--dim);font-size:.76rem}.tr svg{grid-row:1/3;grid-column:2;width:5.5rem;height:1.6rem;overflow:visible}
+/* moving on */
+.next{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:.15rem;width:100%;margin-top:3rem;padding:1.1rem 1.3rem;border-radius:.6rem;background:var(--ink);color:var(--paper)}
+.next small{opacity:.7;font-size:.82rem}.next b{font-weight:600;font-size:1.15rem}.next:hover{background:var(--blue)}
+.crumb{display:flex;gap:.5rem;align-items:center;font-size:.84rem;color:var(--dim);margin:0 0 1rem}
+.backfix{all:unset;cursor:pointer;font-weight:600;font-size:.86rem;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:99px;padding:.25rem .8rem}
+.backfix:hover{border-color:var(--ink)}
+.status{font-size:.74rem;font-weight:600}.status.run{color:var(--amber)}.status.done{color:var(--moss)}.status.none{color:var(--dim);font-weight:500}
+.fixes .mini{grid-column:3;grid-row:1/3;width:5rem;height:1.7rem;overflow:visible}.fixes button{grid-template-columns:2.4rem 1fr 5rem auto}.fixes .pill{grid-column:4}
+::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.3,.7,.2,1)}
 /* drawer */
 aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.4rem 1.6rem;overflow:auto;transform:translateX(105%);transition:transform .2s;z-index:8}
 aside.open{transform:none;box-shadow:-24px 0 48px -24px #0004}@media (prefers-reduced-motion:reduce){aside{transition:none}}
@@ -153,17 +179,13 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 @media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1,.mock{display:none}
  body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
  .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
- body.detail .col{min-height:calc(100vh - 7rem)}.dock{position:sticky;bottom:0}.dbar{padding:.6rem 1rem}.dchat{padding:0}}
+ main{overflow:visible}.steps{padding:.5rem 1rem}.steps .of,.steps .sp,.steps .try{display:none}.fixes button{grid-template-columns:2rem 1fr auto}.fixes .mini{display:none}.fixes .pill{grid-column:3}.fact{border-right:0;border-bottom:1px solid var(--rule)}}
 </style></head><body>
 <div class="bar"><b>apps/api</b><span class="m1">Measured 29 Dec 2026, 14:02</span><span class="m2">Data sizes: 550, 5,500 and 55,000 items</span><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
 <div class="work">
   <nav aria-label="Report contents" id="nav"></nav>
-  <div class="col">
-    <main id="main" tabindex="-1"><div class="pane" id="pane"></div></main>
-    <section class="dock" id="dock" aria-label="Agent for this fix" hidden></section>
-  </div>
+  <main id="main" tabindex="-1"><div id="stepbar"></div><div class="pane" id="pane"></div></main>
 </div>
-<div class="pop" id="pop" hidden></div>
 <aside id="drawer" aria-label="How we measured">
   <button class="linkbtn" id="close" style="float:right">Close</button>
   <h2>How we measured</h2>
@@ -222,7 +244,7 @@ function growthChart({ routes, w = 720, h = 300, focus }) {
     a.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="${hot ? 3.6 : 2.4}" class="${hot ? 'f-red' : 'f-ink'} late"/>`);
     const e = a[a.length - 1];
     s += `<text x="${e[0] + 10}" y="${e[1] + 4 + (r.dy || 0)}" class="lab ${hot ? 'red' : ''} late">${r.name} <tspan style="font-weight:400">${r.end}</tspan></text>`;
-    if (hot) s += `<text x="${e[0] + 10}" y="${e[1] + 20}" class="late" style="fill:var(--red)">Large projects wait here</text>`;
+    if (hot) s += `<g class="late" data-go="i1" style="cursor:pointer"><text x="${e[0] + 10}" y="${e[1] + 20}" style="fill:var(--red)">Large projects wait here.</text><text x="${e[0] + 10}" y="${e[1] + 36}" style="fill:var(--blue);text-decoration:underline">See fix 1</text></g>`;
   });
   return s + '</svg>';
 }
@@ -338,72 +360,161 @@ const AREAS = [
 const LIST = ['summary', ...ISSUES.map(i => i.id), ...AREAS.map(a => a.id)];
 
 /* ---------- views ---------- */
+// Proof: the measured figures behind each fix; each opens its measurement page, which offers a way back.
+const PROOF = {
+  i1: [['1.9 s', 'red', 'slowest requests to GET /overview at 55,000 items', 'latency'], ['11×', 'amber', 'the same items query runs per request', 'db'], ['61 %', 'amber', 'of CPU is spent loading items at 55,000 items', 'speed']],
+  i2: [['+2 MB', 'amber', 'still held after 10 rounds, in both runs', 'leaks'], ['312 MB', 'red', 'in use at the highest point, limit 512 MB', 'memory']],
+  i3: [['14 %', 'amber', 'of CPU spent in byTypeThenNumber', 'speed'], ['13×', 'amber', 'longer sorting for 10× the items', 'speed']],
+};
+// Trials: one per fix at most; the result is read against what "Why this matters" expected.
+const TRIALS = { i3: { n: 1, state: 'done', exp: [5, 10], got: [5, 9], mid: 7, extra: 'GET /items is 6 % faster. All 214 tests still pass.',
+  chat: [['a', 'I split each id once before sorting. CPU in byTypeThenNumber fell by 7 % (95 % range 5–9 %); GET /items is 6 % faster. All 214 tests still pass.']] } };
+const statusOf = id => { const tr = TRIALS[id]; return !tr ? ['none', 'Not tried yet'] : tr.state === 'run' ? ['run', 'Trial running'] : ['done', 'Tried: as expected']; };
+const statusTag = id => { const [c, x] = statusOf(id); return `<span class="status ${c}">${x}</span>`; };
+
 const nav = document.getElementById('nav'), pane = document.getElementById('pane'), main = document.getElementById('main');
 const pill = i => `<span class="pill ${i.imp}">${i.impText.split(' ')[0]}</span>`;
-nav.innerHTML =
-  `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, in one page</small>${spark('latency', 'Response time rising')}</button>` +
-  `<div class="group">Fix first</div>` +
-  ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${i.hurts}</small>${pill(i)}</button>`).join('') +
-  `<div class="group">Health check</div>` +
-  AREAS.map(a => `<button class="item area" data-id="${a.id}"><b>${a.name}</b><small class="state ${a.c}">${a.st}</small>${spark(a.id, a.s)}</button>`).join('') +
-  `<div class="group">Trials</div><button class="item trials" id="trialsbtn" aria-haspopup="true"></button>` +
-  `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the report</p>`;
+function drawNav() {
+  nav.innerHTML =
+    `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, in one page</small>${spark('latency', 'Response time rising')}</button>` +
+    `<div class="group">Fix first</div>` +
+    ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${statusTag(i.id)}</small>${pill(i)}</button>`).join('') +
+    `<div class="group">All measurements</div>` +
+    AREAS.map(a => `<button class="item area" data-id="${a.id}"><b>${a.name}</b><small class="state ${a.c}">${a.st}</small>${spark(a.id, a.s)}</button>`).join('') +
+    `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the report</p>`;
+}
 
 const backBtn = '<button class="linkbtn back" data-back>Back to list</button>';
+const vt = id => `style="view-transition-name:vt-${id}"`;
 function summary() {
   return `${backBtn}<h1>Your API gets 33 times slower as projects grow, and its memory never stops rising.</h1>
   <div class="hero gridpaper">${growthChart({ routes: ROUTES, focus: 'GET /overview' })}</div>
   <p class="grammar"><span><i></i>measured</span><span><i class="d"></i>worked out from measurements</span><span><i class="r"></i>a limit users feel</span></p>
   <h3>Fix first</h3>
-  <ol class="fixes">${ISSUES.map((i, n) => `<li><button data-go="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><span class="d">${i.hurts}. ${i.line[0].toUpperCase() + i.line.slice(1)}.</span>${pill(i)}</button></li>`).join('')}</ol>
-  <p class="related">The health check in the list shows all 8 areas we measured. Click one to see its numbers and how we measured them.</p>`;
+  <ol class="fixes">${ISSUES.map((i, n) => `<li><button data-go="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><span class="d">${i.hurts}. ${statusTag(i.id)}</span><svg class="mini" viewBox="0 0 100 30" aria-hidden="true" preserveAspectRatio="none" ${vt(i.id)}>${SPARK[i.id]()}</svg>${pill(i)}</button></li>`).join('')}</ol>
+  <button class="next" data-go="i1"><small>Start with the biggest one</small><b>Fix 1: ${ISSUES[0].short}</b></button>`;
 }
 function impact(i) {
   const w = i.why;
-  return `<section class="impact" aria-label="Why this matters"><div class="top">
-    <div class="chart gridpaper">${i.chart()}</div>
-    <div class="say"><h3>Why this matters</h3><p class="who">${w.who}</p><p class="what">${w.what}</p></div></div>
+  return `<div class="impact"><div class="top">
+    <div class="chart gridpaper" ${vt(i.id)}>${i.chart()}</div>
+    <div class="say"><p class="who">${w.who}</p><p class="what">${w.what}</p></div></div>
     <div class="math"><table aria-label="How we worked it out">${w.math.map(([a, b, n]) => `<tr><td>${a}</td><td class="r">${b}</td><td class="n">${n}</td></tr>`).join('')}
     <tr class="res"><td>${w.res[0]}</td><td class="r">${w.res[1]}</td><td></td></tr></table>
-    <p class="rule"><b>Rated ${w.rule[0].toLowerCase()}:</b> ${w.rule[1]}</p></div></section>`;
+    <p class="rule"><b>Rated ${w.rule[0].toLowerCase()}:</b> ${w.rule[1]}</p></div></div>`;
 }
+// Expected saving (hatched) against what the trial measured (bar with its 95 % range).
+function resultChart(tr) {
+  const L = 40, W = 460, x = p => L + p / 15 * W;
+  return `<svg viewBox="0 0 540 96" role="img" aria-label="Expected ${tr.exp[0]} to ${tr.exp[1]} percent less CPU; the trial measured ${tr.mid} percent, range ${tr.got[0]} to ${tr.got[1]}">
+    <defs><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--moss)" stroke-width="2"/></pattern></defs>
+    ${[0, 5, 10, 15].map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="14" y2="66" stroke="var(--grid)"/><text x="${x(v)}" y="84" text-anchor="middle">${v} % less CPU</text>`).join('')}
+    <rect x="${x(tr.exp[0])}" y="18" width="${x(tr.exp[1]) - x(tr.exp[0])}" height="44" fill="url(#hx)" opacity=".55"/>
+    <text x="${x(tr.exp[0])}" y="12" style="fill:var(--moss)">Expected ${tr.exp[0]}–${tr.exp[1]} %</text>
+    <line x1="${x(tr.got[0])}" x2="${x(tr.got[1])}" y1="40" y2="40" class="s-ink" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${x(tr.mid)}" cy="40" r="6" class="f-ink"/><text x="${x(tr.got[1]) + 10}" y="44" class="lab">Trial: ${tr.mid} % (${tr.got[0]}–${tr.got[1]} %)</text></svg>`;
+}
+function chat(tr, open) {
+  return `<details class="chat"${open ? ' open' : ''}><summary>Chat with the agent of trial ${tr.n}</summary>
+    <div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
+    <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form></details>`;
+}
+function trialPanel(i) {
+  const tr = TRIALS[i.id];
+  if (!tr) return `<div class="trial"><div class="tb"><p>An agent makes this change on its own branch, runs your tests, and measures again with the same requests. Then it compares the result with what we expected above. Nothing is merged.</p><button class="try" data-try="${i.id}">Try this fix</button></div></div>`;
+  if (tr.state === 'run') return `<div class="trial"><div class="tb"><ul class="tsteps"><li class="ok">Changed the code on branch perf/trial-${tr.n}</li><li class="ok">Ran your tests: 214 pass</li>
+    <li class="now">Measuring: round 2 of 7<span class="rounds" aria-hidden="true">${[1, 2, 3, 4, 5, 6, 7].map(r => `<b class="${r <= 2 ? 'd' : ''}"></b>`).join('')}</span></li><li>Compare with what we expected</li></ul></div>
+    <div class="tlinks"><a href="trial.html">Open trial page: log and code change</a></div>${chat(tr, true)}</div>`;
+  return `<div class="trial"><div class="tb"><p class="verdict">Within what we expected.</p>${resultChart(tr)}<p>${tr.extra}</p></div>
+    <div class="tlinks"><a href="trial.html">Open trial page: log and code change</a></div>${chat(tr, false)}</div>`;
+}
+let stepHtml = '';
+const stepbar = document.getElementById('stepbar');
+const STEPS = [['problem', 'What is wrong'], ['why', 'Why it matters'], ['proof', 'How we know'], ['try', 'Try it']];
 function issue(i) {
-  const area = AREAS.find(a => a.id === i.area), n = ISSUES.indexOf(i) + 1;
-  return `${backBtn}<div class="kicker">Fix ${n} of ${ISSUES.length}</div><h2>${i.title}</h2>
-  <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge">${i.sure}</span><span class="badge">${area.name}</span></div>
-  ${impact(i)}
-  <dl class="rows">${i.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-  <details class="more"><summary>Numbers behind this</summary><div>${i.more}</div></details>
-  <p class="related">All ${area.name.toLowerCase()} numbers and how we measured them: ${go(area.id, area.name)}</p>`;
+  const n = ISSUES.indexOf(i), nx = ISSUES[n + 1], tr = TRIALS[i.id];
+  const stepCta = !tr ? `<button class="try" data-try="${i.id}">Try this fix</button>` : `<a data-step="try">${statusTag(i.id)}</a>`;
+  stepHtml = `<div class="steps" role="navigation" aria-label="Steps of this fix"><span class="of">Fix ${n + 1} of ${ISSUES.length}</span>${STEPS.map(([k, x], j) => `<a data-step="${k}"><i>${j + 1}</i>${x}</a>`).join('')}<span class="sp"></span>${stepCta}</div>`;
+  return `${backBtn}<h2>${i.title}</h2>
+  <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge">${i.sure}</span></div>
+  <div class="thread">
+  <section id="s-problem"><h3 class="st"><i>1</i>What is wrong</h3><dl class="rows">${i.rows.filter(r => r[0] !== 'What to try').map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></section>
+  <section id="s-why"><h3 class="st"><i>2</i>Why it matters</h3>${impact(i)}</section>
+  <section id="s-proof"><h3 class="st"><i>3</i>How we know</h3>
+    <div class="facts">${PROOF[i.id].map(([v, c, x, a]) => `<button class="fact" data-go="${a}" data-from="${i.id}"><b class="v ${c}">${v}</b><span>${x}</span><small>${AREAS.find(z => z.id === a).name}: numbers and method</small></button>`).join('')}</div>
+    <details class="more" style="margin-top:1rem"><summary>Numbers behind this</summary><div>${i.more}</div></details></section>
+  <section id="s-try"><h3 class="st"><i>4</i>Try it</h3><p class="lead" style="margin-bottom:0">${i.rows.find(r => r[0] === 'What to try')[1]}</p>${trialPanel(i)}</section>
+  </div>
+  ${nx ? `<button class="next" data-go="${nx.id}"><small>Next: fix ${n + 2} of ${ISSUES.length}</small><b>${nx.short}</b></button>`
+       : `<button class="next" data-go="summary"><small>That was the last fix</small><b>Back to the summary</b></button>`}`;
 }
+let from = null;
 function area(a) {
-  const mine = ISSUES.filter(i => i.area === a.id);
-  return `${backBtn}<div class="kicker"><span class="state ${a.c}">${a.st}</span></div><h2>${a.name}</h2><p class="lead">${a.s}.</p>
+  const mine = ISSUES.filter(i => PROOF[i.id].some(f => f[3] === a.id));
+  const back = from && ISSUES.find(i => i.id === from);
+  return `${backBtn}${back ? `<div class="crumb"><button class="backfix" data-go="${back.id}" data-section="proof">Back to fix ${ISSUES.indexOf(back) + 1}: ${back.short}</button></div>` : ''}
+  <div class="kicker"><span class="state ${a.c}">${a.st}</span></div><h2>${a.name}</h2><p class="lead">${a.s}.</p>
   ${a.means ? `<p class="means ${a.c}">${a.means}</p>` : ''}${a.body()}
-  ${mine.length ? `<p class="related">What to fix here: ${mine.map(i => go(i.id, i.short)).join(', ')}</p>` : ''}`;
+  ${mine.length ? `<p class="related">Used as proof in: ${mine.map(i => go(i.id, `fix ${ISSUES.indexOf(i) + 1}, ${i.short.toLowerCase()}`)).join('; ')}</p>` : ''}`;
 }
-function show(id, focus) {
-  if (!LIST.includes(id)) id = 'summary';
+// Current step: the last section whose top has passed 40 % of the pane height.
+function spySteps() {
+  const links = [...stepbar.querySelectorAll('a[data-step]')]; if (!links.length) return;
+  const own = main.scrollHeight > main.clientHeight; // desktop: the pane scrolls; phone: the page does
+  const lim = own ? main.getBoundingClientRect().top + main.clientHeight * .4 : innerHeight * .4;
+  let cur = 'problem';
+  pane.querySelectorAll('.thread>section').forEach(sec => { if (sec.getBoundingClientRect().top < lim) cur = sec.id.slice(2); });
+  if (own ? main.scrollTop + main.clientHeight >= main.scrollHeight - 4 : scrollY + innerHeight >= document.body.scrollHeight - 4) cur = 'try';
+  links.forEach(l => l.classList.toggle('on', l.dataset.step === cur && !l.querySelector('.status')));
+}
+main.addEventListener('scroll', spySteps, { passive: true });
+addEventListener('scroll', spySteps, { passive: true });
+function render(id, section) {
   const i = ISSUES.find(x => x.id === id), a = AREAS.find(x => x.id === id);
+  if (!a) from = null;
+  drawNav();
+  nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
+  stepHtml = '';
   pane.innerHTML = i ? issue(i) : a ? area(a) : summary();
-  here = i?.id; dock();
-  document.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
+  stepbar.innerHTML = stepHtml;
   main.scrollTop = 0;
+  if (section) pane.querySelector('#s-' + section)?.scrollIntoView({ block: 'start' });
+  spySteps();
+}
+function show(id, focus, section) {
+  if (!LIST.includes(id)) id = 'summary';
   if (history.replaceState) history.replaceState(null, '', '#' + id);
   document.body.classList.toggle('detail', !!focus);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !calm && focus) document.startViewTransition(() => render(id, section)); else render(id, section);
   if (focus) main.focus({ preventScroll: true });
 }
-nav.addEventListener('click', e => { const b = e.target.closest('.item'); if (!b) return; if (b.id === 'trialsbtn') togglePop(); else show(b.dataset.id, true); });
+nav.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) show(b.dataset.id, true); });
 pane.addEventListener('click', e => {
-  const g = e.target.closest('[data-go]'); if (g) show(g.dataset.go, true);
+  const g = e.target.closest('[data-go]');
+  if (g) { if (g.dataset.from) from = g.dataset.from; show(g.dataset.go, true, g.dataset.section); return; }
   if (e.target.closest('[data-back]')) document.body.classList.remove('detail');
+  const t = e.target.closest('[data-try]');
+  if (t) {
+    TRIALS[t.dataset.try] = { n: Object.keys(TRIALS).length + 1, state: 'run', chat: [['a', 'Started on its own branch. The code is changed and your tests pass. I am now measuring base, change and a control in turn, 7 rounds. Ask me anything while it runs.']] };
+    render(t.dataset.try, 'try');
+  }
+});
+stepbar.addEventListener('click', e => {
+  const s = e.target.closest('[data-step]'); if (s) return pane.querySelector('#s-' + s.dataset.step).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const t = e.target.closest('[data-try]'); if (t) pane.querySelector(`[data-try="${t.dataset.try}"]`).click();
+});
+pane.addEventListener('submit', e => {
+  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
+  const id = location.hash.slice(1); TRIALS[id].chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']);
+  render(id, 'try'); pane.querySelector('details.chat').open = true;
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); pop.hidden = true; return; }
+  if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); return; }
   if (!['ArrowDown', 'ArrowUp'].includes(e.key) || e.target.closest?.('details,input,textarea')) return;
   const cur = LIST.indexOf(location.hash.slice(1) || 'summary');
   const next = LIST[Math.max(0, Math.min(LIST.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1)))];
-  e.preventDefault(); show(next); document.querySelector(`[data-id="${next}"]`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  e.preventDefault(); show(next); nav.querySelector(`[data-id="${next}"]`)?.scrollIntoView({ block: 'nearest' });
 });
 let tip;
 document.addEventListener('click', e => {
@@ -419,44 +530,5 @@ main.addEventListener('scroll', () => { tip?.remove(); tip = null; });
 const dr = document.getElementById('drawer');
 document.getElementById('how').onclick = () => dr.classList.add('open');
 document.getElementById('close').onclick = () => dr.classList.remove('open');
-
-/* ---------- agent dock: the trial and chat of the fix you are reading (same chat as the trial page) ---------- */
-// Result glyph: the 95 % range of the speed change against zero; right of zero is faster.
-const rangeGlyph = (lo, hi) => { const X = p => 50 + p * 4; return `<svg viewBox="0 0 100 30" role="img" aria-label="${lo} to ${hi} percent faster"><line x1="50" y1="6" x2="50" y2="24" class="s-grey" stroke-width="1"/><line x1="${X(lo)}" y1="15" x2="${X(hi)}" y2="15" class="s-moss" stroke-width="5" stroke-linecap="round"/><text x="${X(hi) + 5}" y="19" style="fill:var(--moss);font-weight:600">+${Math.round((lo + hi) / 2)} %</text></svg>`; };
-const TRIALS = [{ n: 1, issue: 'i3', state: 'done', note: 'Faster, all 214 tests still pass', lo: 4, hi: 8,
-  chat: [['a', 'I split each id once before sorting. GET /items is 6 % faster (95 % range 4–8 %), noise 1.1 %. All 214 tests still pass.']] }];
-let here, chatOpen = false;
-const dk = document.getElementById('dock'), pop = document.getElementById('pop');
-const status = tr => tr.state === 'run' ? `<span class="running" aria-hidden="true"></span>${tr.note}` : tr.note;
-function dock() {
-  const tr = TRIALS.find(x => x.issue === here);
-  const run = TRIALS.filter(x => x.state === 'run').length;
-  document.getElementById('trialsbtn').innerHTML = `<b>All trials (${TRIALS.length})${run ? `<sup>${run} running</sup>` : ''}</b><small>Each fix tried on its own branch</small>`;
-  dk.hidden = !here; if (!here) return;
-  dk.classList.toggle('open', !!tr && chatOpen);
-  dk.innerHTML = tr
-    ? `<div class="dbar"><span class="who2"><b>Trial ${tr.n}</b> ${status(tr)}</span>${tr.state === 'done' ? rangeGlyph(tr.lo, tr.hi) : ''}
-       <button class="linkbtn" data-chat aria-expanded="${chatOpen}">${chatOpen ? 'Hide chat' : 'Chat with its agent'}</button><a class="linkbtn" href="trial.html">Open trial page</a></div>
-       <div class="dchat"><div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
-       <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form></div>`
-    : `<div class="dbar"><span class="who2"><b>Try this fix.</b> An agent changes the code on its own branch, runs the tests and measures again. Nothing is merged.</span><button class="try" data-try="${here}">Try this fix</button></div>`;
-  dk.querySelector('.msgs')?.scrollTo(0, 1e6);
-}
-function togglePop() {
-  pop.hidden = !pop.hidden;
-  pop.innerHTML = `<h3>Trials of this run</h3>` + TRIALS.map(x => `<button class="tr" data-go="${x.issue}"><b>Trial ${x.n}: ${ISSUES.find(i => i.id === x.issue).short}</b><small>${status(x)}</small>${x.state === 'done' ? rangeGlyph(x.lo, x.hi) : ''}</button>`).join('');
-}
-pop.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { pop.hidden = true; chatOpen = true; show(b.dataset.go, true); } });
-dk.addEventListener('click', e => {
-  if (e.target.closest('[data-chat]')) { chatOpen = !chatOpen; dock(); }
-  const b = e.target.closest('[data-try]'); if (!b) return;
-  TRIALS.push({ n: TRIALS.length + 1, issue: b.dataset.try, state: 'run', note: 'Measuring the base, round 2 of 7',
-    chat: [['a', 'Started on its own branch. I will change the code, run the tests, then measure base, change and a control in turn. Ask me anything while it runs.']] });
-  chatOpen = true; dock();
-});
-dk.addEventListener('submit', e => {
-  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
-  TRIALS.find(x => x.issue === here).chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']); dock();
-});
 show(location.hash.slice(1) || 'summary');
 </script></body></html>

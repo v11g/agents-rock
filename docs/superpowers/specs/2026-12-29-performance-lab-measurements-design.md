@@ -287,12 +287,22 @@ of each area's evidence instead of colour dots, with a state word for colour-bli
 IBM Plex Sans and Plex Mono (OFL), embedded as base64 so the report stays offline (~100 KB). Charts
 are generated SVG from `report.json`; the line draw-in on load respects reduced motion.
 
-**Agent dock (kept from v1 trials).** On an issue, a bar sticks to the bottom of the item. With no
-trial yet it says what a trial does and holds the only "Try this fix" button. Once a trial exists it shows
-the trial's state (running, or the result range glyph), "Chat with its agent" (opens the same chat the
-trial page has, §6, inside the dock) and "Open trial page" for the Log tab and revision scale. The agent
-is tied to the fix you are reading, so there is no guessing which trial belongs to which issue. It needs
-the bridge; opened as a plain file, the dock says "start the bridge to chat".
+**The journey: summary → fix → proof → trial, one thread.** Each fix is read top to bottom as four
+numbered steps — 1 What is wrong · 2 Why it matters · 3 How we know · 4 Try it — with a sticky step bar
+(current step follows the scroll; "Try this fix", or the trial's state, on the right).
+- *Summary → fix:* the fix row's mini chart is the same chart that opens the fix (a view transition
+  grows it into place, skipped under reduced motion); the hero chart's red route links to fix 1; the
+  summary ends with "Start with the biggest one".
+- *Fix → measurement:* "How we know" shows the measured figures behind the fix (e.g. 1.9 s · 11× ·
+  61 %); each opens its measurement page, which starts with "Back to fix N" and ends with "Used as proof
+  in". Measurements are evidence for fixes, not a parallel place.
+- *Fix → trial:* step 4 holds the trial in place: before — what a trial does and "Try this fix";
+  running — changed code ✓, tests ✓, measuring round n of 7, compare; done — the result read against
+  step 2's expectation ("Within what we expected", expected band vs measured range), then the chat with
+  that trial's agent and "Open trial page" for the log and code change. Chat needs the bridge; as a plain
+  file it says "start the bridge to chat".
+- *Fix → next fix:* every fix ends with "Next: fix N+1"; the last returns to the summary. The sidebar
+  shows each fix's trial state (not tried · running · tried: as expected).
 
 **JSON output.** Every report is written twice from one model: `report.json` (schema
 `performance-lab/report@2`) and `report.html`. `report.mjs` builds the model from the run files, writes
