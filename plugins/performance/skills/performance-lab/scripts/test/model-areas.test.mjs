@@ -109,8 +109,24 @@ test('speed: a CPU limit that could not be judged is never ok', () => {
   assert.equal(cpuCard('inconclusive')[0], 'ok', 'no limit set: nothing to judge');
 });
 
-test('history: a run compared with an earlier one says so, never "Not checked"', () => {
-  const a = byId(ctx({ run: { from: '20261125-140200' } })).history;
-  assert.deepEqual([a.state, a.headline], ['ok', 'Compared with run 20261125-140200']);
+// The history card over these compareRuns rows: [changePct, noise] per route.
+function historyCard(...changes) {
+  const rows = changes.map(([changePct, noise]) => ({ changePct, noise }));
+  const compare = { from: '20261125-140200', rows };
+  const a = byId(ctx({ compare })).history;
   assert.ok(a.means && !/Not measured/.test(a.means));
+  return [a.state, a.headline];
+}
+
+test('history: nothing compared is never ok', () => {
+  assert.deepEqual(historyCard(), ['unavailable', 'Nothing could be compared with run 20261125-140200']);
+});
+
+test('history: routes slower beyond the noise threshold need attention', () => {
+  assert.deepEqual(historyCard([40, false], [2, true], [-30, false]), ['attention', '1 route got slower than in run 20261125-140200']);
+  assert.deepEqual(historyCard([40, false], [9, false]), ['attention', '2 routes got slower than in run 20261125-140200']);
+});
+
+test('history: routes the same or faster are ok', () => {
+  assert.deepEqual(historyCard([4, true], [-30, false]), ['ok', 'Compared with run 20261125-140200']);
 });

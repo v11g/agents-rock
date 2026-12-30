@@ -60,5 +60,7 @@ export const TEXT = {
       'We read how often each query ran and how long it took.'] },
   },
   size: { ...LATER, name: 'Build size' },
-  history: { ...LATER, name: 'Earlier code', means: { ...LATER.means, ok: 'The table shows how each route changed since that run.' } },
+  history: { ...LATER, name: 'Earlier code', means: { ...LATER.means, ok: 'The table shows how each route changed since that run.',
+    attention: 'Users of those routes wait longer than before. The table shows by how much.',
+    unavailable: 'No shared routes were measured in both runs, so we do not know whether anything got slower.' } },
 };

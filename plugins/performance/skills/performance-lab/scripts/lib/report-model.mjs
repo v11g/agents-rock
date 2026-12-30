@@ -37,8 +37,9 @@ export function buildModel(runDir) {
   const seeded = jsonIn(join(c.dir, 'scales'));
   const ranked = issues(c);
   const first = ranked.find((i) => i.id === c.data.verdict?.doFirst);
+  const compare = comparison(c);
   const model = { schema: SCHEMA, run: facts(c, seeded), answer: c.data.verdict?.text, doFirst: first?.id ?? null,
-    issues: ranked, areas: areas(c), trials: trials(c), ruledOut: ruledOut(c.data), suspected: suspected(c.data), compare: comparison(c),
+    issues: ranked, areas: areas({ ...c, compare }), trials: trials(c), ruledOut: ruledOut(c.data), suspected: suspected(c.data), compare,
     notes: notes(c), notMeasured: notMeasured({ ...c, scales: seeded }) };
   const problems = validateModel(model);
   if (problems.length) throw new Error(problems.join('\n'));

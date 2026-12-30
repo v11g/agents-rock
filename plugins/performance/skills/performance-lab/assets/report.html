@@ -535,6 +535,7 @@ function issue(i) {
 let rev = null, revOf; // the picked try, and the trial it was picked in
 const pickTry = tr => tr.tries.find(x => x.try === (rev ?? tr.decision?.kept ?? tr.recommended)) ?? tr.tries.at(-1);
 const unchecked = x => x?.responses?.status === 'unchecked';
+const noneCompared = tr => { const a = tr.tries.filter(x => x.responses); return a.length > 0 && a.every(unchecked); };
 const UNSURE = 'Answers were not compared: check the behaviour yourself before merging.';
 function banner(tr) {
   const waiting = tr.tries.find(x => x.status === 'queued'), kept = tr.tries.find(x => x.try === tr.decision?.kept);
@@ -544,7 +545,7 @@ function banner(tr) {
   if (tr.decision?.kept) return `<div class="banner"><b>Try ${tr.decision.kept} is kept.</b><span>${unchecked(kept) ? `${UNSURE} ` : ''}Merge it yourself when you are ready.</span></div>`;
   if (tr.decision?.closed) return '<div class="banner run"><b>Dropped.</b><span>The branch stays until you delete it. The fix stays in the report.</span></div>';
   if (best) return `<div class="banner"><b>Try ${best.try} is the one to keep.</b><span>${h(cap(measureLine(best.measure)))}${unchecked(best) ? `. ${UNSURE}` : ', with the same answers as your code.'}</span></div>`;
-  return '<div class="banner run"><b>No try is ready to keep.</b><span>None beat the wobble' + (tr.tries.some(unchecked) ? `. ${UNSURE}` : ' with the same answers.') + ' Ask the agent for another try.</span></div>';
+  return '<div class="banner run"><b>No try is ready to keep.</b><span>None beat the wobble' + (noneCompared(tr) ? `. ${UNSURE}` : ' with the same answers.') + ' Ask the agent for another try.</span></div>';
 }
 const diffClass = l => (/^(diff |\+\+\+|---|index )/.test(l) ? 'f' : l[0] === '+' ? 'a' : l[0] === '-' ? 'd' : '');
 function change(x) {
@@ -591,7 +592,7 @@ function trialView(id) {
 function decide(tr) {
   const k = tr.decision?.kept ?? tr.recommended, b = tr.branch, kept = Boolean(tr.decision?.kept), closed = Boolean(tr.decision?.closed);
   const off = ok => (TOKEN && ok ? '' : ' disabled');
-  const unsure = (k ? unchecked(tr.tries.find(x => x.try === k)) : tr.tries.some(unchecked)) ? `${UNSURE} ` : '';
+  const unsure = (k ? unchecked(tr.tries.find(x => x.try === k)) : noneCompared(tr)) ? `${UNSURE} ` : '';
   return `<div class="choices">
     <div class="choice${kept ? ' chosen' : ''}"><h4>${k ? `Keep try ${k}` : 'Keep a try'}</h4><p>${k ? `The change is on its own branch. ${unsure}Merge it yourself when you are ready:` : unsure ? `No try beat the wobble yet. ${unsure}` : 'No try beat the wobble with the same answers yet.'}</p>${k && b ? `<code class="cmd">git merge ${h(b)}</code>` : ''}
       <button class="primary" data-decide="keep"${off(k && !kept && !closed)}>${kept ? 'Marked as kept' : 'Mark as kept'}</button></div>
@@ -603,7 +604,7 @@ const flow = (...n) => `<div class="path">${n.map(([a, b, p]) => `<div class="no
 const how = (text, f) => `<div class="how"><h3>How we measured this</h3><p>${text}</p>${f}</div>`;
 const value = f => (typeof f.value === 'number' ? withUnit(f.value, f.unit) : h(f.value));
 function areaBody(a) {
-  const chart = areaChart(a), m = a.method, cmp = a.id === 'history' && MODEL.compare;
+  const chart = areaChart(a), m = a.method, cmp = a.id === 'history' && MODEL.compare?.rows.length && MODEL.compare;
   return (chart ? `<div class="hero gridpaper">${chart}</div>` : '') +
     (m?.steps.length ? how(m.steps.map(h).join(' '), flow(['Test client', 'sends the requests'], ['your app'], [h(m.probe), 'reads the numbers', 1])) : '') +
     (a.figures.length ? `<table class="t"><tr><th>Reading</th><th class="n">value</th></tr>${a.figures.map(f => `<tr><td>${h(f.label)}</td><td class="n">${value(f)}</td></tr>`).join('')}</table>` : '') +

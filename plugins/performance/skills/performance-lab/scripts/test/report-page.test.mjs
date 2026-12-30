@@ -103,14 +103,28 @@ test('the report page renders every view from the model, text as text', skip, as
   } finally { p.close(); }
 });
 
+// Trial 3, none ready: try 1 unchecked and no faster, try 2 faster with different answers.
+function mixedTrial(dir) {
+  const { n } = newTrial(dir, 'p3');
+  const flat = { ...measure, verdict: 'inconclusive' };
+  const tries = [[flat, { status: 'unchecked', diffs: [] }], [measure, { status: 'different', diffs: [] }]];
+  tries.forEach(([m, responses], i) => {
+    newRevision(dir, n, { from: i ? 'v1' : 'baseline', brief: '# Sort\n' });
+    updateRev(dir, { n, k: i + 1 }, { status: 'done', measure: m, rounds, responses });
+  });
+}
+
 // Trial 1: a winning try whose answers were not compared. Trial 2: a try still queued.
 function unsurePage() {
-  const { dir } = profiled(fixture());
+  const c = fixture();
+  c.data.proposals.push({ ...c.data.proposals.find((x) => x.id === 'p2'), id: 'p3', title: 'Index the sort' });
+  const { dir } = profiled(c);
   const { n } = newTrial(dir, 'p1');
   newRevision(dir, n, { from: 'baseline', brief: '# Cache\n' });
   updateRev(dir, { n, k: 1 }, { status: 'done', measure, rounds, responses: { status: 'unchecked', diffs: [], reason: 'the workload changes data' } });
   const next = newTrial(dir, 'p2');
   newRevision(dir, next.n, { from: 'baseline', brief: '# Index\n' });
+  mixedTrial(dir);
   const file = join(dir, 'report.html');
   writeFileSync(file, renderPage(buildModel(dir)));
   return pathToFileURL(file).href;
@@ -132,5 +146,16 @@ test('unchecked answers are never called the same; a queued try reads as waiting
     await visit(p, 'p2');
     assert.match(await p.eval(text('#pane')), /Waiting to run/);
     assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+test('a mixed trial with no winner keeps the accurate wording', skip, async () => {
+  const p = await openPage(unsurePage());
+  try {
+    await until(p, `${text('#pane h1')}.length > 0`);
+    await visit(p, 't3');
+    const said = await p.eval(`[${text('#pane .banner')}, ${text('#s-decide')}].join('|')`);
+    assert.match(said, /wobble with the same answers[^|]*\|[\s\S]*wobble with the same answers/);
+    assert.doesNotMatch(said, /were not compared/);
   } finally { p.close(); }
 });

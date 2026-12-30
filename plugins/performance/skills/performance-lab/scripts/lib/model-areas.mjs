@@ -77,11 +77,19 @@ function database({ findings, scenario }) {
 }
 
 const later = () => ({ state: 'not run', headline: 'Not checked', spark: [], figures: [] });
-// The comparison itself is model.compare; the card only says there is one.
-const history = ({ run }) => (run?.from ? { state: 'ok', headline: `Compared with run ${run.from}`, spark: [], figures: [] } : later());
+// compare: model.compare; its rows mark changes within compareRuns' noise threshold.
+function history({ compare }) {
+  if (!compare) return later();
+  const { from, rows } = compare;
+  const slower = rows.filter((r) => !r.noise && r.changePct > 0).length;
+  let [state, headline] = ['ok', `Compared with run ${from}`];
+  if (slower) [state, headline] = ['attention', `${slower} ${slower > 1 ? 'routes' : 'route'} got slower than in run ${from}`];
+  if (!rows.length) [state, headline] = ['unavailable', `Nothing could be compared with run ${from}`];
+  return { state, headline, spark: [], figures: [] };
+}
 const RULES = { speed, latency, memory, leaks: later, io, database, size: later, history };
 
-// ctx: {findings, timing, scenario, data, run} of checked(). Returns Area[].
+// ctx: {findings, timing, scenario, data} of checked(), and compare (model.compare). Returns Area[].
 export function areas(ctx) {
   return Object.entries(RULES).map(([id, rule]) => {
     const { means, ...card } = rule(ctx);
