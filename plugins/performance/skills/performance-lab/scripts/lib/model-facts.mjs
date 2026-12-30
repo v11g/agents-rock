@@ -11,18 +11,26 @@ function fn({ item }) {
     figure: figureOf(`CPU share of ${item.name}`, share, 'speed') };
 }
 
-function query({ item }) {
-  const { callsPerRequest: calls, share } = item;
-  const who = 'every request that runs this query';
-  if (Number.isFinite(calls)) {
-    const text = `one query runs ${fmt(calls)} times per request`;
-    return { who, math: [text], what: `The database does extra work: ${text}.`, fired: calls >= 3 ? 'repeat' : null,
-      figure: figureOf('Runs of one query per request', `${fmt(calls)}×`, 'database') };
-  }
-  if (!Number.isFinite(share)) return { who, math: [], what: 'How often it runs could not be measured.', figure: null };
+const WHO_QUERY = 'every request that runs this query';
+
+function queryShare(share) {
   const text = `one query takes ${pc(share)} of request time`;
-  return { who, math: [text], what: `Requests wait on the database: ${text}.`,
+  return { who: WHO_QUERY, math: [text], what: `Requests wait on the database: ${text}.`,
     figure: figureOf('Share of request time', pc(share), 'database') };
+}
+
+function query({ item }) {
+  const { callsPerRequest, share } = item;
+  // Compared as shown: 2.96 reads "3", so it counts as 3.
+  const calls = Math.round(callsPerRequest * 10) / 10;
+  const counted = Number.isFinite(callsPerRequest);
+  if (!(counted && calls >= 3) && Number.isFinite(share)) return queryShare(share);
+  if (!counted) return { who: WHO_QUERY, math: [], what: 'How often it runs could not be measured.', figure: null };
+  const times = calls === 1 ? 'once' : `${fmt(calls)} times`;
+  const text = `one query runs ${times} per request`;
+  const what = calls >= 3 ? `The database does extra work: ${text}.` : `The query runs ${times} per request.`;
+  return { who: WHO_QUERY, math: [text], what, fired: calls >= 3 ? 'repeat' : null,
+    figure: figureOf('Runs of one query per request', `${fmt(calls)}×`, 'database') };
 }
 
 const APP = 'every request (the whole app)';

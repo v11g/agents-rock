@@ -9,7 +9,8 @@ const RULES = [
   ['repeat', 'medium', 'One query runs 3 or more times per request.'],
   ['limit', 'medium', 'A memory or disk limit was passed.'],
 ];
-const SMALL = 'No route it points to takes 1 second or grows faster than the data, no query repeats 3 times and no memory or disk limit is passed.';
+const SMALL = 'None of the big or medium rules fired on what was measured for this fix.';
+const UNMEASURED = 'Not enough was measured to rate it higher.';
 const UNKNOWN = 'not known from the measurements';
 
 // One entry per evidence item; fact is null when the ref does not resolve.
@@ -18,10 +19,14 @@ export const facts = (p, ctx) => (p.evidence ?? []).map(({ ref, note }) => {
   return { ref, note: note ?? '', fact: r.error ? null : fact(r, ctx) };
 });
 
+// Growth needs two data sizes, and a route a reading at both ends.
+const unjudged = (known, { timing = {} }) => !known.length || Object.keys(timing).length < 2 || known.some((f) => f.unjudged);
+
 // list: facts(p, ctx), when the caller already has it.
 export function impact(p, ctx, list = facts(p, ctx)) {
   const known = list.map((e) => e.fact).filter(Boolean);
-  const [, label = 'small', rule = SMALL] = RULES.find(([id]) => known.some((f) => f.fired === id)) ?? [];
-  return { who: known[0]?.who ?? UNKNOWN, what: known[0]?.what ?? 'What happens could not be measured.',
-    math: [...new Set(known.flatMap((f) => f.math))], label, rule };
+  const [id, label = 'small', rule] = RULES.find(([r]) => known.some((f) => f.fired === r)) ?? [];
+  const cause = (id && known.find((f) => f.fired === id)) || known[0];
+  return { who: known[0]?.who ?? UNKNOWN, what: cause?.what ?? 'What happens could not be measured.',
+    math: [...new Set(known.flatMap((f) => f.math))], label, rule: rule ?? (unjudged(known, ctx) ? UNMEASURED : SMALL) };
 }

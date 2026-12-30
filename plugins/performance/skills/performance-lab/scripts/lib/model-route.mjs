@@ -33,5 +33,5 @@ export function route(r, { timing }) {
   const scale = r.scale ?? g.hi;
   const p95 = timing[scale]?.summary.routes[r.name]?.p95;
   const figure = Number.isFinite(p95) ? figureOf(`${r.name}, slowest 1 in 20 at ${scale}× data`, ms(p95), 'latency') : null;
-  return { who: `anyone who opens ${r.name}`, what: routeWhat(g), math: routeMath(g), figure, fired: slowOrSteep(g) };
+  return { who: `anyone who opens ${r.name}`, what: routeWhat(g), math: routeMath(g), figure, fired: slowOrSteep(g), unjudged: g.times === null };
 }
