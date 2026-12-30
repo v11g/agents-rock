@@ -264,13 +264,11 @@ run". `endpoint:` refs are accepted as an alias of `route:` in new runs' `data.j
 
 **Reader:** a mid-level engineer. The report answers, in this order and in plain words: what is wrong,
 how bad, what to fix first, how sure we are. Technical numbers are one click away, never in front.
-**Layout: health strip, fix list, one item at a time; no long page.** A strip across the top shows all
-8 areas as word-sized charts with a state word, always visible, plus a "Trials" button listing every
-trial of the run. Below it, a fixed list on the left (Summary · Fix first) and one item at a time on
-the right; only the right pane scrolls. Clicking a strip tile opens that area; issues link to their
-area and areas list their issues; ↑/↓ moves through summary, fixes and areas; the URL hash keeps the
-place; on a narrow screen the strip scrolls sideways and the list opens items full-screen with "Back to
-list". The sections below describe the
+**Layout: one sidebar, one item at a time; no long page.** A single fixed list on the left is the only
+navigation: Summary · Fix first (3, with impact) · Health check (8 short rows, each with a word-sized
+chart and a state word) · All trials. One item at a time shows on the right; only that pane scrolls.
+Issues link to their area and areas list their issues; ↑/↓ moves through the list; the URL hash keeps
+the place; on a narrow screen the list opens items full-screen with "Back to list". The sections below describe the
 parts; the mockup shows the order inside them: answer sentence → "Fix first"
 (3 numbered items) → Health check (8 plain-language status lines) → What to fix (one card per
 proposal: a "Why this matters" block first (who feels it · what happens · the math · the rule behind
