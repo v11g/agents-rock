@@ -17,12 +17,15 @@ export function median(xs) {
 
 const resampled = (xs, random) => median(xs.map(() => xs[Math.floor(random() * xs.length)]));
 
+// Equal readings (0 and 0 too) are no change; x/0 stays Infinity.
+const ratio = (a, b) => (a === b ? 1 : a / b);
+
 // Ratio above 1: the candidate is lower (better) than the base.
 export function bootstrapRatio(base, cand, { resamples = 2000, seed = 1 } = {}) {
   const random = rng(seed);
-  const ratios = Array.from({ length: resamples }, () => resampled(base, random) / resampled(cand, random)).sort((a, b) => a - b);
+  const ratios = Array.from({ length: resamples }, () => ratio(resampled(base, random), resampled(cand, random))).sort((a, b) => a - b);
   const at = (p) => ratios[Math.round(p * (resamples - 1))];
-  const point = median(base) / median(cand);
+  const point = ratio(median(base), median(cand));
   return { point, low: Math.min(at(0.025), point), high: Math.max(at(0.975), point) };
 }
 

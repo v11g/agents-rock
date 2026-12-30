@@ -15,6 +15,17 @@ test('same seed, same interval; interval contains the point', () => {
   assert.deepEqual(bootstrapRatio(a, b, { seed: 7 }), bootstrapRatio(a, b, { seed: 7 }));
   const r = bootstrapRatio(a, b); assert.ok(r.low <= r.point && r.point <= r.high);
 });
+test('all-zero groups are a ratio of 1, not NaN', () => {
+  assert.deepEqual(bootstrapRatio([0, 0, 0], [0, 0, 0]), { point: 1, low: 1, high: 1 });
+  assert.equal(noiseOf([0, 0, 0], [0, 0, 0]), 0.005);
+});
+test('mixed zero and non-zero groups never give NaN', () => {
+  for (const [a, b] of [[[0, 0, 5], [0, 3, 0]], [[4096, 4096, 4096], [0, 0, 0]], [[0, 0, 0], [0, 0, 9]]]) {
+    const r = bootstrapRatio(a, b);
+    assert.ok(r.low <= r.point && r.point <= r.high, JSON.stringify([a, b, r]));
+    assert.ok(!Number.isNaN(noiseOf(a, b)));
+  }
+});
 test('noise has a 0.5 % floor', () => assert.equal(noiseOf([50, 50, 50], [50, 50, 50]), 0.005));
 test('verdict bar is the larger of noise and minimum gain', () => {
   assert.equal(verdictOf({ low: 1.031, point: 1.05, high: 1.07 }, 0.005), 'faster');
@@ -38,6 +49,7 @@ test('schedule: warm-up first, six orders cycle, roles are a seeded permutation'
   assert.deepEqual(s.windows.slice(0, 3).map((w) => w.round), [0, 0, 0]);
   assert.equal(s.windows.slice(3, 6).map((w) => w.letter).join(''), 'ABC');
   assert.equal(s.windows.slice(21, 24).map((w) => w.letter).join(''), 'ABC');
+  assert.equal(s.windows.slice(3).map((w) => w.letter).join(''), 'ABCCBABCAACBCABBACABC');
   assert.deepEqual(Object.values(s.roles).sort(), ['base', 'candidate', 'control']);
   assert.deepEqual(schedule(7, 3).roles, s.roles);
 });
