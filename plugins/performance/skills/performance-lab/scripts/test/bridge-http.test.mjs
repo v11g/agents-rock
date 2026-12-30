@@ -92,6 +92,15 @@ test('a run made by 0.1 is a 404 that says so', async () => {
   assert.deepEqual(listTrials(dir), []);
 });
 
+test('close stays open to a run made by 0.1: it is cleanup', async () => {
+  const { b, id, dir } = await served();
+  const n = trial(dir, 'p1', 'x');
+  const { labVersion, ...old } = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify(old));
+  const r = await call(b, { method: 'POST', path: `/ctl/r/${id}/trial/${n}/close`, token: b.control });
+  assert.deepEqual([r.status, readTrial(dir, n).trial.closed], [200, true]);
+});
+
 test('raw sends html with a sandbox CSP', async () => {
   const { b, id, dir } = await served();
   mkdirSync(join(dir, 'raw'));

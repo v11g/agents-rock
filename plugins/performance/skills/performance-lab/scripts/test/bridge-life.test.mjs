@@ -74,6 +74,14 @@ test('try, revise and close from the command line', { timeout: 60e3 }, async () 
   assert.match((await cli(['nope'])).err, /^usage:/);
 });
 
+test('revise refuses a run made by 0.1', async () => {
+  const { dir } = lab();
+  const { labVersion, ...old } = readJson(join(dir, 'run.json'));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify(old));
+  const r = await cli(['revise', dir, '1', '--from', 'baseline', '--brief-text', 'x']);
+  assert.deepEqual([r.status, r.err.trim()], [1, 'made by performance-lab 0.1 — start a new run']);
+});
+
 test('an unreadable lock is held while fresh and replaced once it is old', async () => {
   const { lab: home } = lab();
   writeFileSync(join(home, 'bridge.lock'), '');

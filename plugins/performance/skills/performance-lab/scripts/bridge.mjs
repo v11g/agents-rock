@@ -2,7 +2,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { openRun } from './lib/lab.mjs';
+import { assertV2, openRun } from './lib/lab.mjs';
 import { canon, labRoot } from './lib/paths.mjs';
 import { callBridge, liveBridge, startBridge, stopBridge } from './lib/bridge-life.mjs';
 import { serveBridge } from './lib/bridge-serve.mjs';
@@ -34,6 +34,7 @@ function revise(args) {
   const options = { from: { type: 'string' }, 'brief-text': { type: 'string' } };
   const { values, positionals } = parseArgs({ args, allowPositionals: true, options });
   if (positionals.length !== 2 || !values.from) throw new Error(USAGE);
+  assertV2(openRun(positionals[0]).run);
   const req = addRequest(positionals[0], Number(positionals[1]), { from: values.from, brief: values['brief-text'],
     message: process.env.PERF_MESSAGE_ID });
   return { request: req.id };

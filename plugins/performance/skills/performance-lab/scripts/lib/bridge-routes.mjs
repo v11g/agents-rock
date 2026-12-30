@@ -83,6 +83,7 @@ export const router = (b) => (req, res, url) => {
   if (b.stopping && req.method === 'POST') return reply(res, 503);
   const c = { req, res, url, m: route.re.exec(url.pathname) };
   if (c.m[1] && !place(b, c, route)) return reply(res, 404);
-  if (c.m[1] && readJson(join(c.runDir, 'run.json')).labVersion !== 2) return reply(res, 404, { error: OLD_RUN });
+  // /ctl/ is close: cleanup stays open to runs made by 0.1.
+  if (c.m[1] && !url.pathname.startsWith('/ctl/') && readJson(join(c.runDir, 'run.json')).labVersion !== 2) return reply(res, 404, { error: OLD_RUN });
   return route.fn(b, c);
 };
