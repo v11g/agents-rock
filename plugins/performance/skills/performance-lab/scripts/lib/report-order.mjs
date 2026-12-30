@@ -1,7 +1,6 @@
 import { failed, resolveRef } from './refs.mjs';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
-export const LABEL = { measured: '◐ MEASURED', 'measured-one-source': '◐ MEASURED, ONE SOURCE', guess: '? GUESS' };
 const TIE = { measured: 0, 'measured-one-source': 1 };
 
 // The CPU ceiling of a proposal in percent, or null (database change, Python profile).

@@ -1,4 +1,3 @@
-import { median } from './stats/bootstrap.mjs';
 import { rankRevisions } from './stats/rank.mjs';
 
 const evidenceRefs = (p) => (p.evidence ?? []).map((e) => e.ref);
@@ -34,25 +33,6 @@ function entry(r) {
 // revs: revision records whose measure is decide()'s. The top-ranked one that won and kept the same answers.
 export function best(revs) {
   return rankRevisions(revs.map(entry).filter(Boolean)).find((x) => !x.dropped)?.rev ?? null;
-}
-
-// The v1 page fields {baseMs, revMs, changePct, noise} or {invalid} from decide()'s measure, medians of base and candidate.
-// shortcut: resource goals read their unit as ms; the pages reading this go in Task 13.
-export function legacy(m) {
-  if (!m) return m;
-  if (m.reason) return { invalid: m.reason, changePct: null };
-  const k = m.target === 'script' ? 1000 : 1;
-  const [baseMs, revMs] = [m.groups.base, m.groups.candidate].map((g) => median(g) * k);
-  return { baseMs, revMs, changePct: ((revMs - baseMs) / baseMs) * 100, noise: m.verdict === 'inconclusive' };
-}
-
-export function speedLine(target, m) {
-  const cmp = legacy(m);
-  if (cmp.invalid) return `${target}: not compared (${cmp.invalid})`;
-  if (cmp.noise) return 'no change beyond noise';
-  const pct = Math.abs(cmp.changePct).toFixed(0);
-  const label = target === 'script' ? 'script time' : `p50 ${target}`;
-  return `${label}: ${Math.round(cmp.baseMs)} → ${Math.round(cmp.revMs)} ms (${cmp.changePct < 0 ? '−' : '+'}${pct}%)`;
 }
 
 // Trials whose revisions changed a file the proposal names. trials: readTrial results.

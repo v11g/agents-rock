@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { trialScale, trialTarget, best, speedLine, conflicts } from '../lib/trial-numbers.mjs';
+import { trialScale, trialTarget, best, conflicts } from '../lib/trial-numbers.mjs';
 
 // A timing summary: routes failing in a window are already left out.
 const SUMMARY = { routes: { a: { p95: 11 }, b: { p95: 85 } }, excluded: ['c'] };
@@ -49,13 +49,6 @@ test('a revision with no responses is not best', () => {
 
 test('unchecked responses can still be best', () => {
   assert.equal(best([R(1, M('faster', 1.2), { responses: { status: 'unchecked' } })]), 1);
-});
-
-test('speed line for faster, noise and not compared', () => {
-  assert.equal(speedLine('list', M('faster', 1.5)), 'p50 list: 100 → 60 ms (−40%)');
-  assert.equal(speedLine('list', M('inconclusive', 1)), 'no change beyond noise');
-  assert.equal(speedLine('list', REVS[0].measure), 'list: not compared (fewer than 3 usable runs)');
-  assert.equal(speedLine('script', M('faster', 1.5, { target: 'script', groups: G([2, 2, 2], [1, 1, 1]) })), 'script time: 2000 → 1000 ms (−50%)');
 });
 
 const T = (n, files) => ({ trial: { n }, revs: [{ diff: { files } }, {}] });
