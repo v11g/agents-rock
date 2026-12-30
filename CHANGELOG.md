@@ -13,6 +13,15 @@ a trial: an agent applies the fix on its own branch, re-measures, and keeps
 every attempt as a revision you can compare and chat about. Nothing is merged
 for you. (`performance` 0.1.0)
 
+`performance-lab` now times the app without a profiler attached, then profiles
+it separately, so the times are no longer slowed by the measuring. It also reads
+peak memory, CPU and disk traffic, and you can set limits on them. The report is
+a new one-page scorecard (also saved as `report.json`), and the bridge serves
+the same page live. A trial now compares the old code, the new code and a second
+copy of the old code over several rounds, so a change only counts as faster when
+it beats the normal wobble. A full run takes about 22 minutes. Runs made by
+0.1 cannot be reopened; start a new run. (`performance` 0.2.0)
+
 The workflow-based score review opens in Lavish. Writing the page starts
 `npx -y lavish-axi@0.1.97`, so a note on any card is a question the agent
 answers in place, and the page's Finish button sends the final scores straight

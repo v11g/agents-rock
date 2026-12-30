@@ -29,6 +29,13 @@ test('every lab.mjs subcommand named in the docs exists in the dispatcher', () =
   for (const cmd of used) assert.match(usage, new RegExp('(lab\\.mjs |\\| )' + cmd + '( |$)', 'm'), cmd);
 });
 
+test('every lab.mjs subcommand in the usage text is documented', () => {
+  const commands = [...cli().err.matchAll(/(?:lab\.mjs |\| )([a-z][\w-]*)/g)].map((m) => m[1]);
+  assert.ok(commands.length >= 10, commands.join());
+  const text = docs().map(read).join('\n');
+  for (const cmd of commands) assert.match(text, new RegExp('(lab\\.mjs |/ `)' + cmd + '\\b'), cmd);
+});
+
 test('skill docs list every bridge command', async () => {
   const usage = (await bridge([])).err;
   const used = new Set(docs().flatMap((f) => [...read(f).matchAll(/bridge\.mjs ([a-z][\w-]*)/g)].map((m) => m[1])));

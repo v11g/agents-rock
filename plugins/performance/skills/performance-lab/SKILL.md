@@ -1,6 +1,6 @@
 ---
 name: performance-lab
-description: Find what is slow in a project. Use when the user says slow app, find what is slow, profile, p95, bottleneck, why is this endpoint slow, or how does it behave as data grows. Runs the app in an isolated Docker sandbox, profiles it at 1x, 10x and 100x data, and writes a report of ranked, evidence-backed fixes.
+description: Find what is slow in a project. Use when the user says slow app, find what is slow, profile, p95, bottleneck, why is this endpoint slow, or how does it behave as data grows. Runs the app in an isolated Docker sandbox, times and profiles it at 1x, 10x and 100x data, and writes a report of ranked, evidence-backed fixes.
 ---
 
 # performance-lab
@@ -31,8 +31,9 @@ A `<runDir>` is the folder `init` prints; all run files live there, outside the 
 | `up <runDir>` | builds and starts the sandbox |
 | `seed <runDir> -- <argv>` / `seed-api <runDir> <seed.json>` | fills the sandbox database |
 | `seed-record <runDir> --scale N` | records what one scale holds |
+| `timing <runDir> --scale N [--windows K]` | times the app with no profiler: K fresh starts, 5 at most (the default) |
 | `profile <runDir> --scale N` | profiles at 1, 10 or 100 |
-| `check <runDir>` / `report <runDir>` | validates `data.json`, then builds the report |
+| `check <runDir>` / `report <runDir> [--json]` | validates `data.json`, then builds the report (`--json` prints it) |
 | `down <runDir>` / `sweep` | removes a sandbox / removes stale ones |
 
 Trials use `scripts/bridge.mjs` (start, try, revise, close, stop), see steps/trials.md.
@@ -48,16 +49,20 @@ Flags: `--keep` leaves the sandbox up after a failure (debugging only);
    under that folder are kept). Pass it as `--scope`.
 3. **Mode**: profile. Load and stress are not in this version.
 4. **Sandbox**: fill `sandbox.json`, see steps/sandbox.md.
-5. **Seed and profile** at 1x, 10x, 100x, see steps/profile.md.
+5. **Seed, time, then profile** at 1x, 10x, 100x, see steps/profile.md.
 6. **Report**: write `data.json`, check it, build the report, see steps/report.md.
    Use references/common-causes.md to name causes and references/data-schema.md for the format.
 7. **Clean up**: `lab.mjs down <runDir>`. Tell the human where `report.html` and `summary.md` are.
 8. **Trials** (Claude Code): see steps/trials.md. `/performance-lab --open` starts the bridge for the newest run;
    a "Copy request" text starts it and queues that proposal. `bridge.mjs close` when the human is done with a trial.
 
-Time budget: about 15 minutes. Skip 100x when seeding 10x took over 2 minutes, and say why.
+Time budget: about 22 minutes. Skip 100x when seeding 10x took over 2 minutes, and say why.
 
 ## Reading the result
+
+Times, memory, CPU and disk come from `timing` (no profiler attached). Which function or query is slow comes
+from `profile`. An area with nothing measured shows "unavailable" or "not run", never ok; with only one data
+size, how latency grows with data is unavailable. Runs made by 0.1 are refused: `made by performance-lab 0.1 — start a new run`.
 
 A function under 2% of measured CPU is hidden. An endpoint failing in half or more of its
 requests is listed as not measured, never used as evidence. When no project function
@@ -65,5 +70,5 @@ passes 2%, the report says so; do not invent a hot spot.
 
 ## Credits
 
-Ideas from fast-anything (MIT) and borghei performance-profiler (MIT + Commons Clause,
+Ideas from fast-anything (MIT OR Apache-2.0) and borghei performance-profiler (MIT + Commons Clause,
 ideas only, no code or text copied). Details in references/credits.md.
