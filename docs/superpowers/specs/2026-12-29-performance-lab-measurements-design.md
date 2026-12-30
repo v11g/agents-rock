@@ -310,7 +310,9 @@ numbered steps — 1 What is wrong · 2 Why it matters · 3 How we know · 4 Try
   trial, a right column holds the chat with that trial's agent, so you can ask about the diff or chart in
   front of you. It opens by itself while a trial runs and is one click away ("Chat with the agent") once
   it is done; "Ask for another try" focuses it. The left list stays as it is; the
-  middle column narrows. Elsewhere (summary, measurements) there is no chat column. On a phone the
+  middle column narrows. The chat's left edge drags to resize it (arrow keys too, 288 px to 60 % of the
+  window); the left list has its own fold button («/») that keeps only the numbers. Both are remembered
+  between visits. Elsewhere (summary, measurements) there is no chat column. On a phone the
   chat opens full-screen.
 - *Orientation on first use:* the bar shows a breadcrumb on every view (apps/api report › Fix 3 ›
   Trial 1), and the summary opens with "How to use this report" in four steps — we measured your app ·

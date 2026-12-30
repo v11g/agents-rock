@@ -26,7 +26,20 @@ button{font:inherit;color:inherit}
 
 .work{display:grid;grid-template-columns:minmax(16rem,19rem) 1fr auto;min-height:0}
 /* chat with a trial's agent: right column, only where a trial exists */
-.chatcol{width:min(24rem,30vw);border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0}
+.chatcol{width:var(--chatw,24rem);position:relative;border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0}
+/* drag the left edge of the chat to resize it (arrow keys too) */
+.grip{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:2;outline:none}
+.grip::after{content:"";position:absolute;left:4px;top:50%;height:2.6rem;margin-top:-1.3rem;width:3px;border-radius:2px;background:var(--rule)}
+.grip:hover::after,.grip:focus-visible::after,body.resizing .grip::after{background:var(--blue)}
+body.resizing{cursor:col-resize;user-select:none}
+/* fold the left list by hand: it keeps only the numbers */
+.foldbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:.45rem;width:100%;font-size:.8rem;color:var(--dim);padding:.2rem .55rem .7rem}
+.foldbtn:hover{color:var(--ink)}.foldbtn i{font-style:normal;font-size:1rem;line-height:1}
+.item .fk{display:none}
+body.fold .work{grid-template-columns:3.4rem 1fr auto}
+body.fold nav{padding:.6rem .35rem}body.fold .foldbtn{justify-content:center;padding:.2rem 0 .7rem}body.fold .foldbtn span{display:none}
+body.fold nav .item:not(.fix):not(.child):not([data-id=summary]),body.fold nav .group,body.fold nav .keys,body.fold nav .item b,body.fold nav .item small,body.fold nav .pill,body.fold nav .item svg{display:none}
+body.fold nav .item{grid-template-columns:1fr;justify-items:center;padding:.5rem 0}body.fold nav .item .k{grid-row:auto;grid-column:1}body.fold nav .item .fk{display:block;font-weight:600;color:var(--grey)}
 .chatcol[hidden]{display:none}
 .chatcol header{display:flex;align-items:flex-start;gap:.6rem;padding:.75rem 1rem;border-bottom:1px solid var(--rule)}
 .chatcol header div{flex:1}.chatcol header b{display:block;font-weight:600}.chatcol header small{color:var(--dim);font-size:.8rem}
@@ -224,7 +237,7 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 @media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1,.mock{display:none}
  body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
  .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
- .chatcol{position:fixed;inset:0;width:auto;z-index:9}body.chat .work{display:block}
+ .chatcol{position:fixed;inset:0;width:auto;z-index:9}.grip,.foldbtn{display:none}body.chat .work{display:block}
  main{overflow:visible}.crumbs>:nth-last-child(n+4){display:none}.crumbs{flex-wrap:nowrap;min-width:0;overflow:hidden;white-space:nowrap}.steps{padding:.5rem 1rem}.how4{grid-template-columns:1fr 1fr}.how4 li:nth-child(2){border-right:0}.how4 li:nth-child(-n+2){border-bottom:1px solid var(--rule)}.steps .of,.steps .sp,.steps .try{display:none}.fixes button{grid-template-columns:2rem 1fr auto}.fixes .mini{display:none}.fixes .pill{grid-column:3}.fact{border-right:0;border-bottom:1px solid var(--rule)}}
 </style></head><body>
 <div class="bar"><div class="crumbs" id="crumbs" role="navigation" aria-label="You are here"></div><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
@@ -440,7 +453,8 @@ const crumbs = document.getElementById('crumbs'), stepbar = document.getElementB
 const pill = i => `<span class="pill ${i.imp}">${i.impText.split(' ')[0]}</span>`;
 function drawNav() {
   nav.innerHTML =
-    `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, and how to use this report</small>${spark('latency', 'Response time rising')}</button>` +
+    `<button class="foldbtn" data-fold aria-expanded="${!document.body.classList.contains('fold')}" title="${document.body.classList.contains('fold') ? 'Show the list' : 'Fold the list'}"><i aria-hidden="true">${document.body.classList.contains('fold') ? '»' : '«'}</i><span>Fold the list</span></button>` +
+    `<button class="item" data-id="summary"><span class="fk" aria-hidden="true">≡</span><b>Summary</b><small>What is wrong, and how to use this report</small>${spark('latency', 'Response time rising')}</button>` +
     `<div class="group">Fix first</div>` +
     ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${statusTag(i.id)}</small>${pill(i)}</button>` +
       (TRIALS[i.id] ? `<button class="item child" data-id="${tid(i)}"><span class="k">└</span><b>Trial ${TRIALS[i.id].n}</b><small>${TRIALS[i.id].revs ? `${TRIALS[i.id].revs.length} tries` : 'running'}</small></button>` : '')).join('') +
@@ -516,7 +530,7 @@ function drawChat(id) {
   const tr = TRIALS[i.id];
   if (chatFor !== i.id) { chatFor = i.id; chatOpen = tr.state === 'run'; } // open while running
   chatcol.hidden = !chatOpen; document.body.classList.toggle('chat', chatOpen);
-  chatcol.innerHTML = `<header><div><b>Chat with the agent of trial ${tr.n}</b><small>Fix ${ISSUES.indexOf(i) + 1}: ${i.short}${tr.state === 'run' ? '. Measuring round 2 of 7.' : ''}</small></div><button class="x" data-closechat aria-label="Close chat">×</button></header>
+  chatcol.innerHTML = `<div class="grip" role="separator" aria-orientation="vertical" aria-label="Resize the chat" tabindex="0" aria-valuenow="${Math.round(chatcol.offsetWidth || 384)}"></div><header><div><b>Chat with the agent of trial ${tr.n}</b><small>Fix ${ISSUES.indexOf(i) + 1}: ${i.short}${tr.state === 'run' ? '. Measuring round 2 of 7.' : ''}</small></div><button class="x" data-closechat aria-label="Close chat">×</button></header>
     <div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
     <p class="hint">Ask why, or describe another way to try. A described change becomes a new try, measured the same way.</p>
     <form class="ask"><input placeholder="Message the agent" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form>`;
@@ -637,6 +651,7 @@ function show(id, focus, section) {
 }
 const here = () => location.hash.slice(1);
 nav.addEventListener('click', e => {
+  if (e.target.closest('[data-fold]')) { const on = document.body.classList.toggle('fold'); save('fold', on ? '1' : ''); drawNav(); nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === here())); return; }
   const b = e.target.closest('.item'); if (b) show(b.dataset.id, true);
 });
 crumbs.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go, true); });
@@ -647,6 +662,27 @@ stepbar.addEventListener('click', e => {
   const t = e.target.closest('[data-try]'); if (t) startTrial(t.dataset.try);
 });
 chatcol.addEventListener('click', e => { if (e.target.closest('[data-closechat]')) setChat(false); });
+// Remember the list fold and chat width between visits.
+const save = (k, v) => { try { localStorage.setItem('perflab.' + k, v); } catch {} };
+const load = k => { try { return localStorage.getItem('perflab.' + k); } catch { return null; } };
+function setChatWidth(px) {
+  const w = Math.round(Math.max(288, Math.min(innerWidth * .6, px)));
+  document.documentElement.style.setProperty('--chatw', w + 'px'); save('chatw', w);
+  chatcol.querySelector('.grip')?.setAttribute('aria-valuenow', w);
+}
+chatcol.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip'); if (!g) return;
+  g.setPointerCapture(e.pointerId); document.body.classList.add('resizing');
+  const move = ev => setChatWidth(innerWidth - ev.clientX);
+  const up = () => { document.body.classList.remove('resizing'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+});
+chatcol.addEventListener('keydown', e => {
+  if (!e.target.closest('.grip') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault(); setChatWidth(chatcol.offsetWidth + (e.key === 'ArrowLeft' ? 24 : -24));
+});
+if (load('chatw')) document.documentElement.style.setProperty('--chatw', load('chatw') + 'px');
+if (load('fold')) document.body.classList.add('fold');
 chatcol.addEventListener('submit', e => {
   e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
   TRIALS[chatFor].chat.push(['u', q.value], ['a', 'Mockup: the agent answers here. If you describe a change, it makes a new try and measures it the same way.']);
