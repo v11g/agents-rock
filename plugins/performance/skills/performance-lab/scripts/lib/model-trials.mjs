@@ -34,6 +34,7 @@ function attempt(dir, r) {
 function state(trial, revs) {
   if (revs.some((r) => r.status === 'running')) return 'running';
   if (trial.closed) return 'closed';
+  if (revs.some((r) => r.status === 'queued')) return 'queued';
   return trial.kept ? 'kept' : revs.at(-1)?.status ?? 'starting';
 }
 

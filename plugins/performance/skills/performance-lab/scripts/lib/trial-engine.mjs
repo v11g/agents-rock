@@ -1,7 +1,7 @@
 // Turns the windows of interleaved rounds into one verdict with the statistics engine.
 import { CPU_FLOOR_MS } from './cgroup.mjs';
 import { failed } from './refs.mjs';
-import { bootstrapRatio, noiseOf } from './stats/bootstrap.mjs';
+import { bootstrapRatio, median, noiseOf, ratio as divide } from './stats/bootstrap.mjs';
 import { resourceVerdict, shouldExtend, verdictOf } from './stats/verdict.mjs';
 
 const ROLES = ['base', 'candidate', 'control'];
@@ -35,8 +35,10 @@ const unusable = (groups, point, reason) => ({ groups, ratio: { point: Number.is
 function compare(counted, metric, seed) {
   const groups = Object.fromEntries(ROLES.map((role) =>
     [role, counted.filter((x) => x.role === role).map((x) => metric(x.w)).filter((v) => v !== null)]));
+  if (ROLES.some((role) => groups[role].length < 3)) {
+    return unusable(groups, divide(median(groups.base), median(groups.candidate)), 'fewer than 3 usable runs');
+  }
   const ratio = bootstrapRatio(groups.base, groups.candidate, { seed });
-  if (ROLES.some((role) => groups[role].length < 3)) return unusable(groups, ratio.point, 'fewer than 3 usable runs');
   const noise = noiseOf(groups.base, groups.control, seed);
   if (![ratio.point, ratio.low, ratio.high, noise].every(Number.isFinite)) return unusable(groups, ratio.point, 'a reading was 0');
   return { groups, ratio, noise };

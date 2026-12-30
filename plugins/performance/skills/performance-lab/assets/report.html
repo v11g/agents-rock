@@ -383,6 +383,7 @@ function statusOf(i) {
   if (tr.decision?.kept) return ['done', 'Kept: merge it yourself'];
   if (tr.decision?.closed) return ['none', 'Dropped'];
   if (tr.state === 'running' || tr.state === 'starting') return ['run', 'Being tried now'];
+  if (tr.state === 'queued') return ['run', 'Waiting to run'];
   return tr.recommended ? ['done', 'Tried: ready for your decision'] : ['none', 'Tried: no try to keep yet'];
 }
 const statusTag = i => { const [c, x] = statusOf(i); return `<span class="status ${c}">${x}</span>`; };
@@ -531,15 +532,19 @@ function issue(i) {
   ${nx ? `<button class="next" data-go="${h(nx.id)}"><small>Next: fix ${n + 1} of ${MODEL.issues.length}</small><b>${h(nx.title)}</b></button>`
        : `<button class="next" data-go="summary"><small>That was the last fix</small><b>Back to the summary</b></button>`}`;
 }
-let rev = null;
+let rev = null, revOf; // the picked try, and the trial it was picked in
 const pickTry = tr => tr.tries.find(x => x.try === (rev ?? tr.decision?.kept ?? tr.recommended)) ?? tr.tries.at(-1);
+const unchecked = x => x?.responses?.status === 'unchecked';
+const UNSURE = 'Answers were not compared: check the behaviour yourself before merging.';
 function banner(tr) {
+  const waiting = tr.tries.find(x => x.status === 'queued'), kept = tr.tries.find(x => x.try === tr.decision?.kept);
   const now = tr.tries.find(x => x.status === 'running'), best = tr.tries.find(x => x.try === tr.recommended);
   if (now) return `<div class="banner run"><b>Being tried now.</b><span>Try ${now.try}: ${h(tryStatus(now))}.${TOKEN ? ' This page fills in as each step finishes.' : ''}</span></div>`;
-  if (tr.decision?.kept) return `<div class="banner"><b>Try ${tr.decision.kept} is kept.</b><span>Merge it yourself when you are ready.</span></div>`;
+  if (waiting && !tr.decision?.closed) return `<div class="banner run"><b>Waiting to run.</b><span>Try ${waiting.try} is queued.</span></div>`;
+  if (tr.decision?.kept) return `<div class="banner"><b>Try ${tr.decision.kept} is kept.</b><span>${unchecked(kept) ? `${UNSURE} ` : ''}Merge it yourself when you are ready.</span></div>`;
   if (tr.decision?.closed) return '<div class="banner run"><b>Dropped.</b><span>The branch stays until you delete it. The fix stays in the report.</span></div>';
-  if (best) return `<div class="banner"><b>Try ${best.try} is the one to keep.</b><span>${h(cap(measureLine(best.measure)))}, with the same answers as your code.</span></div>`;
-  return '<div class="banner run"><b>No try is ready to keep.</b><span>None beat the wobble with the same answers. Ask the agent for another try.</span></div>';
+  if (best) return `<div class="banner"><b>Try ${best.try} is the one to keep.</b><span>${h(cap(measureLine(best.measure)))}${unchecked(best) ? `. ${UNSURE}` : ', with the same answers as your code.'}</span></div>`;
+  return '<div class="banner run"><b>No try is ready to keep.</b><span>None beat the wobble' + (tr.tries.some(unchecked) ? `. ${UNSURE}` : ' with the same answers.') + ' Ask the agent for another try.</span></div>';
 }
 const diffClass = l => (/^(diff |\+\+\+|---|index )/.test(l) ? 'f' : l[0] === '+' ? 'a' : l[0] === '-' ? 'd' : '');
 function change(x) {
@@ -586,8 +591,9 @@ function trialView(id) {
 function decide(tr) {
   const k = tr.decision?.kept ?? tr.recommended, b = tr.branch, kept = Boolean(tr.decision?.kept), closed = Boolean(tr.decision?.closed);
   const off = ok => (TOKEN && ok ? '' : ' disabled');
+  const unsure = (k ? unchecked(tr.tries.find(x => x.try === k)) : tr.tries.some(unchecked)) ? `${UNSURE} ` : '';
   return `<div class="choices">
-    <div class="choice${kept ? ' chosen' : ''}"><h4>${k ? `Keep try ${k}` : 'Keep a try'}</h4><p>${k ? 'The change is on its own branch. Merge it yourself when you are ready:' : 'No try beat the wobble with the same answers yet.'}</p>${k && b ? `<code class="cmd">git merge ${h(b)}</code>` : ''}
+    <div class="choice${kept ? ' chosen' : ''}"><h4>${k ? `Keep try ${k}` : 'Keep a try'}</h4><p>${k ? `The change is on its own branch. ${unsure}Merge it yourself when you are ready:` : unsure ? `No try beat the wobble yet. ${unsure}` : 'No try beat the wobble with the same answers yet.'}</p>${k && b ? `<code class="cmd">git merge ${h(b)}</code>` : ''}
       <button class="primary" data-decide="keep"${off(k && !kept && !closed)}>${kept ? 'Marked as kept' : 'Mark as kept'}</button></div>
     <div class="choice"><h4>Ask for another try</h4><p>Tell the agent what to change in the chat. It makes a new try on the same branch and measures it the same way.</p><button data-openchat>Write to the agent</button></div>
     <div class="choice${closed ? ' chosen' : ''}"><h4>Drop this trial</h4><p>Stops the agent and removes its working copy. The branch${b ? ` <code>${h(b)}</code>` : ''} stays until you delete it. The fix stays in the report.</p><button data-decide="drop"${off(!closed && !kept)}>${closed ? 'Dropped' : 'Drop this trial'}</button></div>
@@ -641,7 +647,8 @@ function render(id, section) {
   const i = issueById(id), a = areaById(id), tr = trialById(id);
   if (!a) from = null;
   if (i) seen.add(id);
-  if (!tr) rev = null;
+  if (tr?.n !== revOf) rev = null;
+  revOf = tr?.n;
   drawNav(); drawCrumbs(id);
   nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
   stepHtml = '';

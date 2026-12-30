@@ -9,6 +9,7 @@ export const TEXT = {
       ok: 'Nothing to do: no single function of yours takes a large share of the CPU.',
       regression: 'The app uses more CPU than you allow, so it can be slowed down while users wait.',
       unavailable: 'A CPU profile could not be read, so we do not know where all the CPU time goes.',
+      unjudged: 'The CPU readings were too small or missing, so we do not know whether the app stays within your limit.',
     },
     method: { probe: 'A profiler inside your app', steps: ['A test client sends requests to your app.', 'We note which function is running, many times a second.',
       'A function\'s share is how often it was seen. This run is separate from timing, because noting slows the app.'] },
@@ -59,5 +60,5 @@ export const TEXT = {
       'We read how often each query ran and how long it took.'] },
   },
   size: { ...LATER, name: 'Build size' },
-  history: { ...LATER, name: 'Earlier code' },
+  history: { ...LATER, name: 'Earlier code', means: { ...LATER.means, ok: 'The table shows how each route changed since that run.' } },
 };

@@ -2,7 +2,7 @@ import { resolveRef } from './refs.mjs';
 
 const KINDS = ['code', 'query', 'index', 'config', 'cache', 'schema'];
 const RISKS = ['low', 'medium', 'high'];
-export const DIMENSIONS = ['speed', 'latency', 'memory', 'leak', 'io', 'database', 'size'];
+const DIMENSIONS = ['speed', 'latency', 'memory', 'leak', 'io', 'database', 'size'];
 // Only here does a number belong to one place: a function's share of CPU.
 const CEILED = ['speed', 'latency'];
 const SWAP = /\b(?:rewrite|re-write|port|migrate|move|switch|replace)\b[^.]{0,40}\b(?:to|in|into|with|using)\b[^.]{0,20}\b(rust|go|golang|c\+\+|java|kotlin|python|node|deno|bun|fastify|express|nestjs|django|flask|fastapi|rails|spring)\b/gi;

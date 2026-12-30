@@ -18,7 +18,7 @@ export function median(xs) {
 const resampled = (xs, random) => median(xs.map(() => xs[Math.floor(random() * xs.length)]));
 
 // Equal readings (0 and 0 too) are no change; x/0 stays Infinity.
-const ratio = (a, b) => (a === b ? 1 : a / b);
+export const ratio = (a, b) => (a === b ? 1 : a / b);
 
 // Ratio above 1: the candidate is lower (better) than the base.
 export function bootstrapRatio(base, cand, { resamples = 2000, seed = 1 } = {}) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, rmSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import { record } from '../lib/lab.mjs';
 import { join } from 'node:path';
-import { listTrials, readTrial, updateTrial } from '../lib/trial-store.mjs';
+import { listTrials, readTrial, updateRev, updateTrial } from '../lib/trial-store.mjs';
 import { tdir } from '../lib/trial-paths.mjs';
 import { until } from './remeasure-helpers.mjs';
 import { rev, trial } from './revision-helpers.mjs';
@@ -160,8 +160,14 @@ test('keep marks an existing revision', async () => {
   const n = trial(dir, 'p1', 'x');
   const keep = (k) => call(b, { method: 'POST', path: `/r/${id}/api/trial/${n}/keep`, body: { rev: k } });
   assert.deepEqual([(await keep(7)).status, (await keep('1')).status], [400, 400]);
+  const unfinished = await keep(1);
+  assert.deepEqual([unfinished.status, JSON.parse(unfinished.body).error], [409, 'only a finished try can be kept']);
+  updateRev(dir, { n, k: 1 }, { status: 'done' });
   assert.equal((await keep(1)).status, 200);
   assert.equal(readTrial(dir, n).trial.kept, 1);
+  updateTrial(dir, n, { closed: true });
+  const closed = await keep(1);
+  assert.deepEqual([closed.status, JSON.parse(closed.body).error], [409, 'the trial is closed']);
 });
 
 test('a stopping bridge refuses new work with 503', async (t) => {

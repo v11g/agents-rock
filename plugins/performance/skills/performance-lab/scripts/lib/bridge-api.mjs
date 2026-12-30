@@ -38,10 +38,14 @@ export async function apiMessage(b, c) {
   Promise.resolve().then(() => b.deliver(b, c.runDir, c.n)).catch((e) => console.error(`chat: ${e.message}`));
 }
 
-// POST …/api/trial/<n>/keep {rev}: an existing revision number.
+// POST …/api/trial/<n>/keep {rev}: a finished revision of an open trial.
 export async function apiKeep(b, c) {
   const k = (await readBody(c.req))?.rev;
-  if (!readTrial(c.runDir, c.n).revs.some((r) => r.rev === k)) return reply(c.res, 400, { error: 'unknown revision' });
+  const { trial, revs } = readTrial(c.runDir, c.n);
+  const picked = revs.find((r) => r.rev === k);
+  if (!picked) return reply(c.res, 400, { error: 'unknown revision' });
+  if (trial.closed) return reply(c.res, 409, { error: 'the trial is closed' });
+  if (picked.status !== 'done') return reply(c.res, 409, { error: 'only a finished try can be kept' });
   updateTrial(c.runDir, c.n, { kept: k });
   await changed(b.work, c.runDir);
   reply(c.res, 200, { kept: k });

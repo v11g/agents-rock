@@ -32,12 +32,15 @@ export function speed({ findings, timing, scenario }) {
   const seen = Object.values(findings).filter((f) => !f.profileMissing);
   const worst = seen.map(hottest).reduce((a, b) => (b.share > a.share ? b : a), { share: 0 });
   const over = Object.values(timing).some((t) => t.limits.cpu.state === 'exceeded');
-  const state = speedState(Object.values(findings), worst, over);
+  const unjudged = Boolean(scenario.limits?.maxCpu)
+    && Object.values(timing).some((t) => ['unavailable', 'inconclusive'].includes(t.limits.cpu.state));
+  const read = speedState(Object.values(findings), worst, over);
+  const state = read === 'ok' && unjudged ? 'unavailable' : read;
   const pct = Math.round(worst.share * 100);
   const headline = { regression: `Uses more CPU than your limit of ${scenario.limits?.maxCpu} cores`,
     attention: `${worst.name} uses ${pct} % of CPU`, ok: 'No function stands out',
-    unavailable: 'A CPU profile could not be read' }[state];
-  return { state, headline, spark: seen.map((f) => Math.round(hottest(f).share * 100)),
+    unavailable: unjudged ? 'CPU limit could not be judged' : 'A CPU profile could not be read' }[state];
+  return { state, headline, ...(state === 'unavailable' && unjudged && { means: 'unjudged' }), spark: seen.map((f) => Math.round(hottest(f).share * 100)),
     figures: worst.name ? [figure(`CPU share of ${worst.name}`, pct, '%')] : [] };
 }
 

@@ -77,9 +77,11 @@ function database({ findings, scenario }) {
 }
 
 const later = () => ({ state: 'not run', headline: 'Not checked', spark: [], figures: [] });
-const RULES = { speed, latency, memory, leaks: later, io, database, size: later, history: later };
+// The comparison itself is model.compare; the card only says there is one.
+const history = ({ run }) => (run?.from ? { state: 'ok', headline: `Compared with run ${run.from}`, spark: [], figures: [] } : later());
+const RULES = { speed, latency, memory, leaks: later, io, database, size: later, history };
 
-// ctx: {findings, timing, scenario, data} of checked(). Returns Area[].
+// ctx: {findings, timing, scenario, data, run} of checked(). Returns Area[].
 export function areas(ctx) {
   return Object.entries(RULES).map(([id, rule]) => {
     const { means, ...card } = rule(ctx);

@@ -17,9 +17,11 @@ function stored(c, msg, o) {
   return { ...c, pid: null, session: c.session ?? o.session, messages: after(messages, msg.id, reply) };
 }
 
-function nextMessage(runDir, n, signal) {
+// The last message found queued again means its status could not be stored: stop instead of spinning.
+function nextMessage(runDir, { n, signal, last }) {
   const { trial, chat } = readTrial(runDir, n);
-  return !trial.closed && !signal.aborted && chat.messages.find((m) => m.status === 'queued');
+  const msg = chat.messages.find((m) => m.status === 'queued');
+  return !trial.closed && !signal.aborted && msg?.id !== last && msg;
 }
 
 async function turn(b, runDir, at) {
@@ -60,7 +62,7 @@ function stranded(runDir, { n, msg }, e) {
 async function drain(b, runDir, { n, key, signal }) {
   let msg;
   try {
-    while ((msg = nextMessage(runDir, n, signal))) await answer(b, runDir, { n, msg, signal });
+    while ((msg = nextMessage(runDir, { n, signal, last: msg?.id }))) await answer(b, runDir, { n, msg, signal });
   } finally {
     b.work.chats.delete(key);
   }

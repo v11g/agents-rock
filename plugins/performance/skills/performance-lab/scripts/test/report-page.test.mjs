@@ -77,6 +77,9 @@ async function trial(p) {
   await p.eval(`document.querySelector('[data-rev="2"]').click()`);
   assert.match(await p.eval(text('#pane')), /This try failed: the worker changed no file/);
   await visit(p, 't2');
+  await visit(p, 't1');
+  assert.match(await p.eval(text('#pane [data-rev][aria-pressed="true"]')), /^Try 1/, 'the picked try belongs to one trial');
+  await visit(p, 't2');
   assert.match(await p.eval(text('#s-speed svg')), / KB[\s\S]*Disk read and written per request/);
 }
 
@@ -96,6 +99,38 @@ test('the report page renders every view from the model, text as text', skip, as
     await summary(p);
     await trial(p);
     await issueAndArea(p);
+    assert.deepEqual(p.errors, []);
+  } finally { p.close(); }
+});
+
+// Trial 1: a winning try whose answers were not compared. Trial 2: a try still queued.
+function unsurePage() {
+  const { dir } = profiled(fixture());
+  const { n } = newTrial(dir, 'p1');
+  newRevision(dir, n, { from: 'baseline', brief: '# Cache\n' });
+  updateRev(dir, { n, k: 1 }, { status: 'done', measure, rounds, responses: { status: 'unchecked', diffs: [], reason: 'the workload changes data' } });
+  const next = newTrial(dir, 'p2');
+  newRevision(dir, next.n, { from: 'baseline', brief: '# Index\n' });
+  const file = join(dir, 'report.html');
+  writeFileSync(file, renderPage(buildModel(dir)));
+  return pathToFileURL(file).href;
+}
+
+test('unchecked answers are never called the same; a queued try reads as waiting', skip, async () => {
+  const p = await openPage(unsurePage());
+  try {
+    await until(p, `${text('#pane h1')}.length > 0`);
+    await visit(p, 't1');
+    const one = await p.eval(text('#pane'));
+    assert.doesNotMatch(one, /same answers/);
+    for (const sel of ['#pane .banner', '#s-decide']) {
+      assert.match(await p.eval(text(sel)), /nswers were not compared: check the behaviour yourself before merging/, sel);
+    }
+    await visit(p, 't2');
+    assert.match(await p.eval(text('#pane .banner')), /Waiting to run/);
+    assert.doesNotMatch(await p.eval(text('#pane .banner')), /No try is ready/);
+    await visit(p, 'p2');
+    assert.match(await p.eval(text('#pane')), /Waiting to run/);
     assert.deepEqual(p.errors, []);
   } finally { p.close(); }
 });

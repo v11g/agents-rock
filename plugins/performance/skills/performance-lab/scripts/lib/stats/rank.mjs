@@ -1,5 +1,5 @@
 // A gain or loss inside noise counts as no change.
-export function conservative({ low, high, noise }) {
+function conservative({ low, high, noise }) {
   if (low > 1 + noise) return low;
   return high < 1 / (1 + noise) ? high : 1;
 }

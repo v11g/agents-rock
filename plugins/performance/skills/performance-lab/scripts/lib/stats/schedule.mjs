@@ -1,6 +1,6 @@
 import { rng } from './bootstrap.mjs';
 
-export const ORDERS = ['ABC', 'CBA', 'BCA', 'ACB', 'CAB', 'BAC'];
+const ORDERS = ['ABC', 'CBA', 'BCA', 'ACB', 'CAB', 'BAC'];
 
 function shuffled(xs, random) {
   const out = [...xs];

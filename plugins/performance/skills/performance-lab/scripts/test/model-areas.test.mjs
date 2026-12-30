@@ -92,3 +92,25 @@ test('latency: an excluded route leaves no spark line', () => {
   const bad = timed(100, { summary });
   assert.deepEqual(byId(ctx({ timing: { 1: timed(100), 100: bad } })).latency.spark, []);
 });
+
+// The CPU card when the largest scale's CPU limit ended in this state.
+function cpuCard(state, over) {
+  const cpu = { state, worst: null };
+  const bad = limits({ cpu });
+  const timing = { 1: timed(1), 100: timed(1, { limits: bad }) };
+  const a = byId(ctx({ timing, ...over })).speed;
+  return [a.state, a.headline];
+}
+
+test('speed: a CPU limit that could not be judged is never ok', () => {
+  const scenario = { sandbox: {}, limits: { maxCpu: 2 } };
+  const unjudged = ['unavailable', 'CPU limit could not be judged'];
+  assert.deepEqual([cpuCard('unavailable', { scenario }), cpuCard('inconclusive', { scenario })], [unjudged, unjudged]);
+  assert.equal(cpuCard('inconclusive')[0], 'ok', 'no limit set: nothing to judge');
+});
+
+test('history: a run compared with an earlier one says so, never "Not checked"', () => {
+  const a = byId(ctx({ run: { from: '20261125-140200' } })).history;
+  assert.deepEqual([a.state, a.headline], ['ok', 'Compared with run 20261125-140200']);
+  assert.ok(a.means && !/Not measured/.test(a.means));
+});
