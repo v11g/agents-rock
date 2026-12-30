@@ -24,7 +24,24 @@ button{font:inherit;color:inherit}
 .bar{display:flex;align-items:baseline;gap:1.6rem;padding:.65rem 1.4rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.86rem;color:var(--dim)}
 .bar b{color:var(--ink);font-weight:600;font-size:.95rem}.bar .sp{flex:1}
 
-.work{display:grid;grid-template-columns:minmax(16rem,19rem) 1fr;min-height:0}
+.work{display:grid;grid-template-columns:minmax(16rem,19rem) 1fr auto;min-height:0}
+/* chat with a trial's agent: right column, only where a trial exists; the list folds to make room */
+body.chat:not(.unfold) .work{grid-template-columns:3.4rem 1fr auto}
+body.chat:not(.unfold) nav .item:not(.fix):not(.child),body.chat:not(.unfold) nav .group,body.chat:not(.unfold) nav .keys,body.chat:not(.unfold) nav .item b,body.chat:not(.unfold) nav .item small,body.chat:not(.unfold) nav .pill{display:none}
+body.chat:not(.unfold) nav{padding:.9rem .35rem}body.chat:not(.unfold) nav .item{grid-template-columns:1fr;justify-items:center;padding:.5rem 0}body.chat:not(.unfold) nav .item .k{grid-row:auto}
+.unfoldbtn{display:none}body.chat .unfoldbtn{all:unset;cursor:pointer;display:block;text-align:center;font-size:.78rem;color:var(--blue);padding:.3rem 0 .7rem}
+.chatcol{width:min(24rem,30vw);border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0}
+.chatcol[hidden]{display:none}
+.chatcol header{display:flex;align-items:flex-start;gap:.6rem;padding:.75rem 1rem;border-bottom:1px solid var(--rule)}
+.chatcol header div{flex:1}.chatcol header b{display:block;font-weight:600}.chatcol header small{color:var(--dim);font-size:.8rem}
+.chatcol .x{all:unset;cursor:pointer;font-size:1.1rem;line-height:1;color:var(--dim);padding:.1rem .3rem}.chatcol .x:hover{color:var(--ink)}
+.chatcol .msgs{flex:1;max-height:none;padding:.9rem 1rem}
+.chatcol .m{max-width:90%}
+.chatcol .hint{font-size:.78rem;color:var(--dim);padding:0 1rem .3rem;margin:0}
+.chatcol .ask{padding:.5rem 1rem 1rem}
+.chatbtn{font-weight:600;font-size:.84rem;border:1px solid var(--ink);border-radius:.4rem;padding:.36rem .85rem;background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap;margin-left:.5rem}
+.chatbtn[aria-pressed=true]{background:var(--sel)}
+body.chat .steps .chatbtn,body.chat .steps .of{display:none}body.chat .steps{padding-left:1.6rem;padding-right:1.6rem}
 .col{display:flex;flex-direction:column;min-height:0;min-width:0}
 /* left list: small multiples */
 nav{border-right:1px solid var(--rule);overflow:auto;padding:.9rem .7rem 2rem}
@@ -155,7 +172,7 @@ h3.st i{font-style:normal;font-weight:600;color:var(--grey)}
 .verdict{font-size:1.15rem;font-weight:600;color:var(--moss);margin:0 0 .2rem}
 .trial svg{display:block;width:100%;max-width:34rem;height:auto;overflow:visible;margin:.4rem 0 .6rem}
 .tlinks{display:flex;gap:1.2rem;font-size:.88rem;border-top:1px solid var(--rule);padding:.65rem 1.2rem;background:var(--paper)}.tlinks a{color:var(--blue)}
-details.chat{border-top:1px solid var(--rule)}details.chat>summary{cursor:pointer;padding:.65rem 1.2rem;font-size:.88rem;color:var(--blue)}
+
 .msgs{max-height:16rem;overflow:auto;padding:.2rem 1.2rem .6rem;display:flex;flex-direction:column;gap:.5rem}
 .m{max-width:80%;padding:.45rem .7rem;border-radius:.6rem;font-size:.88rem;line-height:1.45}.m.a{background:var(--paper);border-top-left-radius:.15rem}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper);border-top-right-radius:.15rem}
 .ask{display:flex;gap:.5rem;padding:.4rem 1.2rem 1rem}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.4rem;padding:.45rem .65rem;background:var(--paper);color:var(--ink)}
@@ -211,12 +228,14 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 @media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1,.mock{display:none}
  body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
  .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
+ .chatcol{position:fixed;inset:0;width:auto;z-index:9}body.chat .work{display:block}.unfoldbtn{display:none!important}
  main{overflow:visible}.crumbs>:nth-last-child(n+4){display:none}.crumbs{flex-wrap:nowrap;min-width:0;overflow:hidden;white-space:nowrap}.steps{padding:.5rem 1rem}.how4{grid-template-columns:1fr 1fr}.how4 li:nth-child(2){border-right:0}.how4 li:nth-child(-n+2){border-bottom:1px solid var(--rule)}.steps .of,.steps .sp,.steps .try{display:none}.fixes button{grid-template-columns:2rem 1fr auto}.fixes .mini{display:none}.fixes .pill{grid-column:3}.fact{border-right:0;border-bottom:1px solid var(--rule)}}
 </style></head><body>
 <div class="bar"><div class="crumbs" id="crumbs" role="navigation" aria-label="You are here"></div><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
 <div class="work">
   <nav aria-label="Report contents" id="nav"></nav>
   <main id="main" tabindex="-1"><div id="stepbar"></div><div class="pane" id="pane"></div></main>
+  <section class="chatcol" id="chatcol" aria-label="Chat with the agent" hidden></section>
 </div>
 <aside id="drawer" aria-label="How we measured">
   <button class="linkbtn" id="close" style="float:right">Close</button>
@@ -425,6 +444,7 @@ const crumbs = document.getElementById('crumbs'), stepbar = document.getElementB
 const pill = i => `<span class="pill ${i.imp}">${i.impText.split(' ')[0]}</span>`;
 function drawNav() {
   nav.innerHTML =
+    `<button class="unfoldbtn" data-unfold>${document.body.classList.contains('unfold') ? 'Fold' : 'Show list'}</button>` +
     `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, and how to use this report</small>${spark('latency', 'Response time rising')}</button>` +
     `<div class="group">Fix first</div>` +
     ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${statusTag(i.id)}</small>${pill(i)}</button>` +
@@ -491,11 +511,25 @@ function roundsChart(r) {
   s += dot(r.base, -10, 'f-ink') + dot(r.control, 10, 'f-grey') + dot(r.change, 0, 'f-moss');
   return s + '</svg>';
 }
-function chat(tr, open) {
-  return `<details class="chat"${open ? ' open' : ''}><summary>Chat with the agent of trial ${tr.n}</summary>
+// Chat column: the agent of the trial you are looking at (on its trial, or on its fix).
+const chatcol = document.getElementById('chatcol');
+let chatOpen = false, chatFor = null;
+const chatCtx = id => issueOfTrial(id) || (ISSUES.find(i => i.id === id && TRIALS[i.id]));
+function drawChat(id) {
+  const i = chatCtx(id);
+  if (!i) { chatcol.hidden = true; document.body.classList.remove('chat', 'unfold'); chatFor = null; return; }
+  const tr = TRIALS[i.id];
+  if (chatFor !== i.id) { chatFor = i.id; chatOpen = tr.state === 'run'; document.body.classList.remove('unfold'); } // open while running
+  chatcol.hidden = !chatOpen; document.body.classList.toggle('chat', chatOpen);
+  chatcol.innerHTML = `<header><div><b>Chat with the agent of trial ${tr.n}</b><small>Fix ${ISSUES.indexOf(i) + 1}: ${i.short}${tr.state === 'run' ? '. Measuring round 2 of 7.' : ''}</small></div><button class="x" data-closechat aria-label="Close chat">×</button></header>
     <div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
-    <form class="ask"><input placeholder="Ask why, or describe another way to try" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form></details>`;
+    <p class="hint">Ask why, or describe another way to try. A described change becomes a new try, measured the same way.</p>
+    <form class="ask"><input placeholder="Message the agent" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form>`;
+  chatcol.querySelector('.msgs').scrollTop = 1e6;
+  stepbar.querySelector('.chatbtn')?.setAttribute('aria-pressed', chatOpen);
 }
+function setChat(on, focus) { chatOpen = on; drawChat(here()); if (on && focus) chatcol.querySelector('input').focus(); }
+const chatBtn = () => `<button class="chatbtn" data-togglechat aria-pressed="${chatOpen}">Chat with the agent</button>`;
 // Step 4 of a fix: what a trial is, or where the trial stands, with one way in.
 function trialCard(i) {
   const tr = TRIALS[i.id];
@@ -510,7 +544,7 @@ const bar = (label, steps, cta) => `<div class="steps" role="navigation" aria-la
 let stepHtml = '';
 function issue(i) {
   const n = ISSUES.indexOf(i), nx = ISSUES[n + 1], tr = TRIALS[i.id];
-  stepHtml = bar(`Fix ${n + 1} of ${ISSUES.length}`, FIX_STEPS, tr ? `<button class="try" data-go="${tid(i)}">Open trial ${tr.n}</button>` : `<button class="try" data-try="${i.id}">Try this fix</button>`);
+  stepHtml = bar(`Fix ${n + 1} of ${ISSUES.length}`, FIX_STEPS, tr ? `<button class="try" data-go="${tid(i)}">Open trial ${tr.n}</button>${chatBtn()}` : `<button class="try" data-try="${i.id}">Try this fix</button>`);
   return `${backBtn}<h2>${i.title}</h2>
   <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge">${i.sure}</span>${statusTag(i.id)}</div>
   <div class="thread">
@@ -527,13 +561,13 @@ function issue(i) {
 let rev = null;
 function trialView(t) {
   const i = issueOfTrial(t), tr = TRIALS[i.id], k = ISSUES.indexOf(i) + 1;
-  stepHtml = bar(`Trial ${tr.n} of fix ${k}`, TRIAL_STEPS, `<button class="try" data-go="${i.id}">Back to fix ${k}</button>`);
+  stepHtml = bar(`Trial ${tr.n} of fix ${k}`, TRIAL_STEPS, `<button class="try" data-go="${i.id}">Back to fix ${k}</button>${chatBtn()}`);
   const head = `${backBtn}<h2>Trial ${tr.n}: ${i.short}</h2><p class="sub">The agent works on branch <code>${tr.branch || 'perf/trial-' + tr.n}</code>. Your own branch is not touched.</p>`;
   if (!tr.revs) return head + `<div class="banner run"><b>Being tried now.</b><span>Measuring round 2 of 7. This page fills in as each step finishes.</span></div>
     <div class="thread"><section id="s-change"><h3 class="st"><i>1</i>What the agent changed</h3><ul class="tsteps"><li class="ok">Changed the code on its own branch</li></ul></section>
     <section id="s-tests"><h3 class="st"><i>2</i>Did your tests pass</h3><ul class="tsteps"><li class="ok">214 of 214 pass</li></ul></section>
     <section id="s-speed"><h3 class="st"><i>3</i>Is it faster</h3><ul class="tsteps"><li class="now">Measuring: round 2 of 7</li><li>Compare with what we expected</li></ul></section>
-    <section id="s-decide"><h3 class="st"><i>4</i>Your decision</h3><p class="lead">You can decide once the measuring is done. Meanwhile you can ask the agent anything.</p><div class="trial">${chat(tr, true)}</div></section></div>`;
+    <section id="s-decide"><h3 class="st"><i>4</i>Your decision</h3><p class="lead">You can decide once the measuring is done. Meanwhile ask the agent anything in the chat on the right.</p></section></div>`;
   const ri = rev ?? tr.best, r = tr.revs[ri], good = r.tests[1] === r.tests[0];
   const best = tr.revs[tr.best];
   return head + `<div class="banner"><b>Try ${tr.best + 1} is the one to keep.</b><span>${best.mid} % less CPU, within what we expected, and all ${best.tests[0]} tests pass.</span></div>
@@ -558,9 +592,9 @@ function decide(tr, i) {
   return `<div class="choices">
     <div class="choice${c === 'keep' ? ' chosen' : ''}"><h4>Keep try ${tr.best + 1}</h4><p>The change is on its own branch. Merge it yourself when you are ready:</p><code class="cmd">git merge ${b}</code>
       <button class="primary" data-decide="keep">${c === 'keep' ? 'Marked as kept' : 'Mark as kept'}</button></div>
-    <div class="choice"><h4>Ask for another try</h4><p>Tell the agent what to change. It makes a new try on the same branch and measures it the same way.</p><button data-openchat>Write to the agent</button></div>
+    <div class="choice"><h4>Ask for another try</h4><p>Tell the agent what to change in the chat. It makes a new try on the same branch and measures it the same way.</p><button data-openchat>Write to the agent</button></div>
     <div class="choice${c === 'drop' ? ' chosen' : ''}"><h4>Drop this trial</h4><p>Deletes the branch <code>${b}</code>. The fix stays in the report.</p><button data-decide="drop">${c === 'drop' ? 'Dropped' : 'Drop this trial'}</button></div>
-  </div><div class="trial">${chat(tr, false)}</div>`;
+  </div>`;
 }
 let from = null;
 function area(a) {
@@ -593,6 +627,7 @@ function render(id, section) {
   stepHtml = '';
   pane.innerHTML = i ? issue(i) : t ? trialView(id) : a ? area(a) : summary();
   stepbar.innerHTML = stepHtml;
+  drawChat(id);
   main.scrollTop = 0;
   if (section) pane.querySelector('#s-' + section)?.scrollIntoView({ block: 'start' });
   spySteps();
@@ -606,12 +641,22 @@ function show(id, focus, section) {
   if (focus) main.focus({ preventScroll: true });
 }
 const here = () => location.hash.slice(1);
-nav.addEventListener('click', e => { const b = e.target.closest('.item'); if (b) show(b.dataset.id, true); });
+nav.addEventListener('click', e => {
+  if (e.target.closest('[data-unfold]')) { document.body.classList.toggle('unfold'); drawNav(); nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === here())); return; }
+  const b = e.target.closest('.item'); if (b) show(b.dataset.id, true);
+});
 crumbs.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go, true); });
 stepbar.addEventListener('click', e => {
   const s = e.target.closest('[data-step]'); if (s) return pane.querySelector('#s-' + s.dataset.step).scrollIntoView({ behavior: 'smooth', block: 'start' });
   const g = e.target.closest('[data-go]'); if (g) return show(g.dataset.go, true);
+  if (e.target.closest('[data-togglechat]')) return setChat(!chatOpen, true);
   const t = e.target.closest('[data-try]'); if (t) startTrial(t.dataset.try);
+});
+chatcol.addEventListener('click', e => { if (e.target.closest('[data-closechat]')) setChat(false); });
+chatcol.addEventListener('submit', e => {
+  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
+  TRIALS[chatFor].chat.push(['u', q.value], ['a', 'Mockup: the agent answers here. If you describe a change, it makes a new try and measures it the same way.']);
+  setChat(true, true);
 });
 function startTrial(id) {
   TRIALS[id] = { n: Object.keys(TRIALS).length + 1, state: 'run', chat: [['a', 'Started on its own branch. The code is changed and your tests pass. I am measuring your code, the change, and your code again, 7 rounds. Ask me anything while it runs.']] };
@@ -624,13 +669,7 @@ pane.addEventListener('click', e => {
   const t = e.target.closest('[data-try]'); if (t) return startTrial(t.dataset.try);
   const r = e.target.closest('[data-rev]'); if (r) { rev = +r.dataset.rev; render(here(), 'change'); return; }
   const d = e.target.closest('[data-decide]'); if (d) { TRIALS[issueOfTrial(here()).id].decision = d.dataset.decide; render(here(), 'decide'); return; }
-  if (e.target.closest('[data-openchat]')) { const c = pane.querySelector('details.chat'); c.open = true; c.querySelector('input').focus(); }
-});
-pane.addEventListener('submit', e => {
-  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
-  const tr = TRIALS[issueOfTrial(here()).id];
-  tr.chat.push(['u', q.value], ['a', 'Mockup: the agent answers here. If you describe a change, it makes a new try and measures it the same way.']);
-  render(here(), tr.revs ? 'decide' : 'decide'); pane.querySelector('details.chat').open = true;
+  if (e.target.closest('[data-openchat]')) setChat(true, true);
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); return; }

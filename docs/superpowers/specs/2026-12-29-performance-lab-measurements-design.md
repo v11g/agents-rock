@@ -306,6 +306,12 @@ numbered steps — 1 What is wrong · 2 Why it matters · 3 How we know · 4 Try
   (keep: the branch and `git merge` to run yourself · ask for another try: the chat · drop: deletes the
   branch). A running trial fills in step by step. The bridge serves this same page with live trials;
   the static `report.html` shows trial results and says "start the bridge" for chat and new tries.
+- *Chat on the right, tied to the trial you are looking at:* on a trial, and on a fix that has a
+  trial, a right column holds the chat with that trial's agent, so you can ask about the diff or chart in
+  front of you. It opens by itself while a trial runs and is one click away ("Chat with the agent") once
+  it is done; "Ask for another try" focuses it. While it is open the left list folds to its numbers
+  ("Show list" unfolds it). Elsewhere (summary, measurements) there is no chat column. On a phone the
+  chat opens full-screen.
 - *Orientation on first use:* the bar shows a breadcrumb on every view (apps/api report › Fix 3 ›
   Trial 1), and the summary opens with "How to use this report" in four steps — we measured your app ·
   read a fix · try it · decide — ticked as the reader goes.
