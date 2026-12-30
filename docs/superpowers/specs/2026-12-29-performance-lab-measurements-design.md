@@ -296,11 +296,19 @@ numbered steps — 1 What is wrong · 2 Why it matters · 3 How we know · 4 Try
 - *Fix → measurement:* "How we know" shows the measured figures behind the fix (e.g. 1.9 s · 11× ·
   61 %); each opens its measurement page, which starts with "Back to fix N" and ends with "Used as proof
   in". Measurements are evidence for fixes, not a parallel place.
-- *Fix → trial:* step 4 holds the trial in place: before — what a trial does and "Try this fix";
-  running — changed code ✓, tests ✓, measuring round n of 7, compare; done — the result read against
-  step 2's expectation ("Within what we expected", expected band vs measured range), then the chat with
-  that trial's agent and "Open trial page" for the log and code change. Chat needs the bridge; as a plain
-  file it says "start the bridge to chat".
+- *Fix → trial:* step 4 explains what a trial is and holds "Try this fix"; once a trial exists it shows
+  its state and the best try's result against step 2's expectation, with "Open trial N".
+- *The trial is a view of the same app, not a separate page:* it sits under its fix in the sidebar
+  (Fix 3 › Trial 1) and reads as four steps — 1 What the agent changed (tries as tabs, each with its
+  code change, test result and saving; one marked recommended) · 2 Did your tests pass (before → after,
+  failing test named) · 3 Is it faster (rounds of your code / the change / your code again, the wobble
+  explained in words, result against the expectation, route and memory effects) · 4 Your decision
+  (keep: the branch and `git merge` to run yourself · ask for another try: the chat · drop: deletes the
+  branch). A running trial fills in step by step. The bridge serves this same page with live trials;
+  the static `report.html` shows trial results and says "start the bridge" for chat and new tries.
+- *Orientation on first use:* the bar shows a breadcrumb on every view (apps/api report › Fix 3 ›
+  Trial 1), and the summary opens with "How to use this report" in four steps — we measured your app ·
+  read a fix · try it · decide — ticked as the reader goes.
 - *Fix → next fix:* every fix ends with "Next: fix N+1"; the last returns to the summary. The sidebar
   shows each fix's trial state (not tried · running · tried: as expected).
 
@@ -340,9 +348,9 @@ state vocabulary, and each dimension opens its own evidence and its own proposal
 - **Trials** list stays, now with verdict word, interval and noise per best revision.
 - Charts are plain DOM/SVG, no library, no network (as v1).
 
-Trial page (`docs/mockups/performance-lab-v2/trial.html`): the revision scale stays; the detail
-gains the **three-group runs chart** (base · candidate · control dots per round, median lines), the
-95 % interval and noise, the multi-goal trade-off row, and passing tests before → after.
+Trial view: inside `report.html` (`#t1`); `trial.html` only redirects there. The old revision scale
+becomes the tries tabs; the three-group runs chart, the 95 % interval and noise, the memory trade-off and
+tests before → after are steps 1–3 of the trial thread.
 
 ## 9. Files and data
 
