@@ -25,11 +25,7 @@ button{font:inherit;color:inherit}
 .bar b{color:var(--ink);font-weight:600;font-size:.95rem}.bar .sp{flex:1}
 
 .work{display:grid;grid-template-columns:minmax(16rem,19rem) 1fr auto;min-height:0}
-/* chat with a trial's agent: right column, only where a trial exists; the list folds to make room */
-body.chat:not(.unfold) .work{grid-template-columns:3.4rem 1fr auto}
-body.chat:not(.unfold) nav .item:not(.fix):not(.child),body.chat:not(.unfold) nav .group,body.chat:not(.unfold) nav .keys,body.chat:not(.unfold) nav .item b,body.chat:not(.unfold) nav .item small,body.chat:not(.unfold) nav .pill{display:none}
-body.chat:not(.unfold) nav{padding:.9rem .35rem}body.chat:not(.unfold) nav .item{grid-template-columns:1fr;justify-items:center;padding:.5rem 0}body.chat:not(.unfold) nav .item .k{grid-row:auto}
-.unfoldbtn{display:none}body.chat .unfoldbtn{all:unset;cursor:pointer;display:block;text-align:center;font-size:.78rem;color:var(--blue);padding:.3rem 0 .7rem}
+/* chat with a trial's agent: right column, only where a trial exists */
 .chatcol{width:min(24rem,30vw);border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0}
 .chatcol[hidden]{display:none}
 .chatcol header{display:flex;align-items:flex-start;gap:.6rem;padding:.75rem 1rem;border-bottom:1px solid var(--rule)}
@@ -41,7 +37,7 @@ body.chat:not(.unfold) nav{padding:.9rem .35rem}body.chat:not(.unfold) nav .item
 .chatcol .ask{padding:.5rem 1rem 1rem}
 .chatbtn{font-weight:600;font-size:.84rem;border:1px solid var(--ink);border-radius:.4rem;padding:.36rem .85rem;background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap;margin-left:.5rem}
 .chatbtn[aria-pressed=true]{background:var(--sel)}
-body.chat .steps .chatbtn,body.chat .steps .of{display:none}body.chat .steps{padding-left:1.6rem;padding-right:1.6rem}
+body.chat .steps .chatbtn,body.chat .steps .of,body.chat .steps a:not(.on) span{display:none}body.chat .steps a:not(.on){padding-right:.3rem}body.chat .steps{padding-left:1.6rem;padding-right:1.6rem}
 .col{display:flex;flex-direction:column;min-height:0;min-width:0}
 /* left list: small multiples */
 nav{border-right:1px solid var(--rule);overflow:auto;padding:.9rem .7rem 2rem}
@@ -228,7 +224,7 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;
 @media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1,.mock{display:none}
  body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
  .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
- .chatcol{position:fixed;inset:0;width:auto;z-index:9}body.chat .work{display:block}.unfoldbtn{display:none!important}
+ .chatcol{position:fixed;inset:0;width:auto;z-index:9}body.chat .work{display:block}
  main{overflow:visible}.crumbs>:nth-last-child(n+4){display:none}.crumbs{flex-wrap:nowrap;min-width:0;overflow:hidden;white-space:nowrap}.steps{padding:.5rem 1rem}.how4{grid-template-columns:1fr 1fr}.how4 li:nth-child(2){border-right:0}.how4 li:nth-child(-n+2){border-bottom:1px solid var(--rule)}.steps .of,.steps .sp,.steps .try{display:none}.fixes button{grid-template-columns:2rem 1fr auto}.fixes .mini{display:none}.fixes .pill{grid-column:3}.fact{border-right:0;border-bottom:1px solid var(--rule)}}
 </style></head><body>
 <div class="bar"><div class="crumbs" id="crumbs" role="navigation" aria-label="You are here"></div><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
@@ -444,7 +440,6 @@ const crumbs = document.getElementById('crumbs'), stepbar = document.getElementB
 const pill = i => `<span class="pill ${i.imp}">${i.impText.split(' ')[0]}</span>`;
 function drawNav() {
   nav.innerHTML =
-    `<button class="unfoldbtn" data-unfold>${document.body.classList.contains('unfold') ? 'Fold' : 'Show list'}</button>` +
     `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, and how to use this report</small>${spark('latency', 'Response time rising')}</button>` +
     `<div class="group">Fix first</div>` +
     ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${statusTag(i.id)}</small>${pill(i)}</button>` +
@@ -517,9 +512,9 @@ let chatOpen = false, chatFor = null;
 const chatCtx = id => issueOfTrial(id) || (ISSUES.find(i => i.id === id && TRIALS[i.id]));
 function drawChat(id) {
   const i = chatCtx(id);
-  if (!i) { chatcol.hidden = true; document.body.classList.remove('chat', 'unfold'); chatFor = null; return; }
+  if (!i) { chatcol.hidden = true; document.body.classList.remove('chat'); chatFor = null; return; }
   const tr = TRIALS[i.id];
-  if (chatFor !== i.id) { chatFor = i.id; chatOpen = tr.state === 'run'; document.body.classList.remove('unfold'); } // open while running
+  if (chatFor !== i.id) { chatFor = i.id; chatOpen = tr.state === 'run'; } // open while running
   chatcol.hidden = !chatOpen; document.body.classList.toggle('chat', chatOpen);
   chatcol.innerHTML = `<header><div><b>Chat with the agent of trial ${tr.n}</b><small>Fix ${ISSUES.indexOf(i) + 1}: ${i.short}${tr.state === 'run' ? '. Measuring round 2 of 7.' : ''}</small></div><button class="x" data-closechat aria-label="Close chat">×</button></header>
     <div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
@@ -540,7 +535,7 @@ function trialCard(i) {
 }
 const FIX_STEPS = [['problem', 'What is wrong'], ['why', 'Why it matters'], ['proof', 'How we know'], ['try', 'Try it']];
 const TRIAL_STEPS = [['change', 'What the agent changed'], ['tests', 'Did your tests pass'], ['speed', 'Is it faster'], ['decide', 'Your decision']];
-const bar = (label, steps, cta) => `<div class="steps" role="navigation" aria-label="Steps"><span class="of">${label}</span>${steps.map(([k, x], j) => `<a data-step="${k}"><i>${j + 1}</i>${x}</a>`).join('')}<span class="sp"></span>${cta}</div>`;
+const bar = (label, steps, cta) => `<div class="steps" role="navigation" aria-label="Steps"><span class="of">${label}</span>${steps.map(([k, x], j) => `<a data-step="${k}" title="${x}"><i>${j + 1}</i><span>${x}</span></a>`).join('')}<span class="sp"></span>${cta}</div>`;
 let stepHtml = '';
 function issue(i) {
   const n = ISSUES.indexOf(i), nx = ISSUES[n + 1], tr = TRIALS[i.id];
@@ -642,7 +637,6 @@ function show(id, focus, section) {
 }
 const here = () => location.hash.slice(1);
 nav.addEventListener('click', e => {
-  if (e.target.closest('[data-unfold]')) { document.body.classList.toggle('unfold'); drawNav(); nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === here())); return; }
   const b = e.target.closest('.item'); if (b) show(b.dataset.id, true);
 });
 crumbs.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go, true); });
