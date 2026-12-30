@@ -61,7 +61,7 @@ Optional: `"limits": {"maxMemory": 268435456, "maxCpu": 1.5, "maxRead": 65536, "
 | Key | Means |
 | --- | --- |
 | `maxMemory` | bytes, the peak of each window |
-| `maxCpu` | cores, the average over a window |
+| `maxCpu` | cores, the average over a window; windows under 50 ms of CPU make the limit inconclusive |
 | `maxRead` / `maxWrite` | disk bytes per request |
 
 A limit that is reached counts as exceeded. Any other key is refused.

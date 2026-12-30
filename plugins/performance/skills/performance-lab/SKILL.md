@@ -17,7 +17,7 @@ what to change. Nothing in the project is touched.
 - Stopping early (error, human says stop): always run `lab.mjs down` first.
 - The request mix in `workload.json` is a guess from the routes. Say so to the human and in the report.
 - Load and stress runs: not in this version. Say so if asked.
-- Trials ("try this fix") work under Claude Code only; see steps/trials.md. Never merge: "Keep" only names the branch.
+- Trials ("try this fix") work under Claude Code only; see steps/trials.md. Never merge: "Mark as kept" only names the branch.
 
 ## Commands
 

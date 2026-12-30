@@ -14,9 +14,9 @@ Commands are `node scripts/bridge.mjs <command> …` from this skill's folder. O
 
 ## Flow
 
-1. `/performance-lab --open`: `bridge.mjs start <newest runDir>` and give the human the URL.
+1. `/performance-lab --open`: `bridge.mjs start <newest runDir>` and give the human the URL, with the cost of a try (step 3).
 2. A pasted "Copy request" text names a proposal: `bridge.mjs start <runDir>`, then
-   `bridge.mjs try <runDir> <proposalId>`, and point the human at the URL.
+   `bridge.mjs try <runDir> <proposalId>`, and point the human at the URL, with the cost (step 3).
 3. Before a try starts, tell the human the cost: "≈ 6 min (up to 17 if the result is close)".
 4. The human reads the trial on the report page, asks for another try in the chat, and picks
    "Mark as kept" or "Drop this trial". Revising from your own chat uses `bridge.mjs revise` only.
@@ -36,6 +36,8 @@ Commands are `node scripts/bridge.mjs <command> …` from this skill's folder. O
   "the workload changes data, so answers cannot be compared in one sandbox". A GET that writes is not
   detected. Endpoints the workload never calls are not checked. Tell the human to check behaviour
   before merging.
+- Answers are also left unchecked for script projects ("script output is not compared") and when the
+  answers change from one run to the next.
 
 ## Rules
 
@@ -46,5 +48,5 @@ Commands are `node scripts/bridge.mjs <command> …` from this skill's folder. O
 - A trial writes only git metadata in the project (a branch and a worktree per revision),
   never its working tree.
 - Workers only edit files. The bridge itself makes the branch, builds the sandbox, measures and records.
-- Child runs do not inherit `--allow-build-network` or `--allow-host-reach`. A project that needed
-  either cannot be trialled yet.
+- Child runs inherit `--allow-build-network`, not `--allow-host-reach`. A project that needed host
+  reach cannot be trialled yet.
