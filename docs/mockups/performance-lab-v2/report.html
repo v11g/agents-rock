@@ -2,108 +2,174 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>apps/api – performance report</title>
 <style>
-:root{--paper:#eef1f4;--sheet:#fbfcfd;--ink:#16202a;--dim:#5b6975;--rule:#d5dce2;--grid:#e9eef2;--meter:#44586a;--sel:#e3eaf3;
---red:#b3261e;--red-soft:#b3261e12;--amber:#a8700a;--amber-soft:#f6e9c8;--green:#2e6b48;--green-soft:#2e6b4812;--grey:#8a96a3;--link:#2c5a9e;
---serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#12181d;--sheet:#1a2229;--ink:#dde4ea;--dim:#a2b0bc;--rule:#2d3842;--grid:#222c34;--meter:#8fa8bb;--sel:#243240;
---red:#ec7b70;--red-soft:#ec7b701c;--amber:#e0b04a;--amber-soft:#3a3218;--green:#80c59d;--green-soft:#80c59d1a;--grey:#6c7a86;--link:#8db4ec;color-scheme:dark}}
+/* IBM Plex (OFL): the real report embeds these as base64 so it stays offline. */
+@font-face{font-family:Plex;font-weight:400;src:url(../../../plugins/presales/skills/analyze-requirements/assets/fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Plex;font-weight:500;src:url(../../../plugins/presales/skills/analyze-requirements/assets/fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Plex;font-weight:600;src:url(../../../plugins/presales/skills/analyze-requirements/assets/fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:PlexMono;font-weight:400;src:url(../../../plugins/presales/skills/analyze-requirements/assets/fonts/ibm-plex-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:PlexMono;font-weight:600;src:url(../../../plugins/presales/skills/analyze-requirements/assets/fonts/ibm-plex-mono-latin-600-normal.woff2) format("woff2")}
+:root{--paper:#f6f7f5;--sheet:#fff;--ink:#18212b;--ink2:#3b4651;--dim:#66727c;--rule:#dfe3de;--grid:#e9ece7;--sel:#e8edf9;
+--red:#c9341f;--red-bg:#fbebe7;--amber:#b9791a;--amber-bg:#f8efdc;--moss:#2e7656;--moss-bg:#e5f1ea;--grey:#9aa4ac;--blue:#2148c0;
+--sans:Plex,system-ui,sans-serif;--mono:PlexMono,ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#0f151b;--sheet:#151d25;--ink:#e7ecf0;--ink2:#c3ccd4;--dim:#93a0ab;--rule:#25313c;--grid:#1c2630;--sel:#1d2a44;
+--red:#ff7b63;--red-bg:#3a1d18;--amber:#e8b252;--amber-bg:#352a15;--moss:#72c99c;--moss-bg:#16302a;--grey:#5f6c77;--blue:#8aa5ff;color-scheme:dark}}
 *{box-sizing:border-box}html,body{height:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 var(--sans);display:grid;grid-template-rows:auto 1fr;overflow:hidden}
-:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-a{color:var(--link)}code{font:.86em var(--mono);background:var(--grid);padding:.05rem .3rem;border-radius:3px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem 1.3rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.9rem;color:var(--dim)}
-.bar b{color:var(--ink);font-weight:600}
-.linkbtn{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-.work{display:grid;grid-template-columns:minmax(15rem,20rem) 1fr auto;min-height:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);display:grid;grid-template-rows:auto 1fr;overflow:hidden;font-feature-settings:"tnum"}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:.86em var(--mono);background:var(--grid);padding:.05rem .3rem;border-radius:3px}
+button{font:inherit;color:inherit}
+.linkbtn{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+/* top bar */
+.bar{display:flex;align-items:baseline;gap:1.6rem;padding:.65rem 1.4rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.86rem;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600;font-size:.95rem}.bar .sp{flex:1}
+
+.work{display:grid;grid-template-columns:minmax(15rem,19rem) 1fr auto;min-height:0}
+
+/* left list: small multiples */
+nav{border-right:1px solid var(--rule);overflow:auto;padding:.9rem .7rem 2rem}
+.group{font-weight:600;font-size:.82rem;color:var(--dim);margin:1.3rem .5rem .4rem}
+.item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr 4.2rem;gap:0 .6rem;width:100%;padding:.5rem .55rem;border-radius:.4rem;align-items:center}
+.item:hover{background:var(--grid)}.item[aria-current=true]{background:var(--sel)}
+.item b{font-weight:500;font-size:.92rem;line-height:1.3}.item small{grid-column:1;color:var(--dim);font-size:.78rem;line-height:1.3}
+.item svg{grid-column:2;grid-row:1/3;width:4.2rem;height:1.6rem;overflow:visible}
+.item.fix{grid-template-columns:1.4rem 1fr auto}.item.fix .k{grid-column:1;grid-row:1/3;font-weight:600;font-size:1.15rem;color:var(--grey);align-self:start}.item.fix b{grid-column:2;grid-row:1}.item.fix small{grid-column:2;grid-row:2}.item.fix .pill{grid-column:3;grid-row:1/3}
+.pill{font-size:.7rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;grid-row:1/3;align-self:center}
+.pill.big{background:var(--red-bg);color:var(--red)}.pill.mid{background:var(--amber-bg);color:var(--amber)}.pill.sm{background:var(--grid);color:var(--dim)}
+.keys{color:var(--dim);font-size:.76rem;margin:1.6rem .5rem 0}
+kbd{font:.72rem var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 .3rem;background:var(--sheet)}
+
+/* spark + chart grammar: solid measured, dashed worked out, red rule a limit users feel */
+.s-red{stroke:var(--red)}.s-amber{stroke:var(--amber)}.s-moss{stroke:var(--moss)}.s-ink{stroke:var(--ink)}.s-grey{stroke:var(--grey)}
+.f-red{fill:var(--red)}.f-amber{fill:var(--amber)}.f-moss{fill:var(--moss)}.f-ink{fill:var(--ink)}.f-grey{fill:var(--grey)}
+svg text{font-family:var(--sans);fill:var(--dim);font-size:11px}
+svg .lab{fill:var(--ink);font-weight:600;font-size:12px}svg .lab.red{fill:var(--red)}svg .lab.amber{fill:var(--amber)}
+.gridpaper{background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;background-position:-1px -1px}
+.gridpaper{--grid:color-mix(in srgb,var(--rule) 45%,var(--sheet))}
+
+/* pane */
+main{overflow:auto;min-height:0}
+.pane{max-width:52rem;padding:2rem 2.4rem 5rem}
+.back{display:none}
+h1{font-weight:600;font-size:clamp(1.7rem,3.1vw,2.45rem);line-height:1.14;letter-spacing:-.022em;margin:0 0 1.4rem;max-width:24ch}
+h2{font-weight:600;font-size:1.6rem;line-height:1.2;letter-spacing:-.015em;margin:.15rem 0 .7rem;max-width:32ch}
+h3{font-weight:600;font-size:1rem;margin:2.2rem 0 .7rem}
+.kicker{color:var(--dim);font-size:.88rem}
+.lead{color:var(--ink2);margin:0 0 1.4rem;max-width:62ch}
+
+/* hero chart */
+.hero{border:1px solid var(--rule);border-radius:.6rem;padding:1rem 1rem .4rem;margin:0 0 .5rem}
+.hero svg,.impact svg{display:block;width:100%;height:auto;overflow:visible}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.1s cubic-bezier(.3,.7,.2,1) forwards}
+.late{opacity:0;animation:fade .4s .9s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.late{animation:none;opacity:1}}
+.grammar{display:flex;gap:1.4rem;flex-wrap:wrap;font-size:.78rem;color:var(--dim);margin:.4rem 0 0}
+.grammar i{display:inline-block;width:1.6rem;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:.4rem}
+.grammar i.d{border-top-style:dashed}.grammar i.r{border-top:1.5px solid var(--red)}
+
+/* fix-first rows */
+.fixes{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.fixes button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:2.4rem 1fr auto;gap:.1rem 1rem;width:100%;padding:.9rem .3rem;border-bottom:1px solid var(--rule);align-items:center}
+.fixes button:hover{background:var(--sheet)}
+.fixes .k{grid-column:1;grid-row:1/3;font-weight:600;font-size:1.7rem;color:var(--grey);line-height:1}
+.fixes b{grid-column:2;grid-row:1;font-weight:600}.fixes .d{grid-column:2;grid-row:2;color:var(--ink2);font-size:.92rem}.fixes .pill{grid-column:3;grid-row:1/3}
+
+/* health grid */
+.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12.5rem,1fr));border-top:1px solid var(--rule);border-left:1px solid var(--rule)}
+.hgrid button{all:unset;box-sizing:border-box;cursor:pointer;padding:.8rem .9rem .9rem;border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);display:grid;gap:.15rem}
+.hgrid button:hover{background:var(--sheet)}
+.hgrid svg{width:100%;height:2.1rem;overflow:visible;margin-bottom:.25rem}
+.hgrid b{font-weight:600;font-size:.93rem}.hgrid small{color:var(--dim);font-size:.8rem;line-height:1.35}
+.state{font-size:.72rem;font-weight:600}.state.red{color:var(--red)}.state.amber{color:var(--amber)}.state.moss{color:var(--moss)}.state.grey{color:var(--dim)}
+
+/* issue */
+.badges{display:flex;gap:.45rem;flex-wrap:wrap;margin:0 0 1.6rem}
+.badge{font-size:.78rem;font-weight:500;padding:.1rem .6rem;border-radius:99px;background:var(--grid);color:var(--ink2)}
+.badge.big{background:var(--red-bg);color:var(--red);font-weight:600}.badge.mid{background:var(--amber-bg);color:var(--amber);font-weight:600}
+.impact{border-radius:.6rem;border:1px solid var(--rule);background:var(--sheet);margin:0 0 2rem;overflow:hidden}
+.impact .top{display:grid;grid-template-columns:1.35fr 1fr;gap:0}
+.impact .chart{padding:1rem .8rem .5rem 1rem;border-right:1px solid var(--rule)}
+.impact .say{padding:1.1rem 1.2rem}
+.impact h3{margin:0 0 .7rem;font-size:.85rem;color:var(--dim);font-weight:600}
+.impact .who{font-size:1.12rem;font-weight:600;line-height:1.35;margin:0 0 .6rem}
+.impact .what{margin:0;color:var(--ink2);font-size:.95rem}
+.math{border-top:1px solid var(--rule);padding:.8rem 1.2rem .9rem;background:var(--paper)}
+.math table{border-collapse:collapse;font:.86rem/1.5 var(--mono);width:100%}
+.math td{padding:.12rem 0;vertical-align:top}.math td:first-child{color:var(--ink2);padding-right:1rem}.math td.r{text-align:right;font-weight:600;white-space:nowrap}.math td.n{color:var(--dim);font-family:var(--sans);font-size:.8rem;padding-left:1rem}
+.math tr.res td{border-top:1px solid var(--rule);padding-top:.35rem}
+.rule{font-size:.82rem;color:var(--dim);margin:.55rem 0 0}.rule b{color:var(--ink2);font-weight:600}
+.rows{display:grid;grid-template-columns:8rem 1fr;gap:1rem 1.4rem;margin:0}
+.rows>dt{color:var(--dim);font-size:.86rem;padding-top:.12rem;font-weight:500}.rows>dd{margin:0;max-width:62ch}
+.actions{display:flex;gap:1rem;align-items:center;margin:2rem 0 1.2rem;padding:1rem 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:.88rem;color:var(--dim)}
+.try{font-weight:600;font-size:.92rem;border:0;border-radius:.4rem;padding:.55rem 1.1rem;background:var(--ink);color:var(--paper);cursor:pointer}
+.try:hover{background:var(--blue)}
+details.more summary{cursor:pointer;color:var(--blue);font-size:.9rem}details.more>div{margin-top:.6rem;font-size:.92rem;color:var(--ink2)}
+.related{margin-top:1.6rem;font-size:.9rem;color:var(--dim)}.related button{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.term{all:unset;cursor:help;border-bottom:1.5px dotted var(--dim)}
+.tip{position:fixed;max-width:20rem;background:var(--ink);color:var(--paper);font-size:.84rem;padding:.55rem .7rem;border-radius:.4rem;z-index:20}
+
+/* area: signal path */
+.means{font-size:1.05rem;line-height:1.45;margin:0 0 1.8rem;padding-left:1rem;border-left:3px solid var(--grey);max-width:60ch}
+.means.red{border-color:var(--red)}.means.amber{border-color:var(--amber)}.means.moss{border-color:var(--moss)}
+.how{border:1px solid var(--rule);border-radius:.6rem;padding:1rem 1.1rem 1.1rem;margin:0 0 1.6rem}
+.how h3{margin:0 0 .3rem;font-size:.85rem;color:var(--dim)}.how p{margin:0 0 1rem;font-size:.93rem;color:var(--ink2);max-width:62ch}
+.path{display:flex;align-items:flex-start;gap:0;flex-wrap:wrap;row-gap:1.2rem}
+.node{position:relative;display:flex;flex-direction:column;align-items:flex-start}
+.node span{background:var(--sheet);border:1.5px solid var(--ink2);border-radius:.35rem;padding:.3rem .6rem;font-size:.84rem;white-space:nowrap}
+.node small{font-size:.72rem;color:var(--dim);margin-top:.25rem;max-width:9rem;line-height:1.25}
+.node.p span{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.node.p small{color:var(--ink);font-weight:500}
+.wire{width:1.6rem;height:2px;background:var(--ink2);margin-top:.95rem;position:relative;flex:none}
+.wire::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:5px solid var(--ink2);border-right:0}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+.t th{text-align:left;font-weight:500;color:var(--dim);font-size:.8rem;padding:.4rem .5rem;border-bottom:1.5px solid var(--ink2)}
+.t td{padding:.5rem;border-bottom:1px solid var(--rule)}.t .n{text-align:right}.t .hot{color:var(--red);font-weight:600}
+.noise{font-size:.85rem;color:var(--dim);margin:.7rem 0 0}
+
 /* agent column */
 .agent{border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0;width:3.4rem}
-.agent.open{width:min(26rem,34vw)}
-.agent .ah{display:flex;align-items:center;gap:.5rem;padding:.7rem .8rem;border-bottom:1px solid var(--rule)}
-.agent .ah b{font:600 1rem var(--serif);flex:1}.agent:not(.open) .ah b,.agent:not(.open) .abody{display:none}
-.toggle{all:unset;cursor:pointer;display:grid;place-items:center;width:1.9rem;height:1.9rem;border:1px solid var(--rule);border-radius:.4rem;position:relative;font-size:.9rem}
-.toggle sup{position:absolute;top:-.45rem;right:-.45rem;background:var(--link);color:#fff;border-radius:99px;font-size:.62rem;padding:0 .32rem;line-height:1.3}
+.agent.open{width:min(25rem,32vw)}
+.agent .ah{display:flex;align-items:center;gap:.6rem;padding:.65rem .75rem;border-bottom:1px solid var(--rule)}
+.agent .ah b{font-weight:600;flex:1}.agent:not(.open) .ah b,.agent:not(.open) .abody{display:none}
+.toggle{all:unset;cursor:pointer;display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--ink);color:var(--paper);position:relative;font-size:.85rem}
+.toggle sup{position:absolute;top:-.35rem;right:-.4rem;background:var(--amber);color:#fff;border-radius:99px;font-size:.62rem;padding:0 .32rem;line-height:1.35;border:2px solid var(--sheet)}
+.toggle sup:empty{display:none}
 .abody{flex:1;display:flex;flex-direction:column;min-height:0}
-.trials{border-bottom:1px solid var(--rule);max-height:40%;overflow:auto}
-.tr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1.2rem 1fr;gap:0 .4rem;width:100%;padding:.55rem .8rem;border-left:3px solid transparent;font-size:.88rem}
-.tr:hover{background:var(--grid)}.tr[aria-current=true]{background:var(--paper);border-left-color:var(--ink)}
-.tr small{grid-column:2;color:var(--dim);font-size:.78rem}
-.st{width:.6rem;height:.6rem;border-radius:50%;margin-top:.42rem}.st.run{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}.st.done{background:var(--green)}
-.empty{padding:.9rem .8rem;color:var(--dim);font-size:.86rem;margin:0}
-.thead{display:flex;justify-content:space-between;align-items:baseline;padding:.55rem .8rem;font-size:.84rem;border-bottom:1px solid var(--grid)}
-.msgs{flex:1;overflow:auto;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.45rem}
-.m{max-width:90%;padding:.4rem .6rem;border-radius:.5rem;font-size:.88rem;line-height:1.45}.m.a{background:var(--paper);border:1px solid var(--grid)}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper)}
-.ask{display:flex;gap:.4rem;padding:.6rem .8rem;border-top:1px solid var(--rule)}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.35rem;padding:.35rem .55rem;background:var(--paper);color:var(--ink)}
-.ask button{font:600 .84rem var(--sans);border:0;border-radius:.35rem;padding:.35rem .8rem;background:var(--green);color:#fff;cursor:pointer}
-/* left list */
-nav{border-right:1px solid var(--rule);overflow:auto;padding:.8rem .6rem 2rem;background:var(--paper)}
-.group{font:600 .95rem var(--serif);color:var(--dim);margin:1.1rem .6rem .35rem}
-.item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1.4rem 1fr;gap:.1rem .5rem;width:100%;padding:.5rem .6rem;border-radius:.45rem;align-items:start}
-.item:hover{background:var(--grid)}.item[aria-current=true]{background:var(--sel);box-shadow:inset 3px 0 0 var(--ink)}
-.item .k{font:600 1rem var(--serif);color:var(--dim);text-align:center}
-.item b{font-weight:600;font-size:.95rem;line-height:1.35}.item small{grid-column:2;color:var(--dim);font-size:.83rem;line-height:1.35}
-.dot{width:.65rem;height:.65rem;border-radius:50%;margin:.35rem auto 0}
-.red .dot,.dot.red{background:var(--red)}.amber .dot,.dot.amber{background:var(--amber)}.green .dot,.dot.green{background:var(--green)}.grey .dot,.dot.grey{border:2px solid var(--grey)}
-.imp{font-size:.75rem;font-weight:600;margin-left:.3rem}.imp.big{color:var(--red)}.imp.mid{color:var(--amber)}.imp.sm{color:var(--dim)}
-/* right pane */
-main{overflow:auto;min-height:0}
-.pane{max-width:50rem;padding:1.6rem 2rem 4rem}
-.back{display:none}
-h1{font:600 clamp(1.6rem,3vw,2.2rem)/1.22 var(--serif);margin:0 0 1.2rem;max-width:30ch}
-h2{font:600 1.45rem/1.3 var(--serif);margin:0 0 .5rem;max-width:40ch}
-h3{font:600 1.05rem var(--serif);margin:1.6rem 0 .5rem}
-.lead{color:var(--dim);margin:0 0 1rem}
-.fix{list-style:none;margin:0 0 1.4rem;padding:0;display:grid;gap:.5rem;counter-reset:f}
-.fix li{counter-increment:f}
-.fix button{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:grid;grid-template-columns:2rem 1fr;gap:.1rem .7rem;background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.65rem .9rem}
-.fix button:hover{border-color:var(--meter)}.fix button::before{content:counter(f);font:600 1.2rem var(--serif);color:var(--dim);grid-row:span 2}
-.fix b{font-weight:600}.fix span{color:var(--dim);font-size:.9rem}
-.hgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:.4rem}
-.hgrid button{all:unset;cursor:pointer;box-sizing:border-box;display:grid;grid-template-columns:1rem 1fr;gap:0 .5rem;padding:.45rem .6rem;border-radius:.4rem;background:var(--sheet);border:1px solid var(--rule)}
-.hgrid button:hover{border-color:var(--meter)}.hgrid b{font-weight:600;font-size:.92rem}.hgrid small{grid-column:2;color:var(--dim);font-size:.82rem}
-.badges{display:flex;gap:.4rem;flex-wrap:wrap;margin:.2rem 0 1.2rem}
-.badge{font-size:.8rem;font-weight:600;padding:.12rem .55rem;border-radius:99px;border:1px solid var(--rule);color:var(--dim)}
-.badge.big{background:var(--red-soft);border-color:var(--red);color:var(--red)}.badge.mid{background:var(--amber-soft);border-color:var(--amber);color:var(--amber)}.badge.sure{background:var(--green-soft);border-color:var(--green);color:var(--green)}
-.rows{display:grid;grid-template-columns:8.5rem 1fr;gap:.7rem 1.1rem;margin:0}
-.rows>dt{color:var(--dim);font-size:.9rem;padding-top:.08rem}.rows>dd{margin:0}
-.ladder{display:flex;align-items:flex-end;gap:.9rem;margin:.5rem 0 .3rem}
-.ladder div{display:flex;flex-direction:column;align-items:center;gap:.2rem;font-size:.82rem;color:var(--dim)}
-.ladder i{display:block;width:2.4rem;background:var(--meter);border-radius:3px 3px 0 0}.ladder .up i{background:var(--red)}.ladder b{color:var(--ink);font-size:.88rem}
-.try{font:600 .92rem var(--sans);border:1px solid var(--green);background:var(--green);color:#fff;border-radius:.4rem;padding:.45rem 1rem;cursor:pointer}
-.actions{margin-top:1.3rem;display:flex;align-items:center;flex-wrap:wrap;gap:.7rem;font-size:.86rem;color:var(--dim)}
-details.more{margin-top:1.3rem;border-top:1px solid var(--grid);padding-top:.7rem}
-details.more summary{cursor:pointer;color:var(--link);font-size:.92rem}details.more div{font-size:.9rem;color:var(--dim);margin-top:.5rem}
-.save{height:.7rem;background:var(--grid);border-radius:2px;position:relative;max-width:22rem;margin:.5rem 0}
-.save .max{position:absolute;inset:0 auto 0 0;background:var(--red-soft);border-right:2px dashed var(--red)}.save .exp{position:absolute;top:.17rem;bottom:.17rem;background:var(--green);border-radius:2px}
-.term{all:unset;cursor:help;border-bottom:1.5px dotted var(--dim)}
-.tip{position:fixed;max-width:20rem;background:var(--ink);color:var(--paper);font-size:.86rem;line-height:1.45;padding:.55rem .75rem;border-radius:.4rem;z-index:9;box-shadow:0 6px 18px #0003}
-.how{background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.85rem 1rem;margin:0 0 1.2rem;font-size:.92rem}
-.flow{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;margin:.6rem 0 .3rem}
-.fb{border:1px solid var(--rule);border-radius:.4rem;padding:.35rem .6rem;font-size:.84rem;background:var(--paper)}.fb small{display:block;color:var(--dim)}
-.fb.p{border:2px solid var(--amber);background:var(--amber-soft)}.ar{color:var(--dim)}
-table{width:100%;border-collapse:collapse;font-size:.92rem}th{text-align:left;font-weight:600;color:var(--dim);font-size:.82rem;padding:.35rem .5rem;border-bottom:1px solid var(--rule)}
-td{padding:.45rem .5rem;border-bottom:1px solid var(--grid)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.hot{color:var(--red);font-weight:600}
-.why{border-left:4px solid var(--red);background:var(--red-soft);border-radius:0 .5rem .5rem 0;padding:.8rem 1rem;margin:0 0 1.4rem}.why.mid{border-color:var(--amber);background:var(--amber-soft)}.why.sm{border-color:var(--grey);background:var(--sheet)}
-.why h3{margin:0 0 .35rem;font-size:1rem}.why p{margin:.2rem 0}.why pre{font:.84rem/1.55 var(--mono,ui-monospace,monospace);background:var(--paper);border:1px solid var(--rule);border-radius:.35rem;padding:.5rem .7rem;margin:.5rem 0;white-space:pre-wrap}.why small{color:var(--dim);display:block}
-.means{border-left:4px solid var(--grey);padding:.1rem 0 .1rem .8rem;margin:0 0 1.2rem}.means b{display:block;font-size:.85rem;color:var(--dim);font-weight:600}.red .means,.means.red{border-color:var(--red)}.means.amber{border-color:var(--amber)}.means.green{border-color:var(--green)}
-.fix span em{font-style:normal;color:var(--ink)}
-.related{margin-top:1.4rem;font-size:.92rem}.related button{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-.keys{color:var(--dim);font-size:.78rem;margin:1.4rem .6rem 0}
-kbd{font:.75rem var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 .3rem;background:var(--sheet)}
-aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.3rem 1.5rem;overflow:auto;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px #0003;z-index:8}
-aside.open{transform:none}@media (prefers-reduced-motion:reduce){aside{transition:none}}
-aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.3rem 0;font-size:.93rem}
-.mock{position:fixed;left:50%;top:.6rem;transform:translateX(-50%);font-size:.72rem;background:var(--red);color:#fff;padding:.2rem .6rem;border-radius:3px;z-index:7}
-@media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}
- body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 4rem}.back{display:inline-block;margin-bottom:1rem}
- .rows{grid-template-columns:1fr}.rows>dt{padding-top:.4rem}.keys{display:none}
- .agent{position:fixed;right:.8rem;bottom:2.6rem;width:auto;border:1px solid var(--rule);border-radius:.6rem;z-index:6}.agent.open{inset:0;width:auto;border-radius:0}}
+.trials{border-bottom:1px solid var(--rule);max-height:42%;overflow:auto}
+.tr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:.1rem .6rem;width:100%;padding:.65rem .85rem;font-size:.86rem;border-bottom:1px solid var(--grid)}
+.tr:hover{background:var(--grid)}.tr[aria-current=true]{background:var(--sel)}
+.tr b{font-weight:500}.tr small{color:var(--dim);font-size:.76rem}.tr svg{grid-row:1/3;grid-column:2;width:5.5rem;height:1.6rem;overflow:visible}
+.running{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;background:var(--amber);margin-right:.35rem;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.running{animation:none}}
+.thead{display:flex;justify-content:space-between;align-items:baseline;padding:.6rem .85rem;font-size:.8rem;color:var(--dim)}
+.thead a{color:var(--blue)}
+.msgs{flex:1;overflow:auto;padding:.4rem .85rem .8rem;display:flex;flex-direction:column;gap:.5rem}
+.m{max-width:92%;padding:.45rem .65rem;border-radius:.6rem;font-size:.86rem;line-height:1.45}.m.a{background:var(--paper);border-top-left-radius:.15rem}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper);border-top-right-radius:.15rem}
+.ask{display:flex;gap:.4rem;padding:.65rem .85rem;border-top:1px solid var(--rule)}.ask input{flex:1;min-width:0;font:inherit;font-size:.86rem;border:1px solid var(--rule);border-radius:.4rem;padding:.4rem .6rem;background:var(--paper);color:var(--ink)}
+.ask button{font-weight:600;font-size:.84rem;border:0;border-radius:.4rem;padding:.4rem .85rem;background:var(--ink);color:var(--paper);cursor:pointer}
+.empty{padding:1rem .85rem;color:var(--dim);font-size:.86rem;margin:0}
+
+/* drawer */
+aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.4rem 1.6rem;overflow:auto;transform:translateX(105%);transition:transform .2s;z-index:8}
+aside.open{transform:none;box-shadow:-24px 0 48px -24px #0004}@media (prefers-reduced-motion:reduce){aside{transition:none}}
+aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;font-size:.92rem}
+.mock{position:fixed;left:50%;top:.55rem;transform:translateX(-50%);font-size:.7rem;font-weight:600;background:var(--amber-bg);color:var(--amber);padding:.15rem .6rem;border-radius:99px;z-index:7}
+
+@media(max-width:900px){.impact .top{grid-template-columns:1fr}.impact .chart{border-right:0;border-bottom:1px solid var(--rule)}}
+@media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1{display:none}.mock{top:auto;bottom:.9rem;left:.9rem;transform:none}
+ body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
+ .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
+ .agent{position:fixed;right:.9rem;bottom:.9rem;width:auto;border:0;background:none;z-index:6}.agent .ah{border:0;padding:0}
+ .agent .toggle{width:3rem;height:3rem;font-size:1.1rem}
+ .agent.open{inset:0;background:var(--sheet)}.agent.open .ah{padding:.7rem .9rem;border-bottom:1px solid var(--rule)}.agent.open .toggle{width:1.9rem;height:1.9rem}}
 </style></head><body>
-<div class="bar"><span><b>apps/api</b> · measured 29 Dec 2026, 14:02 · 550, 5,500 and 55,000 items</span><button class="linkbtn" id="how">How we measured</button></div>
+<div class="bar"><b>apps/api</b><span class="m1">Measured 29 Dec 2026, 14:02</span><span class="m2">Data sizes: 550, 5,500 and 55,000 items</span><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
 <div class="work">
   <nav aria-label="Report contents" id="nav"></nav>
   <main id="main" tabindex="-1"><div class="pane" id="pane"></div></main>
   <section class="agent" id="agent" aria-label="Agent">
-    <div class="ah"><button class="toggle" id="atog" aria-expanded="false" aria-controls="abody" title="Agent">✦<sup id="acount"></sup></button><b>Agent</b></div>
+    <div class="ah"><button class="toggle" id="atog" aria-expanded="false" aria-controls="abody" aria-label="Agent">✦<sup id="acount"></sup></button><b>Agent</b></div>
     <div class="abody" id="abody"></div>
   </section>
 </div>
@@ -116,10 +182,12 @@ aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.3rem 0;f
     <li>Timing and memory were measured with nothing attached to your app. The CPU and memory-growth checks ran separately, because they slow the app down.</li>
     <li>Numbers hold for this machine (8 cores). Use them to compare, not to predict production.</li>
   </ul>
+  <h2>How to read the charts</h2>
+  <ul><li>A solid line is measured.</li><li>A dashed line is worked out from measured numbers with plain arithmetic, shown under the chart.</li><li>A red line is a limit users feel: a 1-second wait, or the memory limit where the app restarts.</li></ul>
   <h2>Not measured</h2>
   <ul><li><b>Bulk import</b> failed in the sandbox (request too large), so it is left out.</li><li><b>Build size:</b> not a web project.</li><li><b>Earlier code:</b> nobody asked to compare two versions.</li></ul>
 </aside>
-<div class="mock">MOCKUP · illustrative numbers</div>
+<div class="mock">Mockup with illustrative numbers</div>
 
 <script>
 const TERMS = {
@@ -128,125 +196,202 @@ const TERMS = {
   ceiling: 'Best possible saving: the most a fix can save if that code took no time at all. A promise above it is wrong.',
 };
 const t = (k, text) => `<button class="term" data-t="${k}">${text}</button>`;
-const fb = (x, s, p) => `<span class="fb${p ? ' p' : ''}">${x}${s ? `<small>${s}</small>` : ''}</span>`;
-const ar = '<span class="ar" aria-hidden="true">→</span>';
-const how = (flow, text) => `<div class="how"><b>How we measured this.</b> ${text}<div class="flow">${flow}</div><small style="color:var(--dim)">The highlighted box is where the number comes from.</small></div>`;
 const go = (id, label) => `<button data-go="${id}">${label}</button>`;
 
+/* ---------- tiny SVG kit ---------- */
+const pts = a => a.map(p => p.join(',')).join(' ');
+const len = a => a.reduce((s, p, i) => i ? s + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0);
+const line = (a, cls, o = {}) => `<polyline points="${pts(a)}" fill="none" class="${cls}${o.draw ? ' draw' : ''}" stroke-width="${o.w || 2}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.draw ? ` style="--len:${Math.ceil(len(a))}"` : ''}/>`;
+// Word-sized evidence for the list and health grid (Tufte sparklines), drawn in a 100 x 30 box.
+const SPARK = {
+  latency: () => line([[2, 27], [50, 24], [98, 3]], 's-red', { w: 2.2 }),
+  leaks: () => line([[2, 27], [20, 23], [38, 20], [56, 16], [74, 12], [98, 6]], 's-amber', { w: 2.2 }),
+  db: () => Array.from({ length: 11 }, (_, i) => `<rect x="${2 + i * 9}" y="8" width="5" height="19" rx="1" class="f-amber"/>`).join(''),
+  speed: () => `<rect x="2" y="11" width="96" height="8" rx="2" class="f-grey" opacity=".35"/><rect x="2" y="11" width="59" height="8" rx="2" class="f-amber"/>`,
+  memory: () => `<rect x="2" y="11" width="96" height="8" rx="2" class="f-grey" opacity=".35"/><rect x="2" y="11" width="59" height="8" rx="2" class="f-moss"/><line x1="98" y1="5" x2="98" y2="25" class="s-red" stroke-width="1.5"/>`,
+  io: () => line([[2, 24], [98, 24]], 's-moss', { w: 2.2 }),
+  size: () => line([[2, 15], [98, 15]], 's-grey', { w: 1.5, dash: '3 4' }),
+  history: () => line([[2, 15], [98, 15]], 's-grey', { w: 1.5, dash: '3 4' }),
+  i1: () => SPARK.latency(), i2: () => SPARK.leaks(),
+  i3: () => `<rect x="2" y="11" width="96" height="8" rx="2" class="f-grey" opacity=".35"/><rect x="2" y="11" width="14" height="8" rx="2" class="f-ink"/>`,
+};
+const spark = (id, label) => `<svg viewBox="0 0 100 30" role="img" aria-label="${label}" preserveAspectRatio="none">${SPARK[id]()}</svg>`;
+
+// Time vs data size, routes labelled at their line ends; red rule at 1 s.
+function growthChart({ routes, w = 720, h = 300, focus }) {
+  const L = 46, R = 190, T = 18, B = 40, iw = w - L - R, ih = h - T - B, yMax = 2000;
+  const X = i => L + i * iw / 2, Y = v => T + ih - v / yMax * ih;
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Slowest request time at 550, 5,500 and 55,000 items for each route">`;
+  [0, 500, 1000, 1500, 2000].forEach(v => s += `<line x1="${L}" x2="${L + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v ? (v >= 1000 ? v / 1000 + ' s' : v + ' ms') : '0'}</text>`);
+  ['550 items', '5,500', '55,000'].forEach((x, i) => s += `<text x="${X(i)}" y="${h - 14}" text-anchor="middle">${x}</text>`);
+  s += `<line x1="${L}" x2="${L + iw}" y1="${Y(1000)}" y2="${Y(1000)}" class="s-red" stroke-width="1.2"/><text x="${L + 6}" y="${Y(1000) - 6}" class="lab red" style="font-weight:500;font-size:11px">People notice a wait over 1 second</text>`;
+  routes.forEach(r => {
+    const a = r.ys.map((v, i) => [X(i), Y(v)]), hot = r.name === focus;
+    s += line(a, hot ? 's-red' : 's-ink', { w: hot ? 3 : 1.6, draw: true });
+    a.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="${hot ? 3.6 : 2.4}" class="${hot ? 'f-red' : 'f-ink'} late"/>`);
+    const e = a[a.length - 1];
+    s += `<text x="${e[0] + 10}" y="${e[1] + 4 + (r.dy || 0)}" class="lab ${hot ? 'red' : ''} late">${r.name} <tspan style="font-weight:400">${r.end}</tspan></text>`;
+    if (hot) s += `<text x="${e[0] + 10}" y="${e[1] + 20}" class="late" style="fill:var(--red)">Large projects wait here</text>`;
+  });
+  return s + '</svg>';
+}
+const ROUTES = [
+  { name: 'GET /overview', ys: [58, 240, 1900], end: '1.9 s' },
+  { name: 'POST /items', ys: [80, 150, 410], end: '410 ms', dy: -4 },
+  { name: 'GET /items', ys: [41, 70, 160], end: '160 ms', dy: 8 },
+];
+
+// Memory: a short measured stretch, then the arithmetic carried to the limit.
+function leakChart() {
+  const w = 460, h = 250, L = 48, R = 20, T = 20, B = 40, iw = w - L - R, ih = h - T - B;
+  const X = r => L + r / 100000 * iw, Y = mb => T + ih - (mb - 250) / 300 * ih;
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Memory in use rises from 312 MB; at about 2 KB per request it reaches the 512 MB limit after about 100,000 requests">`;
+  [300, 400, 500].forEach(v => s += `<line x1="${L}" x2="${L + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${v} MB</text>`);
+  ['0', '50k', '100k requests'].forEach((x, i) => s += `<text x="${L + i * iw / 2}" y="${h - 14}" text-anchor="${i ? i === 2 ? 'end' : 'middle' : 'start'}">${x}</text>`);
+  s += `<line x1="${L}" x2="${L + iw}" y1="${Y(512)}" y2="${Y(512)}" class="s-red" stroke-width="1.2"/><text x="${L + 4}" y="${Y(512) + 16}" class="lab red" style="font-weight:500;font-size:11px">Limit 512 MB: the app is killed and restarts</text>`;
+  s += line([[X(0), Y(312)], [X(2600), Y(317)]], 's-amber', { w: 5 });
+  s += `<g class="late">${line([[X(2600), Y(317)], [X(100000), Y(512)]], 's-amber', { w: 2, dash: '5 5' })}</g>`;
+  s += `<text x="${X(0) + 4}" y="${Y(312) + 18}" class="lab" style="font-size:11px">Measured: 1,000 requests</text>`;
+  s += `<circle cx="${X(100000)}" cy="${Y(512)}" r="5" class="f-red late"/><text x="${X(100000)}" y="${Y(512) - 9}" text-anchor="end" class="lab red late">Restart after about 100,000</text>`;
+  return s + '</svg>';
+}
+// CPU: one bar of all CPU time, the function's share, and the part a fix can expect to save.
+function cpuChart() {
+  const w = 460, h = 210, L = 96, iw = 330, x = p => L + p / 20 * iw;
+  let g = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="byTypeThenNumber uses 14 percent of CPU now; after the fix it should use 4 to 9 percent">
+    <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--moss)" stroke-width="2.5"/></pattern></defs>`;
+  [0, 5, 10, 15, 20].forEach(v => g += `<line x1="${x(v)}" x2="${x(v)}" y1="22" y2="150" stroke="var(--grid)"/><text x="${x(v)}" y="170" text-anchor="middle">${v} %</text>`);
+  g += `<text x="${L - 10}" y="58" text-anchor="end" class="lab">Now</text><rect x="${L}" y="40" width="${x(14) - L}" height="26" rx="3" class="f-ink"/><text x="${x(14) + 8}" y="58" class="lab">14 %</text>`;
+  g += `<text x="${L - 10}" y="118" text-anchor="end" class="lab">After the fix</text><rect x="${L}" y="100" width="${x(4) - L}" height="26" rx="3" class="f-ink"/>
+    <rect x="${x(4)}" y="100" width="${x(9) - x(4)}" height="26" fill="url(#hatch)"/><rect x="${x(4)}" y="100" width="${x(9) - x(4)}" height="26" fill="none" class="s-moss" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="${x(9) + 8}" y="118" style="fill:var(--moss);font-weight:600">4–9 %</text>`;
+  return g + `<text x="${L}" y="200">Share of CPU time spent in byTypeThenNumber</text></svg>`;
+}
+function latencyImpact() { return growthChart({ routes: [ROUTES[0]], w: 460, h: 250, focus: 'GET /overview' }); }
+
+/* ---------- data (same as report.json) ---------- */
 const ISSUES = [
- { id: 'i1', hurts: 'Users of large projects wait about 2 s', area: 'latency', imp: 'big', impText: 'Big impact', sure: 'Confirmed by 2 measurements', short: 'Count overview numbers in the database', line: 'GET /overview takes 1.9 s at 55,000 items',
-   title: 'The overview page loads every item into Node just to count them',
+ { id: 'i1', area: 'latency', imp: 'big', impText: 'Big impact', sure: 'Confirmed by 2 measurements', short: 'Count overview numbers in the database', line: 'GET /overview takes 1.9 s at 55,000 items', hurts: 'Users of large projects wait about 2 s',
+   title: 'The overview page loads every item into Node just to count them', chart: latencyImpact,
+   why: { who: 'Anyone who opens the overview page of a large project.', what: 'They wait about 2 seconds, and the wait grows as their project grows. Small projects feel fine, so this is easy to miss in testing.',
+     math: [['550 items', '58 ms', ''], ['5,500 items', '240 ms', '10× the data, 4× the wait'], ['55,000 items', '1.9 s', '10× the data, 8× the wait']],
+     res: ['The wait grows faster than the data', ''], rule: ['Big', 'a page users open takes over 1 second at the largest size we tried.'] },
    rows: [
-    ['What we saw', `The ${t('p95', 'slowest requests')} to <code>GET /overview</code> as the data grows:
-      <div class="ladder" aria-label="Slowest requests at 550, 5,500 and 55,000 items"><div><b>58 ms</b><i style="height:6px"></i>550</div><div><b>240 ms</b><i style="height:18px"></i>5,500</div><div class="up"><b>1.9 s</b><i style="height:90px"></i>55,000</div></div>
-      Time grows with the number of items: a sign the code reads all of them.`],
+    ['What we saw', `The ${t('p95', 'slowest requests')} to <code>GET /overview</code> grow with the number of items: a sign the code reads all of them.`],
     ['Where', `<code>overview.service.ts:18</code> calls <code>ItemRepository.ofProject</code>, which reads every row of the project. The same query runs ${t('nplus1', '11 times per request')}.`],
     ['What to try', 'Ask the database for the counts with one <code>GROUP BY</code> query instead of loading the items and counting in Node.']],
-   more: `<code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the ${t('ceiling', 'best possible saving')} is 61 % of CPU; we expect 30–50 %.<div class="save"><div class="max" style="width:61%"></div><div class="exp" style="left:30%;width:20%"></div></div>Sources: CPU profile, database statistics, and the three data sizes.`,
-   why: { who: 'Anyone who opens the overview page of a large project.', what: 'They wait about 2 seconds, and the wait grows as their project grows. Small projects feel fine, so this is easy to miss in testing.',
-     math: `550 items    →  58 ms
-5,500 items  → 240 ms    (10× the data, 4× the wait)
-55,000 items → 1.9 s     (10× the data, 8× the wait)
-             → the wait grows faster than the data`,
-     rule: 'Rated big: a page users open takes over 1 second at the largest size we tried.' },
+   more: `<code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the ${t('ceiling', 'best possible saving')} is 61 % of CPU; we expect 30–50 %. Sources: CPU profile, database statistics, and the three data sizes.`,
    tryNote: 'An agent tries it on its own branch and measures it again. Nothing is merged.' },
- { id: 'i2', hurts: 'The app restarts after about 100,000 requests', area: 'leaks', imp: 'mid', impText: 'Medium impact', sure: 'Seen in both test runs', short: 'Stop the serializer cache from growing', line: 'memory rises about 2 KB per request',
-   title: 'Memory keeps rising with every request: the serializer cache never forgets',
+ { id: 'i2', area: 'leaks', imp: 'mid', impText: 'Medium impact', sure: 'Seen in both test runs', short: 'Stop the serializer cache from growing', line: 'memory rises about 2 KB per request', hurts: 'The app restarts after about 100,000 requests',
+   title: 'Memory keeps rising with every request: the serializer cache never forgets', chart: leakChart,
+   why: { who: 'Every user, once the app has been running long enough.', what: 'Memory fills up a little with each request. When it hits the limit, the app is killed and restarted, and requests in flight fail.',
+     math: [['512 MB limit − 312 MB in use', '200 MB free', ''], ['205 KB per round ÷ 100 requests', '≈ 2 KB', 'per request']],
+     res: ['200 MB free ÷ 2 KB per request', '≈ 100,000 requests'], rule: ['Medium', 'growth confirmed in both runs, but nobody waits longer today. The harm comes later.'] },
    rows: [
-    ['What we saw', `After freeing unused memory, the app still held 2 MB more after 10 rounds of requests, rising evenly each round, in two separate runs.
-      <svg viewBox="0 0 360 120" width="100%" style="max-width:24rem;display:block;margin:.5rem 0" role="img" aria-label="Memory held rises evenly over 10 rounds in both runs, to about 2 MB"><line x1="40" y1="100" x2="340" y2="100" stroke="var(--rule)"/><line x1="40" y1="12" x2="40" y2="100" stroke="var(--rule)"/><text x="34" y="104" text-anchor="end" font-size="11" fill="var(--dim)">0</text><text x="34" y="20" text-anchor="end" font-size="11" fill="var(--dim)">2 MB</text><text x="40" y="116" font-size="11" fill="var(--dim)">start</text><text x="340" y="116" text-anchor="end" font-size="11" fill="var(--dim)">round 10</text><polyline fill="none" stroke="var(--amber)" stroke-width="2.5" points="40,100 70,92 100,84 130,75 160,67 190,59 220,50 250,42 280,34 310,25 340,17"/><polyline fill="none" stroke="var(--meter)" stroke-width="2" stroke-dasharray="5 4" points="40,100 70,90 100,85 130,73 160,68 190,57 220,51 250,40 280,35 310,23 340,16"/><text x="300" y="44" font-size="11" fill="var(--amber)">run 1</text><text x="246" y="30" font-size="11" fill="var(--meter)">run 2</text></svg>
-      A cache that fills up and then stays flat would bend; this line does not.`],
+    ['What we saw', 'After freeing unused memory, the app still held 2 MB more after 10 rounds of requests, rising evenly each round, in two separate runs. A cache that fills up and then stays flat would bend; this line does not.'],
     ['Where', '<code>serialize.ts:27</code>, <code>cache.set(key, json)</code>: 1.7 MB of the growth was allocated here in both runs.'],
     ['What to try', 'Give the cache a size limit (for example an LRU with 1,000 entries), or drop it.']],
    more: 'Rise of 205 KB per round; random variation 9 KB. We only call it growth above 128 KB per round and when both runs agree. It is a reason to look, not proof of a leak.',
-   why: { who: 'Every user, once the app has been running long enough.', what: 'Memory fills up a little with each request. When it hits the limit, the app is killed and restarted, and requests in flight fail.',
-     math: `512 MB limit − 312 MB in use     = 200 MB free
-205 KB per round ÷ 100 requests  ≈ 2 KB per request
-200 MB free ÷ 2 KB per request   ≈ 100,000 requests until a restart`,
-     rule: 'Rated medium: growth confirmed in both runs, but nobody waits longer today. The harm comes later, after about 100,000 requests.' },
    tryNote: 'The memory-growth check runs again on the fixed branch.' },
- { id: 'i3', hurts: 'Frees 5–10 % of CPU; nobody waits less', area: 'speed', imp: 'sm', impText: 'Small impact', sure: 'Confirmed by 2 measurements', short: 'Parse each item id once when sorting', line: 'a small, safe change: about 10 lines',
-   title: 'Sorting items parses every id again on each comparison',
+ { id: 'i3', area: 'speed', imp: 'sm', impText: 'Small impact', sure: 'Confirmed by 2 measurements', short: 'Parse each item id once when sorting', line: 'a small, safe change: about 10 lines', hurts: 'Frees 5–10 % of CPU; nobody waits less',
+   title: 'Sorting items parses every id again on each comparison', chart: cpuChart,
+   why: { who: 'Every request that lists or sorts items.', what: 'Nobody waits noticeably today. The server does extra work on each request, so it handles fewer requests at once.',
+     math: [['byTypeThenNumber now', '14 % of CPU', ''], ['Part a fix can remove (expected)', '5–10 % of CPU', '']], res: ['After the fix', '4–9 % of CPU'], rule: ['Small', 'the best possible saving is under 20 % of CPU and no page is slow because of it.'] },
    rows: [
     ['What we saw', '<code>byTypeThenNumber</code> uses 14 % of CPU, and sorting takes 13 times longer when there are 10 times more items.'],
     ['Where', '<code>item-defaults.ts:42</code>'],
     ['What to try', 'Split each id into type and number once, before sorting. About 10 lines; the order stays the same.']],
-   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.',
-   why: { who: 'Every request that lists or sorts items.', what: 'Nobody waits noticeably today. The server does extra work on each request, so it handles fewer requests at once.',
-     math: `byTypeThenNumber = 14 % of CPU
-expected saving   = 5–10 % of CPU   (not all of it can go away)`,
-     rule: 'Rated small: the best possible saving is under 20 % of CPU and no page is slow because of it.' },
-   tryNote: '' },
+   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.', tryNote: 'Already tried: see trial 1 in the agent column.' },
 ];
+const flow = (...n) => `<div class="path">${n.map(([a, b, p]) => `<div class="node${p ? ' p' : ''}"><span>${a}</span>${b ? `<small>${b}</small>` : ''}</div>`).join('<div class="wire" aria-hidden="true"></div>')}</div>`;
+const how = (text, f) => `<div class="how"><h3>How we measured this</h3><p>${text}</p>${f}</div>`;
 const AREAS = [
- { id: 'latency', means: ['red', 'Users of large projects wait about 2 seconds on the overview page. The other routes stay under half a second.'], name: 'Response time', c: 'red', s: 'Slows down a lot as data grows',
-   body: how(fb('Test client', 'starts a stopwatch', 1) + ar + fb('GET /overview') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Test client', 'stops at the last byte', 1),
-     'A separate test client times each request from sending it to the last byte of the answer. Nothing is attached to your app. 5 rounds of 15 seconds at each data size.') +
-     `<table><tr><th>Route</th><th class="n">typical</th><th class="n">slowest 1 in 20</th><th class="n">at 55k items</th><th class="n">failed</th></tr>
+ { id: 'latency', name: 'Response time', c: 'red', st: 'Needs attention', s: 'Slows down a lot as data grows',
+   means: 'Users of large projects wait about 2 seconds on the overview page. The other routes stay under half a second.',
+   body: () => `<div class="hero gridpaper">${growthChart({ routes: ROUTES, focus: 'GET /overview' })}</div>` +
+     how('A separate test client times each request from sending it to the last byte of the answer. Nothing is attached to your app. 5 rounds of 15 seconds at each data size.',
+       flow(['Test client', 'starts a stopwatch', 1], ['GET /overview'], ['your app'], ['Postgres'], ['Test client', 'stops at the last byte', 1])) +
+     `<table class="t"><tr><th>Route</th><th class="n">typical</th><th class="n">slowest 1 in 20</th><th class="n">at 55k items</th><th class="n">failed</th></tr>
      <tr><td><code>GET /overview</code></td><td class="n">24 ms</td><td class="n">58 ms</td><td class="n hot">1.9 s</td><td class="n">0</td></tr>
      <tr><td><code>POST /items</code></td><td class="n">35 ms</td><td class="n">80 ms</td><td class="n">410 ms</td><td class="n">0</td></tr>
      <tr><td><code>GET /items</code></td><td class="n">18 ms</td><td class="n">41 ms</td><td class="n">160 ms</td><td class="n">0</td></tr></table>
-     <p class="lead" style="margin-top:.7rem">Rounds differed by 2.4 %, so changes smaller than that are noise.</p>` },
- { id: 'leaks', means: ['amber', 'The app will run out of memory and restart after about 100,000 requests unless the growth stops.'], name: 'Memory growth', c: 'amber', s: 'Keeps rising with each request',
-   body: how(fb('Fresh copy of the app', 'started twice') + ar + fb('Warm-up') + ar + fb('10 rounds of requests') + ar + fb('Free memory, then read it', 'after every round', 1) + ar + fb('Still rising?'),
-     'We start the app fresh twice, send the same requests in 10 rounds, free unused memory and read what is still held after each round.') +
-     `<table><tr><th>Run</th><th class="n">held after 10 rounds</th><th>Result</th></tr><tr><td>1</td><td class="n">+2.05 MB</td><td class="hot">keeps rising</td></tr><tr><td>2</td><td class="n">+2.08 MB</td><td class="hot">keeps rising</td></tr></table>` },
- { id: 'db', means: ['amber', 'One query runs once per item instead of once per request, so the database gets busier as projects grow.'], name: 'Database', c: 'amber', s: 'Same query 11 times per request',
-   body: how(fb('Clear query statistics', null, 1) + ar + fb('Test client sends requests') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Read statistics', 'right after', 1),
-     'Postgres counts every query. We clear the counts, send the requests, then read how often each query ran.') +
-     `<table><tr><th>Query</th><th class="n">runs per request</th><th class="n">average</th></tr><tr><td><code>SELECT … FROM items WHERE project_id = $1</code></td><td class="n hot">11</td><td class="n">0.9 ms</td></tr><tr><td><code>SELECT … FROM projects WHERE id = ANY($1)</code></td><td class="n">1</td><td class="n">0.4 ms</td></tr></table>` },
- { id: 'speed', means: ['amber', 'Most CPU goes to loading items for the overview. Fixing that frees the server for other requests.'], name: 'CPU', c: 'amber', s: 'One function uses a quarter of CPU',
-   body: how(fb('Test client') + ar + fb('your app') + ar + fb('Note the running function', 'every 10 ms', 1) + ar + fb('Share per function'),
-     'While requests run, we note which function is running every 10 ms. A function\'s share is how often it was seen. This is a separate run from timing, because it slows the app.') +
-     `<table><tr><th>Function</th><th class="n">550 items</th><th class="n">55k items</th></tr><tr><td><code>ItemRepository.ofProject</code></td><td class="n">24.5 %</td><td class="n hot">61 %</td></tr><tr><td><code>byTypeThenNumber</code></td><td class="n">14.2 %</td><td class="n">18 %</td></tr><tr><td><code>serializeItems</code></td><td class="n">6.8 %</td><td class="n">7 %</td></tr></table>` },
- { id: 'memory', means: ['green', 'Nothing to do now: the app uses 61 % of its memory limit at the highest point. Memory growth is the risk, not memory use.'], name: 'Memory use', c: 'green', s: '312 MB at most, within the limit',
-   body: how(fb('Test client') + ar + fb('your app, all its processes') + ar + fb('Linux memory counter', 'highest point per round', 1),
-     'Linux counts the memory of the whole container, so every worker process is included.') +
-     `<table><tr><th>Reading</th><th class="n">usual</th><th class="n">highest</th><th>Limit</th></tr><tr><td>Memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td>512 MB, never reached</td></tr><tr><td>CPU time per round</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td>no limit set</td></tr></table>` },
- { id: 'io', means: ['green', 'Nothing to do: only log lines are written, and the disk is never read during requests.'], name: 'Disk', c: 'green', s: '4 KB written per request (logs)',
-   body: how(fb('Test client') + ar + fb('your app') + ar + fb('Linux disk counter', 'bytes read and written', 1),
-     'Linux counts the bytes the container reads from and writes to disk. Reads from the memory cache count as zero.') +
-     `<table><tr><th>Data size</th><th class="n">read per request</th><th class="n">written per request</th></tr><tr><td>550 items</td><td class="n">0 B</td><td class="n">4.1 KB</td></tr><tr><td>55k items</td><td class="n">0 B</td><td class="n">4.3 KB</td></tr></table>` },
- { id: 'size', name: 'Build size', c: 'grey', s: 'Not checked: not a web project',
-   body: '<p>Not checked. Build size only applies when the build produces files for a browser, such as a <code>dist/</code> or <code>build/</code> folder.</p>' },
- { id: 'history', name: 'Earlier code', c: 'grey', s: 'Not checked: nobody asked',
-   body: '<p>Not checked. Ask to compare two versions, for example <code>main</code> and your branch, to see whether something got slower and in which commit.</p>' },
+     <p class="noise">Rounds differed by 2.4 %, so changes smaller than that are noise.</p>` },
+ { id: 'leaks', name: 'Memory growth', c: 'amber', st: 'Growing', s: 'Keeps rising with each request',
+   means: 'The app will run out of memory and restart after about 100,000 requests unless the growth stops.',
+   body: () => how('We start the app fresh twice, send the same requests in 10 rounds, free unused memory and read what is still held after each round.',
+       flow(['Fresh app', 'started twice'], ['Warm-up'], ['10 rounds of requests'], ['Free memory, read it', 'after every round', 1], ['Still rising?'])) +
+     `<table class="t"><tr><th>Run</th><th class="n">held after 10 rounds</th><th>Result</th></tr><tr><td>1</td><td class="n">+2.05 MB</td><td class="hot">keeps rising</td></tr><tr><td>2</td><td class="n">+2.08 MB</td><td class="hot">keeps rising</td></tr></table>` },
+ { id: 'db', name: 'Database', c: 'amber', st: 'Needs attention', s: 'Same query 11 times per request',
+   means: 'One query runs once per item instead of once per request, so the database gets busier as projects grow.',
+   body: () => how('Postgres counts every query. We clear the counts, send the requests, then read how often each query ran.',
+       flow(['Clear query counts', '', 1], ['Test client sends requests'], ['your app'], ['Postgres'], ['Read the counts', 'right after', 1])) +
+     `<table class="t"><tr><th>Query</th><th class="n">runs per request</th><th class="n">average</th></tr><tr><td><code>SELECT … FROM items WHERE project_id = $1</code></td><td class="n hot">11</td><td class="n">0.9 ms</td></tr><tr><td><code>SELECT … FROM projects WHERE id = ANY($1)</code></td><td class="n">1</td><td class="n">0.4 ms</td></tr></table>` },
+ { id: 'speed', name: 'CPU', c: 'amber', st: 'Needs attention', s: 'One function uses 61 % of CPU at 55k items',
+   means: 'Most CPU goes to loading items for the overview. Fixing that frees the server for other requests.',
+   body: () => how('While requests run, we note which function is running every 10 ms. A function\'s share is how often it was seen. This is a separate run from timing, because it slows the app.',
+       flow(['Test client'], ['your app'], ['Note the running function', 'every 10 ms', 1], ['Share per function'])) +
+     `<table class="t"><tr><th>Function</th><th class="n">550 items</th><th class="n">55k items</th></tr><tr><td><code>ItemRepository.ofProject</code></td><td class="n">24.5 %</td><td class="n hot">61 %</td></tr><tr><td><code>byTypeThenNumber</code></td><td class="n">14.2 %</td><td class="n">18 %</td></tr><tr><td><code>serializeItems</code></td><td class="n">6.8 %</td><td class="n">7 %</td></tr></table>` },
+ { id: 'memory', name: 'Memory use', c: 'moss', st: 'OK', s: '312 MB at most, limit 512 MB',
+   means: 'Nothing to do now: the app uses 61 % of its memory limit at the highest point. Memory growth is the risk, not memory use.',
+   body: () => how('Linux counts the memory of the whole container, so every worker process is included.',
+       flow(['Test client'], ['your app, all its processes'], ['Linux memory counter', 'highest point per round', 1])) +
+     `<table class="t"><tr><th>Reading</th><th class="n">usual</th><th class="n">highest</th><th>Limit</th></tr><tr><td>Memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td>512 MB, never reached</td></tr><tr><td>CPU time per round</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td>no limit set</td></tr></table>` },
+ { id: 'io', name: 'Disk', c: 'moss', st: 'OK', s: '4 KB written per request (logs)',
+   means: 'Nothing to do: only log lines are written, and the disk is never read during requests.',
+   body: () => how('Linux counts the bytes the container reads from and writes to disk. Reads from the memory cache count as zero.',
+       flow(['Test client'], ['your app'], ['Linux disk counter', 'bytes read and written', 1])) +
+     `<table class="t"><tr><th>Data size</th><th class="n">read per request</th><th class="n">written per request</th></tr><tr><td>550 items</td><td class="n">0 B</td><td class="n">4.1 KB</td></tr><tr><td>55k items</td><td class="n">0 B</td><td class="n">4.3 KB</td></tr></table>` },
+ { id: 'size', name: 'Build size', c: 'grey', st: 'Not checked', s: 'Not a web project',
+   body: () => '<p class="lead">Build size only applies when the build produces files for a browser, such as a <code>dist/</code> or <code>build/</code> folder.</p>' },
+ { id: 'history', name: 'Earlier code', c: 'grey', st: 'Not checked', s: 'Nobody asked to compare',
+   body: () => '<p class="lead">Ask to compare two versions, for example <code>main</code> and your branch, to see whether something got slower and in which commit.</p>' },
 ];
 const LIST = ['summary', ...ISSUES.map(i => i.id), ...AREAS.map(a => a.id)];
 
+/* ---------- views ---------- */
 const nav = document.getElementById('nav'), pane = document.getElementById('pane'), main = document.getElementById('main');
+const pill = i => `<span class="pill ${i.imp}">${i.impText.split(' ')[0]}</span>`;
 nav.innerHTML =
-  `<button class="item" data-id="summary"><span class="k">≡</span><b>Summary</b><small>What is wrong, in one page</small></button>` +
+  `<button class="item" data-id="summary"><b>Summary</b><small>What is wrong, in one page</small>${spark('latency', 'Response time rising')}</button>` +
   `<div class="group">Fix first</div>` +
-  ISSUES.map((i, n) => `<button class="item" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}<span class="imp ${i.imp}">${i.impText.split(' ')[0]}</span></b><small>${i.line}</small></button>`).join('') +
+  ISSUES.map((i, n) => `<button class="item fix" data-id="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><small>${i.hurts}</small>${pill(i)}</button>`).join('') +
   `<div class="group">Health check</div>` +
-  AREAS.map(a => `<button class="item ${a.c}" data-id="${a.id}"><span class="dot" aria-hidden="true"></span><b>${a.name}</b><small>${a.s}</small></button>`).join('') +
+  AREAS.map(a => `<button class="item" data-id="${a.id}"><b>${a.name}</b><small><span class="state ${a.c}">${a.st}.</span> ${a.s}</small>${spark(a.id, a.s)}</button>`).join('') +
   `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the list</p>`;
 
 const backBtn = '<button class="linkbtn back" data-back>Back to list</button>';
 function summary() {
   return `${backBtn}<h1>Your API gets 33 times slower as projects grow, and its memory never stops rising.</h1>
-  <h3 style="margin-top:0">Fix first</h3>
-  <ol class="fix">${ISSUES.map(i => `<li><button data-go="${i.id}"><b>${i.short}</b><span><em>${i.hurts}.</em> ${i.line}</span></button></li>`).join('')}</ol>
-  <h3>Health check</h3><div class="hgrid">${AREAS.map(a => `<button data-go="${a.id}"><span class="dot ${a.c}" aria-hidden="true"></span><b>${a.name}</b><small>${a.s}</small></button>`).join('')}</div>`;
+  <div class="hero gridpaper">${growthChart({ routes: ROUTES, focus: 'GET /overview' })}</div>
+  <p class="grammar"><span><i></i>measured</span><span><i class="d"></i>worked out from measurements</span><span><i class="r"></i>a limit users feel</span></p>
+  <h3>Fix first</h3>
+  <ol class="fixes">${ISSUES.map((i, n) => `<li><button data-go="${i.id}"><span class="k">${n + 1}</span><b>${i.short}</b><span class="d">${i.hurts}. ${i.line[0].toUpperCase() + i.line.slice(1)}.</span>${pill(i)}</button></li>`).join('')}</ol>
+  <h3>Health check</h3>
+  <div class="hgrid">${AREAS.map(a => `<button data-go="${a.id}">${spark(a.id, a.s)}<span class="state ${a.c}">${a.st}</span><b>${a.name}</b><small>${a.s}</small></button>`).join('')}</div>`;
 }
-function whyBlock(i) {
+function impact(i) {
   const w = i.why;
-  return `<section class="why ${i.imp}"><h3>Why this matters</h3><p><b>Who feels it:</b> ${w.who}</p><p><b>What happens:</b> ${w.what}</p><pre aria-label="How we worked it out">${w.math}</pre><small>${w.rule}</small></section>`;
+  return `<section class="impact" aria-label="Why this matters"><div class="top">
+    <div class="chart gridpaper">${i.chart()}</div>
+    <div class="say"><h3>Why this matters</h3><p class="who">${w.who}</p><p class="what">${w.what}</p></div></div>
+    <div class="math"><table aria-label="How we worked it out">${w.math.map(([a, b, n]) => `<tr><td>${a}</td><td class="r">${b}</td><td class="n">${n}</td></tr>`).join('')}
+    <tr class="res"><td>${w.res[0]}</td><td class="r">${w.res[1]}</td><td></td></tr></table>
+    <p class="rule"><b>Rated ${w.rule[0].toLowerCase()}:</b> ${w.rule[1]}</p></div></section>`;
 }
 function issue(i) {
-  const area = AREAS.find(a => a.id === i.area);
-  return `${backBtn}<h2>${i.title}</h2>
-  <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge sure">${i.sure}</span><span class="badge">${area.name}</span></div>
-  ${whyBlock(i)}
+  const area = AREAS.find(a => a.id === i.area), n = ISSUES.indexOf(i) + 1;
+  return `${backBtn}<div class="kicker">Fix ${n} of ${ISSUES.length}</div><h2>${i.title}</h2>
+  <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge">${i.sure}</span><span class="badge">${area.name}</span></div>
+  ${impact(i)}
   <dl class="rows">${i.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-  <div class="actions"><button class="try" data-try="${i.id}">Try this fix</button>${i.tryNote}</div>
+  <div class="actions"><button class="try" data-try="${i.id}">Try this fix</button><span>${i.tryNote}</span></div>
   <details class="more"><summary>Numbers behind this</summary><div>${i.more}</div></details>
   <p class="related">All ${area.name.toLowerCase()} numbers and how we measured them: ${go(area.id, area.name)}</p>`;
 }
 function area(a) {
   const mine = ISSUES.filter(i => i.area === a.id);
-  return `${backBtn}<h2>${a.name}</h2><p class="lead">${a.s}.</p>${a.means ? `<p class="means ${a.means[0]}"><b>What this means for your users</b>${a.means[1]}</p>` : ''}${a.body}
+  return `${backBtn}<div class="kicker"><span class="state ${a.c}">${a.st}</span></div><h2>${a.name}</h2><p class="lead">${a.s}.</p>
+  ${a.means ? `<p class="means ${a.c}">${a.means}</p>` : ''}${a.body()}
   ${mine.length ? `<p class="related">What to fix here: ${mine.map(i => go(i.id, i.short)).join(', ')}</p>` : ''}`;
 }
 function show(id, focus) {
@@ -285,18 +430,21 @@ main.addEventListener('scroll', () => { tip?.remove(); tip = null; });
 const dr = document.getElementById('drawer');
 document.getElementById('how').onclick = () => dr.classList.add('open');
 document.getElementById('close').onclick = () => dr.classList.remove('open');
-// Agent column: same trials and chat as the trial page, so you can talk to the agent without leaving the report.
-const TRIALS = [{ n: 1, issue: 'i3', state: 'done', note: 'Done: 6 % faster, tests pass',
+
+/* ---------- agent column: same trials and chat as the trial page ---------- */
+// Result glyph: the 95 % range of the speed change against zero; right of zero is faster.
+const rangeGlyph = (lo, hi) => { const X = p => 50 + p * 4; return `<svg viewBox="0 0 100 30" role="img" aria-label="${lo} to ${hi} percent faster"><line x1="50" y1="6" x2="50" y2="24" class="s-grey" stroke-width="1"/><line x1="${X(lo)}" y1="15" x2="${X(hi)}" y2="15" class="s-moss" stroke-width="5" stroke-linecap="round"/><text x="${X(hi) + 5}" y="19" style="fill:var(--moss);font-weight:600">+${Math.round((lo + hi) / 2)} %</text></svg>`; };
+const TRIALS = [{ n: 1, issue: 'i3', state: 'done', note: 'Faster, all 214 tests pass', lo: 4, hi: 8,
   chat: [['a', 'I split each id once before sorting. GET /items is 6 % faster (95 % range 4–8 %), noise 1.1 %. All 214 tests still pass.']] }];
 let cur = 1;
 const ag = document.getElementById('agent'), ab = document.getElementById('abody'), atog = document.getElementById('atog');
 function agent() {
   document.getElementById('acount').textContent = TRIALS.filter(x => x.state === 'run').length || '';
-  const t = TRIALS.find(x => x.n === cur), iss = t && ISSUES.find(i => i.id === t.issue);
-  ab.innerHTML = `<div class="trials">${TRIALS.map(x => `<button class="tr" data-trial="${x.n}" aria-current="${x.n === cur}"><span class="st ${x.state}" aria-hidden="true"></span><span>Trial ${x.n}: ${ISSUES.find(i => i.id === x.issue).short}</span><small>${x.note}</small></button>`).join('')}</div>` +
-    (t ? `<div class="thead"><span>Chat with the agent of trial ${t.n}</span><a href="trial.html">Open trial page</a></div>
-    <div class="msgs" aria-live="polite">${t.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
-    <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${t.n}"><button>Send</button></form>`
+  const tr = TRIALS.find(x => x.n === cur);
+  ab.innerHTML = `<div class="trials">${TRIALS.map(x => `<button class="tr" data-trial="${x.n}" aria-current="${x.n === cur}"><b>Trial ${x.n}: ${ISSUES.find(i => i.id === x.issue).short}</b><small>${x.state === 'run' ? '<span class="running" aria-hidden="true"></span>' : ''}${x.note}</small>${x.state === 'done' ? rangeGlyph(x.lo, x.hi) : ''}</button>`).join('')}</div>` +
+    (tr ? `<div class="thead"><span>Chat with the agent of trial ${tr.n}</span><a href="trial.html">Open trial page</a></div>
+    <div class="msgs" aria-live="polite">${tr.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
+    <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${tr.n}"><button>Send</button></form>`
       : `<p class="empty">No trials yet. Press <b>Try this fix</b> on an issue: an agent tries it on its own branch, measures again, and you can chat with it here.</p>`);
   ab.querySelector('.msgs')?.scrollTo(0, 1e6);
 }
@@ -305,14 +453,14 @@ atog.onclick = () => openAgent(!ag.classList.contains('open'));
 ab.addEventListener('click', e => { const b = e.target.closest('[data-trial]'); if (b) { cur = +b.dataset.trial; agent(); } });
 ab.addEventListener('submit', e => {
   e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
-  const t = TRIALS.find(x => x.n === cur); t.chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']); agent();
+  TRIALS.find(x => x.n === cur).chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']); agent();
 });
 pane.addEventListener('click', e => {
   const b = e.target.closest('[data-try]'); if (!b) return;
-  let t = TRIALS.find(x => x.issue === b.dataset.try);
-  if (!t) TRIALS.push(t = { n: TRIALS.length + 1, issue: b.dataset.try, state: 'run', note: 'Running: measuring the base, round 2 of 7',
+  let tr = TRIALS.find(x => x.issue === b.dataset.try);
+  if (!tr) TRIALS.push(tr = { n: TRIALS.length + 1, issue: b.dataset.try, state: 'run', note: 'Measuring the base, round 2 of 7',
     chat: [['a', 'Started on its own branch. I will change the code, run the tests, then measure base, change and a control in turn. Ask me anything while it runs.']] });
-  cur = t.n; openAgent(true); agent();
+  cur = tr.n; openAgent(true); agent();
 });
 agent();
 show(location.hash.slice(1) || 'summary');

@@ -276,6 +276,16 @@ folded) → All measurements (tabs, each with its "How we measured this" diagram
 ceiling) is shown in plain words with a click-to-explain definition. The scorecard and tile states of
 §7.1 become the Health check lines (same rules, plain wording: "Slows down a lot as data grows").
 
+**Visual language.** Charts carry the report; decoration does not. One grammar everywhere: a solid
+line is measured, a dashed line is worked out from measured numbers by the arithmetic printed under it,
+a red line is a limit users feel (1-second wait, memory limit). The summary opens on a time-vs-data-size
+chart with routes labelled at their line ends ("Large projects wait here"). Each issue's "Why this
+matters" pairs an impact chart (latency vs the 1 s line; memory carried to the limit; CPU now vs after
+the fix) with who feels it and the math. The left list and the Health check use word-sized sparklines
+of each area's evidence instead of colour dots, with a state word for colour-blind readers. Type is
+IBM Plex Sans and Plex Mono (OFL), embedded as base64 so the report stays offline (~100 KB). Charts
+are generated SVG from `report.json`; the line draw-in on load respects reduced motion.
+
 **Agent column (kept from v1 trials).** A third column on the right, folded to a narrow rail by
 default with a badge for running trials. Open, it lists this run's trials (state dot, one-line status)
 and the chat with the selected trial's agent, the same chat the trial page has (§6), plus "Open trial
