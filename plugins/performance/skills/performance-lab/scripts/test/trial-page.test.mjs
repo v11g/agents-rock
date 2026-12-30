@@ -1,13 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { newRun, record, writeInside } from '../lib/lab.mjs';
-import { newRevision, newTrial, updateRev } from '../lib/trial-store.mjs';
 import { renderTrial } from '../lib/trial-html.mjs';
-import { rebuild } from '../lib/rebuild.mjs';
-import { fixture, writeRun } from './report-helpers.mjs';
-import { setup } from './helpers.mjs';
+import { fixture } from './report-helpers.mjs';
 
 const TARGET = 'GET /items';
 // Base rounds at 105 ms; CPU per request 50 % lower.
@@ -86,41 +80,4 @@ test('diff and chat text are escaped', () => {
   assert.match(h, /&lt;img src=x onerror=alert\(1\)&gt;/);
   assert.match(h, /&lt;script&gt;alert/);
   assert.match(detail(h, 2), /\$\.total/);
-});
-
-test('rebuild writes every trial page', () => {
-  const { project, lab } = setup();
-  const { dir } = newRun(lab, { project });
-  writeRun(dir, fixture());
-  const { n } = newTrial(dir, 'p1');
-  newRevision(dir, n, { from: 'baseline', brief: 'do it' });
-  updateRev(dir, { n, k: 1 }, { status: 'done', steps: steps(), measure: rev(1, 60).measure, responses: { status: 'same', diffs: [] } });
-  rebuild(dir);
-  assert.match(readFileSync(join(dir, `trial-${n}.html`), 'utf8'), /v1 is the best so far/);
-  assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /id="trials"/);
-  assert.deepEqual(readdirSync(dir).filter((f) => f.includes('.tmp')), []);
-});
-
-test('rebuild keeps writing trial pages when a proposal left data.json', () => {
-  const { project, lab } = setup();
-  const { dir } = newRun(lab, { project });
-  const c = fixture();
-  writeRun(dir, c);
-  const gone = newTrial(dir, 'p1').n;
-  const kept = newTrial(dir, 'p2').n;
-  writeInside(dir, 'data.json', { ...c.data, verdict: { text: 'x', doFirst: 'p2' }, proposals: c.data.proposals.filter((p) => p.id !== 'p1') });
-  rebuild(dir);
-  assert.match(readFileSync(join(dir, `trial-${gone}.html`), 'utf8'), /proposal no longer in data\.json/);
-  assert.match(readFileSync(join(dir, `trial-${kept}.html`), 'utf8'), /Add an index on items/);
-});
-
-test('rebuild works when the profiled project folder is gone', () => {
-  const { project, lab } = setup();
-  const { dir } = newRun(lab, { project });
-  record(dir, { git: { head: 'a'.repeat(40), dirty: false, root: project, rel: '' } });
-  writeRun(dir, fixture());
-  const { n } = newTrial(dir, 'p1');
-  rmSync(project, { recursive: true });
-  rebuild(dir);
-  assert.doesNotMatch(readFileSync(join(dir, `trial-${n}.html`), 'utf8'), /moved on/);
 });

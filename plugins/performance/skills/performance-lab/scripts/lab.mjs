@@ -15,7 +15,7 @@ import { timing } from './lib/timing.mjs';
 const USAGE = 'usage: lab.mjs init <project> [--scope <folder>] [--from <runId>] | config <runDir> '
   + '| up <runDir> [--allow-host-reach] [--allow-build-network] [--keep] | seed <runDir> [--keep] -- <argv…> '
   + '| seed-api <runDir> <seed.json> [--keep] | seed-record <runDir> --scale N (--items K --seconds S | --skip <reason>) '
-  + '| profile <runDir> --scale N [--runs K] [--keep] | timing <runDir> --scale N [--windows K] [--keep] | check <runDir> | report <runDir> | down <runDir> | sweep';
+  + '| profile <runDir> --scale N [--runs K] [--keep] | timing <runDir> --scale N [--windows K] [--keep] | check <runDir> | report <runDir> [--json] | down <runDir> | sweep';
 
 const OPTIONS = { scope: { type: 'string' }, from: { type: 'string' } };
 const KEEP = { keep: { type: 'boolean' } };
@@ -81,7 +81,10 @@ function scaled(args, work, count) {
 }
 
 const COMMANDS = { init, config, up: upCmd, seed: seedCmd, 'seed-api': seedApiCmd, 'seed-record': recordCmd, profile: (args) => scaled(args, profile, 'runs'), timing: (args) => scaled(args, timing, 'windows'),
-  check: ([runDir]) => checkRun(runDir), report: ([runDir]) => reportRun(runDir), down: downCmd, sweep: sweepCmd };
+  check: ([runDir]) => checkRun(runDir), report: (args) => {
+    const { values, positionals } = parse(args, { json: { type: 'boolean' } }, 1);
+    return reportRun(positionals[0], values);
+  }, down: downCmd, sweep: sweepCmd };
 
 try {
   const [cmd, ...rest] = process.argv.slice(2);

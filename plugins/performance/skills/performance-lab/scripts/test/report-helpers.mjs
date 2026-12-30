@@ -1,7 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkData } from '../lib/check.mjs';
-import { writeInside } from '../lib/lab.mjs';
+import { newRun, record, writeInside } from '../lib/lab.mjs';
+import { setup } from './helpers.mjs';
+import { limits } from './model-helpers.mjs';
+
+let last;
 
 const ep = (p95, failRate = 0) => ({ count: 100, ok: 100, failed: 0, cancelled: 0, failRate, rps: 60, p50: p95 / 2, p95, p99: p95 * 2 });
 const fn = (name, [file, line], share) => ({ name, file, line, share, selfShare: share / 2, self: 1, total: 2 });
@@ -9,7 +13,7 @@ const at = (scale, p95, extra) => ({ scale, cpuSeconds: 10, timeKind: 'cpu', hid
   functions: [fn('loadAll', ['src/items.js', 42], 0.4), fn('sortIds', ['src/sort.js', 7], 0.1)],
   endpoints: { 'GET /items': ep(p95), 'POST /pay': ep(0, 0.8) }, queries: [{ query: 'SELECT * FROM items', share: 0.2 }], ...extra });
 
-const timed = (p95) => ({ windows: [{ resources: null }], summary: { routes: { 'GET /items': ep(p95) }, excluded: ['POST /pay'] } });
+const timed = (p95) => ({ windows: [{ resources: null }], limits: limits(), summary: { routes: { 'GET /items': ep(p95) }, excluded: ['POST /pay'] } });
 
 const cpu = { id: 'p1', dimension: 'latency', title: 'Cache the item list', change: { kind: 'cache' }, where: [{ file: 'src/items.js', line: 42 }],
   evidence: [{ ref: 'fn:1:src/items.js:42', note: 'loadAll takes 40% of CPU' }, { ref: 'route:1:GET /items', note: 'GET /items is slow' }],
@@ -58,4 +62,14 @@ export function writeRun(dir, c) {
   for (const [s, f] of Object.entries(c.findings)) writeInside(dir, `findings/${s}.json`, f);
   for (const [s, t] of Object.entries(c.timing)) writeInside(dir, `timing/${s}.json`, t);
   for (const [s, r] of Object.entries(c.scales)) writeInside(dir, `scales/${s}.json`, r);
+}
+
+// The fixture written as a real run folder in a fresh lab; over: extra run.json fields. A `from` run joins the same lab.
+export function profiled(c, over = {}) {
+  const { project, lab } = over.from ? last : (last = setup());
+  const { id, dir } = newRun(lab, { project, from: over.from });
+  const { emulated, isolation, hostReach, allowBuildNetwork, build } = c.run;
+  record(dir, { emulated, isolation, hostReach, allowBuildNetwork, build });
+  writeRun(dir, c);
+  return { id, dir, lab };
 }

@@ -69,9 +69,9 @@ test('try on node-sqlite runs v1 to done and the report shows the trial', { skip
     const v1 = () => readJson(join(dir, 'applied', '1', 'v1.json'));
     for (let i = 0; i < 4000 && !['done', 'failed'].includes(v1().status); i++) await new Promise((r) => setTimeout(r, 250));
     assert.equal(v1().status, 'done', v1().error);
-    const trial = readFileSync(join(dir, 'trial-1.html'), 'utf8');
-    assert.match(trial, /perf\/1-count-faster-v1/);
-    assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /trial-1|Count faster/);
+    const [trial] = readJson(join(dir, 'report.json')).trials;
+    assert.match(trial.tries[0].diff, /\S/);
+    assert.match(readFileSync(join(dir, 'applied/1/v1.json'), 'utf8'), /perf\/1-count-faster-v1/);
   } finally {
     await bridge(['stop', dir]); // before the lab folder goes
   }

@@ -35,10 +35,9 @@ test('init with --from then report shows the comparison', () => {
   writeRun(second.runDir, slower);
   const r = cli('report', second.runDir);
   assert.equal(r.status, 0, r.err);
-  const html = readFileSync(join(second.runDir, 'report.html'), 'utf8');
-  assert.match(html, new RegExp(`Compared with ${first.run}`));
-  assert.match(html, /GET \/items/);
-  assert.match(html, /fixed threshold|not measured/);
+  const { compare } = JSON.parse(readFileSync(join(second.runDir, 'report.json'), 'utf8'));
+  assert.equal(compare.from, first.run);
+  assert.deepEqual(compare.rows.map((x) => [x.endpoint, x.p95After, x.noise]), [['GET /items', 20, false]]);
   assert.ok(existsSync(join(second.runDir, 'summary.md')));
 });
 
