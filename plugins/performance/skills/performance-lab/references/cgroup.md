@@ -22,7 +22,7 @@ A 64 MiB write to `/tmp` (on the overlay), same result in both images for the di
 |-------|----------------------|
 | `dd ... oflag=direct` | yes, at once |
 | buffered, read right away (node image only) | no |
-| buffered, after `sync` (node image only) | yes |
+| buffered, after `sync` and a 2 s wait (node image only) | yes |
 
 So overlayfs does not hide writes, but a buffered write is counted only once the kernel flushes it
 to disk. A window that ends before the flush misses it.
@@ -39,6 +39,8 @@ Adding `wbytes=` across devices gives about 128 MiB for a 64 MiB write. The larg
 matches the real size here.
 
 ## Consequences
+
+Decided in the plan; not measured in this spike.
 
 1. **`memory.peak` is not reset.** On kernel 6.12 or later a reset is local to the file descriptor
    that wrote it, so a separate `docker exec` cannot reset it. Every window recreates the app

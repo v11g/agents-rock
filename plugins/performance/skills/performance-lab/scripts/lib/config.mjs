@@ -36,9 +36,12 @@ const REQUEST = {
   name: [str, true], method: [str, true], path: [str, true], weight: [(v) => num(v) && v > 0, true],
   body: [() => true, false], headers: [obj, false], expect: [(v) => list(v, num), false],
 };
+const LIMITS = ['maxMemory', 'maxCpu', 'maxRead', 'maxWrite'];
 const WORKLOAD = {
   target: [str, true], seconds: [(v) => num(v) && v > 0, true], clients: [(v) => num(v) && v > 0, true],
   requests: [(v) => Array.isArray(v) && v.length > 0 && list(v, (r) => check(r, REQUEST, 'requests') && true), true],
+  // An unknown key is refused: a misspelt limit would silently never be checked.
+  limits: [(v) => obj(v) && Object.entries(v).every(([k, x]) => LIMITS.includes(k) && num(x) && x > 0), false],
 };
 
 export function validateSandbox(o) {
@@ -59,5 +62,6 @@ export function applyConfig(runDir) {
   const python = sandbox.runtime === 'python' ? { python: pythonLaunch(sandbox) } : {};
   if (sandbox.runtime === 'python') checkRequirements(run.project);
   if (sandbox.runtime === 'node' && !sandbox.dockerfile) checkPackages(run.project);
-  writeInside(dir, 'scenario.json', { ...scenario, sandbox: { ...sandbox, ...python }, workload });
+  writeInside(dir, 'scenario.json', { ...scenario, sandbox: { ...sandbox, ...python }, workload,
+    limits: workload.limits });
 }
