@@ -1,23 +1,10 @@
 // Pure: the checked run as one card per measurement area. Script rules decide every state.
 import { TEXT } from './model-text.mjs';
-import { figure, memory, io } from './model-resources.mjs';
+import { figure, speed, memory, io } from './model-resources.mjs';
 
 // Objects keyed by scale iterate in ascending scale order.
 const DIMENSION = { leaks: 'leak' };
-const HOT = 0.1;
 const GROWTH = 2;
-
-function speed({ findings }) {
-  const seen = Object.values(findings).filter((f) => !f.profileMissing);
-  if (!seen.length) return { state: 'unavailable', headline: 'No CPU profile was read', spark: [], figures: [] };
-  const top = (f) => f.functions.reduce((a, b) => (b.share > a.share ? b : a), { share: 0 });
-  const worst = seen.map(top).reduce((a, b) => (b.share > a.share ? b : a));
-  const state = worst.share >= HOT ? 'attention' : 'ok';
-  const pct = Math.round(worst.share * 100);
-  return { state, spark: seen.map((f) => Math.round(top(f).share * 100)),
-    headline: state === 'ok' ? 'No function stands out' : `${worst.name} uses ${pct} % of CPU`,
-    figures: worst.name ? [figure(`CPU share of ${worst.name}`, pct, '%')] : [] };
-}
 
 // Each route's p95 at the largest scale over its p95 at the smallest; unread when either is missing.
 function growth(timing) {
@@ -51,7 +38,8 @@ function latency({ timing }) {
     figure(`${worst.name}, slowest 1 in 20 at ${worst.hi}×`, worst.b, 'ms')] : [];
   if (left) figures.push(figure('Routes left out for failures', excluded.length, ''));
   return { state, headline, figures, means: left ? 'excluded' : state,
-    spark: all.map((t) => t.summary.pooled?.p95).filter(Number.isFinite) };
+    // Pooled p95 includes excluded routes' requests, so an exclusion leaves no line.
+    spark: left ? [] : all.map((t) => t.summary.pooled?.p95).filter(Number.isFinite) };
 }
 
 const DB_HEADLINE = {
@@ -77,7 +65,11 @@ function database({ findings, scenario }) {
   if (calls >= 3) state = 'n+1';
   if (!scenario.sandbox?.postgres) state = 'not run';
   const round = (x) => Math.round(x * 10) / 10;
+  // A script run records no queries: nothing was counted, whatever the list says.
+  const script = scenario.sandbox?.kind === 'script' && state !== 'not run';
+  if (script) state = 'unavailable';
   const headline = DB_HEADLINE[state](round(calls), Math.round(share * 100));
+  if (script) return { state, headline, spark: [], figures: [], means: 'script' };
   if (state === 'not run') return { state, headline, spark: [], figures: [] };
   return { state, headline, spark: scales.map((f) => most(f.queries, 'callsPerRequest')).filter((v) => v !== null).map(round),
     figures: [figure('Most runs of one query per request', calls === null ? null : round(calls), ''),

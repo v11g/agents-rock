@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { areas } from '../lib/model-areas.mjs';
-import { byId, ctx, found, summed, timed } from './model-helpers.mjs';
+import { byId, ctx, found, limits, summed, timed } from './model-helpers.mjs';
 
 test('areas come in a fixed order; unbuilt ones are not run; issues follow the proposal dimension', () => {
   const proposals = [{ id: 'p1', dimension: 'leak' }, { id: 'p2', dimension: 'latency' }];
@@ -61,4 +61,34 @@ test('database: not run without postgres, n+1 at 3 calls, attention at 20 % of r
   assert.equal(db([]).state, 'ok');
   assert.equal(db([{ share: null, callsPerRequest: null }]).state, 'unavailable');
   assert.equal(byId(ctx({ findings: {} })).database.state, 'unavailable');
+});
+
+test('database: a script run counts no queries, so it is never ok', () => {
+  const sandbox = { kind: 'script', postgres: {} };
+  const scenario = { sandbox };
+  const a = byId(ctx({ scenario })).database;
+  assert.deepEqual([a.state, a.means], ['unavailable', 'Queries are counted for server apps only.']);
+});
+
+test('speed: a profile missing at any scale is unavailable unless another scale is hot', () => {
+  const gone = found({ functions: [], profileMissing: 'app exited' });
+  const hot = found({ functions: [{ name: 'loadAll', share: 0.61 }] });
+  const speed = (first) => byId(ctx({ findings: { 1: first, 100: gone } })).speed.state;
+  assert.deepEqual([speed(found()), speed(hot)], ['unavailable', 'attention']);
+});
+
+test('speed: a CPU limit exceeded at any scale is a regression that names the limit', () => {
+  const over = limits({ cpu: { state: 'exceeded', worst: 3 } });
+  const timing = { 1: timed(1), 100: timed(1, { limits: over }) };
+  const scenario = { sandbox: {}, limits: { maxCpu: 2 } };
+  const a = byId(ctx({ timing, scenario })).speed;
+  assert.equal(a.state, 'regression');
+  assert.match(a.headline, /more CPU than your limit of 2 cores/);
+  assert.match(a.means, /CPU/);
+});
+
+test('latency: an excluded route leaves no spark line', () => {
+  const summary = summed(100, ['POST /pay']);
+  const bad = timed(100, { summary });
+  assert.deepEqual(byId(ctx({ timing: { 1: timed(100), 100: bad } })).latency.spark, []);
 });

@@ -7,7 +7,8 @@ export const TEXT = {
     means: {
       attention: 'Much of the CPU goes to a few functions. Fixing them frees the server for other requests.',
       ok: 'Nothing to do: no single function of yours takes a large share of the CPU.',
-      unavailable: 'The CPU profile could not be read, so we do not know where CPU time goes.',
+      regression: 'The app uses more CPU than you allow, so it can be slowed down while users wait.',
+      unavailable: 'A CPU profile could not be read, so we do not know where all the CPU time goes.',
     },
     method: { probe: 'A profiler inside your app', steps: ['A test client sends requests to your app.', 'We note which function is running, many times a second.',
       'A function\'s share is how often it was seen. This run is separate from timing, because noting slows the app.'] },
@@ -42,7 +43,7 @@ export const TEXT = {
       unavailable: 'Disk traffic could not be read in full, so we do not know how much requests use the disk.',
     },
     method: { probe: 'The Linux disk counter', steps: ['A test client sends requests to your app.', 'Linux counts the bytes the container reads from and writes to disk. Reads from the memory cache count as zero.',
-      'Writes count once the kernel flushes them to disk, so a short round can miss buffered writes.'] },
+      'Writes are counted when Linux actually saves them to disk, so a short window can miss writes still in memory.'] },
   },
   database: {
     name: 'Database',
@@ -51,6 +52,7 @@ export const TEXT = {
       attention: 'One query takes a large part of each request, so making it faster makes the request faster.',
       ok: 'Nothing to do: no query repeats within a request or takes a large part of it.',
       unavailable: 'The query counts could not be read, so we do not know how the database is used.',
+      script: 'Queries are counted for server apps only.',
       'not run': 'This app has no Postgres database in the run, so there was nothing to count.',
     },
     method: { probe: 'The query counter in Postgres', steps: ['We clear the query counts in Postgres.', 'A test client sends requests to your app.',

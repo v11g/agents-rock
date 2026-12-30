@@ -27,6 +27,13 @@ test('memory and io: an exceeded limit is a regression, a partly unread limit is
 test('method notes: the memory peak includes start-up, disk writes count once flushed', () => {
   const got = byId(ctx());
   assert.match(got.memory.method.steps.join(' '), /includes start-up/);
-  assert.match(got.io.method.steps.join(' '), /once the kernel flushes them.*miss/);
+  assert.match(got.io.method.steps.join(' '), /Writes are counted when Linux actually saves them to disk.*miss/);
   assert.match(got.memory.headline, /312 MB at most, no limit set/);
+});
+
+test('memory and io: a whole scale without a reading is unavailable, even with no limit', () => {
+  const windows = [{ resources: null }];
+  const blankScale = timed(1, { windows });
+  const got = byId(ctx({ timing: { 1: timed(1), 100: blankScale } }));
+  assert.deepEqual([got.memory.state, got.io.state], ['unavailable', 'unavailable']);
 });
