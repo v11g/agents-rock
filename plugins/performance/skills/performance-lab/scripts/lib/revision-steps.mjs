@@ -1,15 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { git } from './git.mjs';
-import { writeInside } from './lab.mjs';
+import { openRun, writeInside } from './lab.mjs';
 import { readTrial, updateTrial } from './trial-store.mjs';
-import { open, tdir } from './trial-paths.mjs';
-import { compare, side, trialTarget } from './trial-numbers.mjs';
-import { compareResponses } from './trial-responses.mjs';
+import { open, read, tdir } from './trial-paths.mjs';
+import { trialTarget } from './trial-numbers.mjs';
+import { compareResponses, responseMask } from './trial-responses.mjs';
 import { addWorktree, commitAll, diffOf } from './worktree.mjs';
-import { openSource } from './remeasure.mjs';
+import { checkResponses, openSource } from './remeasure.mjs';
 import { runClaude, EDIT_ARGS } from './claude.mjs';
-import { baseline, measured } from './revision-base.mjs';
+import { baseWorktree } from './revision-base.mjs';
+import { buildRefImage, REF_OVERRIDE } from './ref-image.mjs';
+import { runRounds } from './rounds.mjs';
+import { decide, goalOf, metricOf } from './trial-engine.mjs';
 import { append, opened, out, save, spawned } from './revision-job.mjs';
 
 const EDIT_MIN = 20;
@@ -43,22 +46,50 @@ export async function edit(job) {
 const sourceOpts = (job) => ({ scale: job.trial.scale, signal: job.signal, onSpawn: (pid) => spawned(job, pid),
   onRun: (id) => opened(job, id), log: (text) => out(job, text) });
 
-// The baseline first (once per run and scale), then the revision's own sandbox.
-export async function sandbox(job) {
-  job.base = await job.ctx.once(`${job.run.id}:${job.trial.scale}`, () => baseline(job, sourceOpts(job)));
-  if (!job.trial.target) job.trial = updateTrial(job.runDir, job.at.n, { target: trialTarget(job.proposal, job.base.runs) });
-  job.child = await openSource(job.runDir, job.wt, sourceOpts(job));
+// One side fell back to the generic image (e.g. its Dockerfile failed offline).
+function sameImages(dir) {
+  const { build, refBuild } = openRun(dir).run;
+  if (build?.dockerfile !== refBuild?.dockerfile) {
+    throw new Error('the base and this try built different images — the result would compare the images, not your change');
+  }
 }
 
-export async function measure(job) {
-  job.runs = await measured(job.child);
+// The candidate's sandbox (its answers checked), the reference image beside it, then the reference answers twice for the mask.
+// The child is downed by runRevision once the measure step ends, also on failure.
+export async function sandbox(job) {
+  job.goal = goalOf(job.proposal);
+  const summary = () => read(open(job.runDir).dir, `timing/${job.trial.scale}.json`).summary;
+  if (!job.trial.target) job.trial = updateTrial(job.runDir, job.at.n, { target: trialTarget(job.proposal, summary()) });
+  job.child = await openSource(job.runDir, job.wt, sourceOpts(job));
+  await buildRefImage(job.child, await job.ctx.once(`${job.run.id}:wt`, () => baseWorktree(job.runDir)));
+  sameImages(job.child.dir);
+  const ref = [await checkResponses(job.child, REF_OVERRIDE), await checkResponses(job.child, REF_OVERRIDE)];
+  job.responses = compareResponses(ref[0] ?? undefined, ref[0] && responseMask(...ref), job.child.responses ?? undefined);
 }
+
+// Seven rounds; one extension to 21 when the result is close to the bar, never more.
+export async function measure(job) {
+  const { goal, child } = job;
+  const opts = { goal, target: job.trial.target, seed: job.at.n * 100 + job.at.k, cpu: Boolean(job.proposal.ceiling) };
+  job.windows = [];
+  if (goal !== 'speed' && openRun(child.dir).scenario.sandbox.kind === 'script') {
+    job.measure = { goal, target: opts.target, verdict: 'inconclusive', reason: 'memory and I/O are measured for server apps only' };
+    return;
+  }
+  job.windows = await runRounds(child, { rounds: 7, seed: opts.seed });
+  job.measure = decide(job.windows, opts);
+  if (!job.measure.extend) return;
+  job.windows.push(...await runRounds(child, { rounds: 14, seed: opts.seed, from: 8 }));
+  job.measure = decide(job.windows, opts);
+}
+
+// The counted windows, compact, for the rounds chart.
+const compact = (windows, target) => windows.filter((x) => x.round > 0).map(({ round, role, w }) => ({ round, role,
+  p50: metricOf('speed', target)(w), memoryPeak: w.resources?.memoryPeak ?? null, cpuMsPerRequest: w.resources?.cpuMsPerRequest ?? null }));
 
 export async function record(job) {
   const { commit, files } = await commitAll(job.wt, `perf: ${job.trial.slug} v${job.at.k}`);
   if (!commit) throw new Error('the worker changed no file');
   writeInside(open(job.runDir).dir, `applied/${job.at.n}/v${job.at.k}.diff`, await diffOf(job.wt, job.start));
-  const t = job.trial.target;
-  save(job, { commit, diff: { files }, runs: job.runs, measure: compare(side(job.base.runs, t), side(job.runs, t)),
-    responses: compareResponses(job.base.responses ?? undefined, job.base.mask, job.child.responses ?? undefined) });
+  save(job, { commit, diff: { files }, measure: job.measure, responses: job.responses, rounds: compact(job.windows, job.trial.target) });
 }

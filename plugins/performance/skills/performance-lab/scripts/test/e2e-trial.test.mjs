@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { record, writeInside } from '../lib/lab.mjs';
 import { gitState } from '../lib/git.mjs';
 import { addWorktree, commitAll, removeWorktree } from '../lib/worktree.mjs';
-import { closeChild, measureChild, openSource } from '../lib/remeasure.mjs';
+import { closeChild, openSource } from '../lib/remeasure.mjs';
 import { cli, readJson } from './helpers.mjs';
 import { cli as bridge } from './bridge-helpers.mjs';
 import { NODE, hasDocker, labRun, ok } from './e2e-helpers.mjs';
@@ -30,7 +30,7 @@ function profiledRun(t) {
   return { dir, head: gitState(project).head };
 }
 
-test('a revision of node-sqlite measures three windows against its own run', { skip, timeout: 900e3 }, async (t) => {
+test('a revision of node-sqlite opens as a child run with its seeds replayed', { skip, timeout: 900e3 }, async (t) => {
   const { dir, head } = profiledRun(t);
   const wt = await addWorktree(dir, { name: '1-count-v1', branch: 'perf/1-count-v1', start: head });
   const server = join(wt, 'server.js');
@@ -38,9 +38,6 @@ test('a revision of node-sqlite measures three windows against its own run', { s
   assert.deepEqual((await commitAll(wt, 'v1')).files, ['server.js']);
   const child = await openSource(dir, wt, { scale: 1 });
   try {
-    const runs = await measureChild(child, { runs: 3 });
-    assert.equal(runs.length, 3);
-    for (const r of runs) assert.ok(r.endpoints.count.ok > 0 && r.endpoints.count.failed === 0, JSON.stringify(r.endpoints));
     assert.deepEqual(child.responses, [{ name: 'count', status: 200, body: '25' }], 'seeds replayed before the check');
   } finally {
     assert.equal((await closeChild(child)).down, true);

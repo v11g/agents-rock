@@ -2,9 +2,8 @@ import { cpSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkScale, insideDir, newRun, openRun, record, writeInside } from './lab.mjs';
 import { compose, withDocker } from './docker.mjs';
-import { must, up } from './sandbox.mjs';
+import { must, startApp, up } from './sandbox.mjs';
 import { seed, seedApi, seedSteps } from './seed-record.mjs';
-import { profile } from './measure.mjs';
 import { down } from './teardown.mjs';
 import { stopPid } from './pids.mjs';
 
@@ -21,7 +20,7 @@ function newChild(parentRunDir, sourceDir, opts) {
   for (const f of ['seeds', 'scales']) {
     if (existsSync(join(lab, 'runs', run.id, f))) cpSync(join(lab, 'runs', run.id, f), join(dir, f), { recursive: true });
   }
-  return { id, dir, scale: opts.scale, opts, responses: null };
+  return { id, dir, scale: opts.scale, opts, responses: null, allowBuildNetwork: run.allowBuildNetwork };
 }
 
 async function replay(child) {
@@ -49,10 +48,12 @@ async function check(child) {
 export async function openSource(parentRunDir, sourceDir, opts) {
   checkScale(opts.scale);
   const child = newChild(parentRunDir, sourceDir, opts);
+  // The parent's network rule, so the candidate and the reference image build alike.
+  const upOpts = { ...KEEP, allowBuildNetwork: child.allowBuildNetwork };
   try {
     await withDocker(dockerOpts(opts), async () => {
       opts.log?.('starting the sandbox');
-      await up(child.dir, KEEP);
+      await up(child.dir, upOpts);
       await replay(child);
       child.responses = await check(child);
     });
@@ -63,10 +64,12 @@ export async function openSource(parentRunDir, sourceDir, opts) {
   }
 }
 
-export async function measureChild(child, { runs }) {
-  child.opts.log?.(`measuring ${runs} windows`);
-  const out = await withDocker(dockerOpts(child.opts), () => profile(child.dir, child.scale, { runs, ...KEEP }));
-  return out.runs;
+// The response check again, after recreating the app from the override's image (compose-ref.json: the reference).
+export function checkResponses(child, override) {
+  return withDocker(dockerOpts(child.opts), async () => {
+    if (override) await startApp(child.dir, openRun(child.dir).scenario.sandbox, { flags: ['--force-recreate'], override });
+    return check(child);
+  });
 }
 
 // Outside any signal, also an ambient one: an aborted child must still go down.

@@ -3,7 +3,7 @@ import { readTrial, updateRev } from './trial-store.mjs';
 import { open } from './trial-paths.mjs';
 import { readJson } from './paths.mjs';
 import { stopPid } from './pids.mjs';
-import { restore } from './remeasure.mjs';
+import { closeChild, restore } from './remeasure.mjs';
 import { finish, openJob, save, step } from './revision-job.mjs';
 import { branch, edit, measure, record, sandbox } from './revision-steps.mjs';
 
@@ -23,6 +23,16 @@ function held(job, fn) {
   });
 }
 
+// The child sandbox goes down once the measure step ends, also on failure.
+async function inSlot(job) {
+  try {
+    await step(job, 2, sandbox);
+    await step(job, 3, measure);
+  } finally {
+    if (job.child) await closeChild(job.child);
+  }
+}
+
 // branch → edit → (slot: sandbox, measure) → record. at: {n, k}. Never throws for a step: the revision ends failed or interrupted.
 export async function runRevision(ctx, runDir, at) {
   let job;
@@ -31,10 +41,7 @@ export async function runRevision(ctx, runDir, at) {
     save(job, { status: 'running', startedAt: new Date().toISOString() });
     await step(job, 0, branch);
     await step(job, 1, edit);
-    await held(job, async () => {
-      await step(job, 2, sandbox);
-      await step(job, 3, measure);
-    });
+    await held(job, () => inSlot(job));
     await step(job, 4, record);
     finish(job, { status: 'done' });
   } catch (e) {

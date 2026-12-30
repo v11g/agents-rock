@@ -27,13 +27,12 @@ export function tryAct(p, c) {
 
 function row(t, p, c) {
   const b = t.revs.find((r) => r.rev === best(t.revs));
-  const cpu = b && p?.ceiling ? cpuOf({ proposal: p, findings: c.findings, base: t.base }, b) : null;
-  const insight = cpu && cpu.before !== null && cpu.after !== null ? esc(cpu.insight) : '';
+  const insight = b?.measure?.cpu && p?.ceiling ? esc(cpuOf({ proposal: p, findings: c.findings }, b).insight) : '';
   return `<tr><td>${link(t.trial.n, `#${t.trial.n}`)}</td><td>${esc(p?.id)} ${esc(p?.title)}</td><td>${esc(trialState(t.trial, t.revs))}</td>`
     + `<td>${b ? `<code>v${b.rev}</code>` : '–'}</td><td>${b ? esc(speedLine(t.trial.target, b.measure)) : '–'}</td><td>${insight}</td></tr>`;
 }
 
-// c.trials: readTrial results, each with base (its baseline, or null).
+// c.trials: readTrial results.
 export function trialsSection(c) {
   const byId = Object.fromEntries((c.data.proposals ?? []).map((p) => [p.id, p]));
   const rows = c.trials.map((t) => row(t, byId[t.trial.proposal], c)).join('');

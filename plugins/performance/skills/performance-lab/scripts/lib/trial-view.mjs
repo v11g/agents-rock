@@ -1,25 +1,18 @@
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { readJson } from './paths.mjs';
 import { resolveRef } from './refs.mjs';
-import { cpuInsight, cpuSide } from './trial-cpu.mjs';
-
-// applied/baseline-<scale>.json once it is measured; null before.
-export function baselineOf(dir, scale) {
-  const file = join(dir, 'applied', `baseline-${scale}.json`);
-  const b = existsSync(file) ? readJson(file) : null;
-  return b?.status === 'done' ? b : null;
-}
 
 // The proposal's ceiling function {file, name, share}, or null.
 export const ceilingFn = (p, findings) => (p.ceiling ? resolveRef(p.ceiling.ref, { findings }).item ?? null : null);
 
-// t: {proposal, findings, base}. The ceiling function's CPU share before (baseline) and after (rev), in percent.
+function cpuInsight(cpu, p) {
+  if (!p.ceiling) return 'no ceiling (Python profiles are sampled, or a database-only change)';
+  if (!cpu || cpu.reason) return `CPU not compared${cpu?.reason ? `: ${cpu.reason}` : ''}`;
+  if (cpu.verdict === 'inconclusive') return 'CPU per request: no change beyond noise';
+  return `CPU per request ${cpu.verdict} by ${Math.abs(cpu.pct[1]).toFixed(0)}%`;
+}
+
+// t: {proposal, findings}. The ceiling function and a line on the revision's CPU per request (measure.cpu).
 export function cpuOf(t, rev) {
-  const fn = ceilingFn(t.proposal, t.findings);
-  const before = (t.base && cpuSide(t.base.runs, fn)?.medianPct) ?? null;
-  const after = (rev.runs && cpuSide(rev.runs, fn)?.medianPct) ?? null;
-  return { fn, before, after, insight: cpuInsight(before, after, t.proposal) };
+  return { fn: ceilingFn(t.proposal, t.findings), insight: cpuInsight(rev.measure?.cpu, t.proposal) };
 }
 
 // The step a running revision is on: {i, name}.

@@ -1,9 +1,7 @@
 import { esc } from './report-order.mjs';
 import { ms } from './report-fmt.mjs';
-import { compare, side } from './trial-numbers.mjs';
+import { legacy } from './trial-numbers.mjs';
 import { cpuOf } from './trial-view.mjs';
-
-const pct = (x) => (x === null ? '–' : `${Math.round(x * 10) / 10}%`);
 
 function cells(cmp) {
   if (cmp.invalid) return `<td colspan="3" class="mut">not compared (${esc(cmp.invalid)})</td>`;
@@ -11,24 +9,20 @@ function cells(cmp) {
   return `<td class="n">${ms(cmp.baseMs)}</td><td class="n">${ms(cmp.revMs)}</td><td class="n${cmp.noise ? ' mut' : ''}">${d}</td>`;
 }
 
-// The target first, then every endpoint of the baseline; only the target's stored result when the windows are missing.
+// The target's result: medians of the base and candidate rounds.
 function speed(t, rev) {
-  const target = t.trial.target;
-  const names = [target, ...Object.keys(t.base?.runs[0]?.endpoints ?? {}).filter((e) => e !== target)];
-  const all = t.base && rev.runs ? names.map((e) => [e, compare(side(t.base.runs, e), side(rev.runs, e))]) : [[target, rev.measure]];
-  const body = all.filter(([, m]) => m).map(([e, m]) => `<tr><td><code>${esc(e)}</code></td>${cells(m)}</tr>`).join('');
-  if (!body) return '<p class="hint">Not measured yet.</p>';
-  return `<table><thead><tr><th>Endpoint (p95, 3 windows)</th><th class="n">Baseline</th><th class="n">v${rev.rev}</th><th class="n">Change</th></tr></thead>`
+  const m = legacy(rev.measure);
+  if (!m) return '<p class="hint">Not measured yet.</p>';
+  const body = `<tr><td><code>${esc(t.trial.target)}</code></td>${cells(m)}</tr>`;
+  return `<table><thead><tr><th>Endpoint (p50, median of the rounds)</th><th class="n">Baseline</th><th class="n">v${rev.rev}</th><th class="n">Change</th></tr></thead>`
     + `<tbody>${body}</tbody></table>`;
 }
 
 function cpu(t, rev) {
   const c = cpuOf(t, rev);
   if (!c.fn) return `<h3>CPU</h3><p class="hint">${esc(c.insight)}</p>`;
-  const [lo, hi] = t.proposal.expectedPct;
   return `<h3>CPU of <code>${esc(c.fn.name)}</code> <small>${esc(c.fn.file)}</small></h3>`
-    + `<p>Share of CPU: <b>${pct(c.before)} → ${pct(c.after)}</b> · ceiling −${(c.fn.share * 100).toFixed(0)}% · expected −${esc(lo)} to −${esc(hi)} points</p>`
-    + `<p class="hint">${esc(c.insight)}</p>`;
+    + `<p>ceiling −${(c.fn.share * 100).toFixed(0)}%</p><p class="hint">${esc(c.insight)}</p>`;
 }
 
 const json = (x) => esc(JSON.stringify(x));

@@ -50,6 +50,9 @@ test('try refuses with a short reason; other failures say nothing more', async (
   const go = (proposal) => call(b, { method: 'POST', path: `/r/${id}/api/try`, body: { proposal } });
   await go('p1');
   assert.deepEqual([(await go('p1')).status, JSON.parse((await go('p1')).body)], [409, { error: 'this proposal already has a trial' }]);
+  const leak = await go('p4');
+  assert.deepEqual([leak.status, JSON.parse(leak.body)], [409, { error: 'trials for leak and size proposals come in a later version' }]);
+  assert.equal(listTrials(dir).length, 1, 'no trial for the leak proposal');
   rmSync(join(dir, 'findings'), { recursive: true });
   const broken = await go('p2');
   assert.deepEqual([broken.status, JSON.parse(broken.body)], [500, { error: 'internal error' }]);

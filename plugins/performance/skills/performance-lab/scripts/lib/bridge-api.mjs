@@ -2,17 +2,21 @@ import { readBody, reply } from './bridge-http.mjs';
 import { changed, closeTrial, proposalOf, startTrial } from './bridge-jobs.mjs';
 import { addMessage } from './trial-inbox.mjs';
 import { readTrial, updateTrial } from './trial-store.mjs';
+import { goalOf } from './trial-engine.mjs';
 
 const MAX_TEXT = 4000;
 // The refusals a page may see, as fixed text; any other failure is a 500 with no detail.
 const REFUSED = [[/not a git repository/, 'the project is not a git repository with a commit'],
-  [/already tried/, 'this proposal already has a trial'], [/unknown proposal/, 'unknown proposal']];
+  [/already tried/, 'this proposal already has a trial'], [/unknown proposal/, 'unknown proposal'],
+  [/leak and size/, 'trials for leak and size proposals come in a later version']];
 
 // POST /r/<id>/api/try {proposal}: only a proposal id of this run's data.json.
 export async function apiTry(b, c) {
   const id = (await readBody(c.req))?.proposal;
-  if (typeof id !== 'string' || !proposalOf(c.runDir, id)) return reply(c.res, 400, { error: 'unknown proposal' });
+  const p = typeof id === 'string' && proposalOf(c.runDir, id);
+  if (!p) return reply(c.res, 400, { error: 'unknown proposal' });
   try {
+    goalOf(p);
     reply(c.res, 200, { n: startTrial(b.work, c.runDir, id) });
   } catch (e) {
     const hit = REFUSED.find(([re]) => re.test(e.message));

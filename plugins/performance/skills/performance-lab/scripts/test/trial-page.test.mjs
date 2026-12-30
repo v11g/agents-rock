@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { newRun, record, writeInside } from '../lib/lab.mjs';
-import { compare, side } from '../lib/trial-numbers.mjs';
 import { newRevision, newTrial, updateRev } from '../lib/trial-store.mjs';
 import { renderTrial } from '../lib/trial-html.mjs';
 import { rebuild } from '../lib/rebuild.mjs';
@@ -11,18 +10,16 @@ import { fixture, writeRun } from './report-helpers.mjs';
 import { setup } from './helpers.mjs';
 
 const TARGET = 'GET /items';
-const ep = (p95) => ({ count: 10, ok: 10, failed: 0, cancelled: 0, failRate: 0, p95 });
-const win = (ms, cpu) => ({ endpoints: { [TARGET]: ep(ms), 'GET /other': ep(20) }, cpu: { 'src/items.js:loadAll': cpu } });
-// Baseline p95s 100, 110, 105: median 105, spread 10.
-const BASE = { scale: 1, status: 'done', runs: [win(100, 40), win(110, 41), win(105, 39)],
-  responses: [{ name: TARGET, status: 200, body: {} }], stable: true };
+// Base rounds at 105 ms; CPU per request 50 % lower.
+const CPU = { ratio: { low: 1.8, point: 2, high: 2.2 }, verdict: 'lower', pct: [44, 50, 55] };
+const measure = (ms) => ({ goal: 'speed', target: TARGET, runs: 3, groups: { base: [105, 105, 105], candidate: [ms, ms, ms], control: [105, 105, 105] },
+  ratio: { low: 105 / ms - 0.05, point: 105 / ms, high: 105 / ms + 0.05 }, noise: 0.01, verdict: 'faster', extend: false, cpu: CPU });
 const STEPS = ['branch', 'edit', 'sandbox', 'measure', 'record'];
 const steps = (now) => STEPS.map((name, i) => ({ name, status: now === undefined || i < now ? 'done' : i === now ? 'running' : 'pending', ms: 1000 }));
 
 function rev(k, ms, extra = {}) {
-  const runs = [win(ms, 20), win(ms, 21), win(ms, 19)];
-  return { rev: k, from: 'baseline', branch: `perf/3-cache-v${k}`, status: 'done', steps: steps(), runs,
-    measure: compare(side(BASE.runs, TARGET), side(runs, TARGET)), responses: { status: 'same', diffs: [] },
+  return { rev: k, from: 'baseline', branch: `perf/3-cache-v${k}`, status: 'done', steps: steps(),
+    measure: measure(ms), responses: { status: 'same', diffs: [] },
     diff: { files: ['src/items.js'] }, ...extra };
 }
 
@@ -36,7 +33,7 @@ function trialCtx(over = {}) {
   const proposal = c.data.proposals.find((p) => p.id === 'p1');
   const revs = [rev(1, 60), rev(2, 40, { responses: DIFFERENT }), { rev: 3, from: 'v1', branch: 'perf/3-cache-v3', status: 'running', steps: steps(2) }];
   return { run: { ...c.run, git: GIT }, head: GIT.head, proposal, findings: c.findings,
-    trial: TRIAL, revs, chat: { messages: [] }, base: BASE, diffs: DIFFS, ...over };
+    trial: TRIAL, revs, chat: { messages: [] }, diffs: DIFFS, ...over };
 }
 
 const detail = (h, k) => h.split(`data-detail="${k}"`)[1]?.split('data-detail=')[0] ?? '';
@@ -65,23 +62,18 @@ test('trial page says tests were not run and warns when HEAD moved', () => {
   assert.match(calm, /project tests were not run/);
 });
 
-test('baseline mark sits at the right ms and no ceiling mark is drawn', () => {
+test('no baseline band and no ceiling mark are drawn: each revision has its own base rounds', () => {
   const h = renderTrial(trialCtx());
-  // The axis runs from 0 to 1.1 × the largest value drawn (baseline 105 + spread 10 = 115).
-  const at = ((105 / (115 * 1.1)) * 100).toFixed(1);
-  assert.match(h, new RegExp(`class="base" style="left:${at}%"`));
-  assert.match(h, /baseline 105 ms/);
-  assert.doesNotMatch(h, /class="ceil"|ceiling \d+ ms/);
+  assert.doesNotMatch(h, /class="base"|class="band"|class="ceil"|ceiling \d+ ms/);
+  assert.match(h, /v1 is the best so far: p50 GET \/items: 105 → 60 ms \(−43%\)/);
 });
 
-test('cpu panel shows before, after, ceiling and expected range', () => {
+test('cpu panel shows the ceiling and the CPU per request verdict', () => {
   const d = detail(renderTrial(trialCtx()), 1);
   assert.match(d, /loadAll/);
-  assert.match(d, /40(\.0)?% → 20(\.0)?%/);
   assert.match(d, /ceiling −40%/);
-  assert.match(d, /expected −10 to −30/);
-  assert.match(d, /landed in its expected range/);
-  assert.match(d, /GET \/other/);
+  assert.match(d, /CPU per request lower by 50%/);
+  assert.match(d, /GET \/items/);
   const p = { ...trialCtx().proposal, ceiling: null, expectedPct: undefined };
   assert.match(detail(renderTrial(trialCtx({ proposal: p })), 1), /no ceiling/);
 });
@@ -103,7 +95,6 @@ test('rebuild writes every trial page', () => {
   const { n } = newTrial(dir, 'p1');
   newRevision(dir, n, { from: 'baseline', brief: 'do it' });
   updateRev(dir, { n, k: 1 }, { status: 'done', steps: steps(), measure: rev(1, 60).measure, responses: { status: 'same', diffs: [] } });
-  writeInside(dir, 'applied/baseline-1.json', BASE);
   rebuild(dir);
   assert.match(readFileSync(join(dir, `trial-${n}.html`), 'utf8'), /v1 is the best so far/);
   assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /id="trials"/);
@@ -132,12 +123,4 @@ test('rebuild works when the profiled project folder is gone', () => {
   rmSync(project, { recursive: true });
   rebuild(dir);
   assert.doesNotMatch(readFileSync(join(dir, `trial-${n}.html`), 'utf8'), /moved on/);
-});
-
-test('the noise band is median ± spread, clamped at 0 ms', () => {
-  // Baseline p95s 5, 20, 10: median 10, spread 15. The axis top is 1.1 × 60 ms (v1).
-  const base = { ...BASE, runs: [win(5, 40), win(20, 40), win(10, 40)] };
-  const h = renderTrial(trialCtx({ base }));
-  assert.match(h, new RegExp(`class="band" style="left:0\\.0%;width:${((25 / 66) * 100).toFixed(1)}%"`));
-  assert.match(h, /noise zone: baseline median ± its spread/);
 });

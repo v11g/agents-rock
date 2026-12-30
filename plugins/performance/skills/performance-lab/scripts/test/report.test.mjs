@@ -165,13 +165,14 @@ test('report shows the conflict line', () => {
 
 test('trials section states trials are measured alone', () => {
   const c = fixture({ run: { git: GIT } });
-  const measure = { changePct: -40, noise: false, baseMs: 100, revMs: 60 };
+  const measure = { goal: 'speed', target: 'GET /items', groups: { base: [100, 100, 100], candidate: [60, 60, 60], control: [100, 100, 100] },
+    ratio: { low: 1.6, point: 1.67, high: 1.7 }, noise: 0.01, verdict: 'faster' };
   c.trials = [trialOf(3, 'p1', [{ rev: 1, status: 'done', measure, responses: { status: 'same' }, steps: [] }])];
   const t = section(html(c), 'trials');
   assert.match(t, /Each trial is measured alone; their combined effect is unknown until they are merged and profiled again\./);
   assert.match(t, /#3/);
   assert.match(t, /v1/);
-  assert.match(t, /p95 GET \/items: 100 → 60 ms \(−40%\)/);
+  assert.match(t, /p50 GET \/items: 100 → 60 ms \(−40%\)/);
   assert.match(html(c), /<a href="#trials">Trials · 1<\/a>/);
 });
 

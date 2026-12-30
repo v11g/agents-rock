@@ -7,7 +7,6 @@ import { compareRuns } from './compare.mjs';
 import { renderReport } from './report-html.mjs';
 import { renderSummary } from './summary-md.mjs';
 import { listTrials } from './trial-store.mjs';
-import { baselineOf } from './trial-view.mjs';
 
 // {<name>: parsed <dir>/<name>.json}, empty when the folder is missing.
 function jsonIn(dir) {
@@ -21,11 +20,10 @@ function comparison(c) {
   return { from: c.run.from, rows: compareRuns(before, c.findings) };
 }
 
-// What renderReport takes; throws unless check is clean. Each trial carries its baseline (or null).
+// What renderReport takes; throws unless check is clean.
 export function reportContext(runDir) {
   const c = checked(runDir);
-  const trials = listTrials(runDir).map((t) => ({ ...t, base: baselineOf(c.dir, t.trial.scale) }));
-  return { ...c, scales: jsonIn(join(c.dir, 'scales')), compare: comparison(c), trials };
+  return { ...c, scales: jsonIn(join(c.dir, 'scales')), compare: comparison(c), trials: listTrials(runDir) };
 }
 
 // lab.mjs report <runDir>: refuses unless check is clean; writes report.html and summary.md.
