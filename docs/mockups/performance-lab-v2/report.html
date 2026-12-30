@@ -63,6 +63,10 @@ details.more summary{cursor:pointer;color:var(--link);font-size:.92rem}details.m
 .fb.p{border:2px solid var(--amber);background:var(--amber-soft)}.ar{color:var(--dim)}
 table{width:100%;border-collapse:collapse;font-size:.92rem}th{text-align:left;font-weight:600;color:var(--dim);font-size:.82rem;padding:.35rem .5rem;border-bottom:1px solid var(--rule)}
 td{padding:.45rem .5rem;border-bottom:1px solid var(--grid)}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}.hot{color:var(--red);font-weight:600}
+.why{border-left:4px solid var(--red);background:var(--red-soft);border-radius:0 .5rem .5rem 0;padding:.8rem 1rem;margin:0 0 1.4rem}.why.mid{border-color:var(--amber);background:var(--amber-soft)}.why.sm{border-color:var(--grey);background:var(--sheet)}
+.why h3{margin:0 0 .35rem;font-size:1rem}.why p{margin:.2rem 0}.why pre{font:.84rem/1.55 var(--mono,ui-monospace,monospace);background:var(--paper);border:1px solid var(--rule);border-radius:.35rem;padding:.5rem .7rem;margin:.5rem 0;white-space:pre-wrap}.why small{color:var(--dim);display:block}
+.means{border-left:4px solid var(--grey);padding:.1rem 0 .1rem .8rem;margin:0 0 1.2rem}.means b{display:block;font-size:.85rem;color:var(--dim);font-weight:600}.red .means,.means.red{border-color:var(--red)}.means.amber{border-color:var(--amber)}.means.green{border-color:var(--green)}
+.fix span em{font-style:normal;color:var(--ink)}
 .related{margin-top:1.4rem;font-size:.92rem}.related button{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
 .keys{color:var(--dim);font-size:.78rem;margin:1.4rem .6rem 0}
 kbd{font:.75rem var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 .3rem;background:var(--sheet)}
@@ -106,38 +110,52 @@ const how = (flow, text) => `<div class="how"><b>How we measured this.</b> ${tex
 const go = (id, label) => `<button data-go="${id}">${label}</button>`;
 
 const ISSUES = [
- { id: 'i1', area: 'latency', imp: 'big', impText: 'Big impact', sure: 'Confirmed by 2 measurements', short: 'Count overview numbers in the database', line: 'GET /overview takes 1.9 s at 55,000 items',
+ { id: 'i1', hurts: 'Users of large projects wait about 2 s', area: 'latency', imp: 'big', impText: 'Big impact', sure: 'Confirmed by 2 measurements', short: 'Count overview numbers in the database', line: 'GET /overview takes 1.9 s at 55,000 items',
    title: 'The overview page loads every item into Node just to count them',
    rows: [
     ['What we saw', `The ${t('p95', 'slowest requests')} to <code>GET /overview</code> as the data grows:
       <div class="ladder" aria-label="Slowest requests at 550, 5,500 and 55,000 items"><div><b>58 ms</b><i style="height:6px"></i>550</div><div><b>240 ms</b><i style="height:18px"></i>5,500</div><div class="up"><b>1.9 s</b><i style="height:90px"></i>55,000</div></div>
       Time grows with the number of items: a sign the code reads all of them.`],
-    ['Why it matters', 'A user with a large project waits about 2 seconds for the overview, and it gets worse as projects grow.'],
     ['Where', `<code>overview.service.ts:18</code> calls <code>ItemRepository.ofProject</code>, which reads every row of the project. The same query runs ${t('nplus1', '11 times per request')}.`],
     ['What to try', 'Ask the database for the counts with one <code>GROUP BY</code> query instead of loading the items and counting in Node.']],
    more: `<code>ofProject</code> uses 24.5 % of CPU at 550 items and 61 % at 55,000. If it took no time at all, the ${t('ceiling', 'best possible saving')} is 61 % of CPU; we expect 30–50 %.<div class="save"><div class="max" style="width:61%"></div><div class="exp" style="left:30%;width:20%"></div></div>Sources: CPU profile, database statistics, and the three data sizes.`,
+   why: { who: 'Anyone who opens the overview page of a large project.', what: 'They wait about 2 seconds, and the wait grows as their project grows. Small projects feel fine, so this is easy to miss in testing.',
+     math: `550 items    →  58 ms
+5,500 items  → 240 ms    (10× the data, 4× the wait)
+55,000 items → 1.9 s     (10× the data, 8× the wait)
+             → the wait grows faster than the data`,
+     rule: 'Rated big: a page users open takes over 1 second at the largest size we tried.' },
    tryNote: 'An agent tries it on its own branch and measures it again. Nothing is merged.' },
- { id: 'i2', area: 'leaks', imp: 'mid', impText: 'Medium impact', sure: 'Seen in both test runs', short: 'Stop the serializer cache from growing', line: 'memory rises about 2 KB per request',
+ { id: 'i2', hurts: 'The app restarts after about 100,000 requests', area: 'leaks', imp: 'mid', impText: 'Medium impact', sure: 'Seen in both test runs', short: 'Stop the serializer cache from growing', line: 'memory rises about 2 KB per request',
    title: 'Memory keeps rising with every request: the serializer cache never forgets',
    rows: [
     ['What we saw', `After freeing unused memory, the app still held 2 MB more after 10 rounds of requests, rising evenly each round, in two separate runs.
       <svg viewBox="0 0 360 120" width="100%" style="max-width:24rem;display:block;margin:.5rem 0" role="img" aria-label="Memory held rises evenly over 10 rounds in both runs, to about 2 MB"><line x1="40" y1="100" x2="340" y2="100" stroke="var(--rule)"/><line x1="40" y1="12" x2="40" y2="100" stroke="var(--rule)"/><text x="34" y="104" text-anchor="end" font-size="11" fill="var(--dim)">0</text><text x="34" y="20" text-anchor="end" font-size="11" fill="var(--dim)">2 MB</text><text x="40" y="116" font-size="11" fill="var(--dim)">start</text><text x="340" y="116" text-anchor="end" font-size="11" fill="var(--dim)">round 10</text><polyline fill="none" stroke="var(--amber)" stroke-width="2.5" points="40,100 70,92 100,84 130,75 160,67 190,59 220,50 250,42 280,34 310,25 340,17"/><polyline fill="none" stroke="var(--meter)" stroke-width="2" stroke-dasharray="5 4" points="40,100 70,90 100,85 130,73 160,68 190,57 220,51 250,40 280,35 310,23 340,16"/><text x="300" y="44" font-size="11" fill="var(--amber)">run 1</text><text x="246" y="30" font-size="11" fill="var(--meter)">run 2</text></svg>
       A cache that fills up and then stays flat would bend; this line does not.`],
-    ['Why it matters', 'About 2 KB per request is 200 MB after 100,000 requests. The app slows down or restarts when memory runs out.'],
     ['Where', '<code>serialize.ts:27</code>, <code>cache.set(key, json)</code>: 1.7 MB of the growth was allocated here in both runs.'],
     ['What to try', 'Give the cache a size limit (for example an LRU with 1,000 entries), or drop it.']],
    more: 'Rise of 205 KB per round; random variation 9 KB. We only call it growth above 128 KB per round and when both runs agree. It is a reason to look, not proof of a leak.',
+   why: { who: 'Every user, once the app has been running long enough.', what: 'Memory fills up a little with each request. When it hits the limit, the app is killed and restarted, and requests in flight fail.',
+     math: `512 MB limit − 312 MB in use     = 200 MB free
+205 KB per round ÷ 100 requests  ≈ 2 KB per request
+200 MB free ÷ 2 KB per request   ≈ 100,000 requests until a restart`,
+     rule: 'Rated medium: growth confirmed in both runs, but nobody waits longer today. The harm comes later, after about 100,000 requests.' },
    tryNote: 'The memory-growth check runs again on the fixed branch.' },
- { id: 'i3', area: 'speed', imp: 'sm', impText: 'Small impact', sure: 'Confirmed by 2 measurements', short: 'Parse each item id once when sorting', line: 'a small, safe change: about 10 lines',
+ { id: 'i3', hurts: 'Frees 5–10 % of CPU; nobody waits less', area: 'speed', imp: 'sm', impText: 'Small impact', sure: 'Confirmed by 2 measurements', short: 'Parse each item id once when sorting', line: 'a small, safe change: about 10 lines',
    title: 'Sorting items parses every id again on each comparison',
    rows: [
     ['What we saw', '<code>byTypeThenNumber</code> uses 14 % of CPU, and sorting takes 13 times longer when there are 10 times more items.'],
     ['Where', '<code>item-defaults.ts:42</code>'],
     ['What to try', 'Split each id into type and number once, before sorting. About 10 lines; the order stays the same.']],
-   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.', tryNote: '' },
+   more: 'Best possible saving: 14 % of CPU; expected 5–10 %.',
+   why: { who: 'Every request that lists or sorts items.', what: 'Nobody waits noticeably today. The server does extra work on each request, so it handles fewer requests at once.',
+     math: `byTypeThenNumber = 14 % of CPU
+expected saving   = 5–10 % of CPU   (not all of it can go away)`,
+     rule: 'Rated small: the best possible saving is under 20 % of CPU and no page is slow because of it.' },
+   tryNote: '' },
 ];
 const AREAS = [
- { id: 'latency', name: 'Response time', c: 'red', s: 'Slows down a lot as data grows',
+ { id: 'latency', means: ['red', 'Users of large projects wait about 2 seconds on the overview page. The other routes stay under half a second.'], name: 'Response time', c: 'red', s: 'Slows down a lot as data grows',
    body: how(fb('Test client', 'starts a stopwatch', 1) + ar + fb('GET /overview') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Test client', 'stops at the last byte', 1),
      'A separate test client times each request from sending it to the last byte of the answer. Nothing is attached to your app. 5 rounds of 15 seconds at each data size.') +
      `<table><tr><th>Route</th><th class="n">typical</th><th class="n">slowest 1 in 20</th><th class="n">at 55k items</th><th class="n">failed</th></tr>
@@ -145,23 +163,23 @@ const AREAS = [
      <tr><td><code>POST /items</code></td><td class="n">35 ms</td><td class="n">80 ms</td><td class="n">410 ms</td><td class="n">0</td></tr>
      <tr><td><code>GET /items</code></td><td class="n">18 ms</td><td class="n">41 ms</td><td class="n">160 ms</td><td class="n">0</td></tr></table>
      <p class="lead" style="margin-top:.7rem">Rounds differed by 2.4 %, so changes smaller than that are noise.</p>` },
- { id: 'leaks', name: 'Memory growth', c: 'amber', s: 'Keeps rising with each request',
+ { id: 'leaks', means: ['amber', 'The app will run out of memory and restart after about 100,000 requests unless the growth stops.'], name: 'Memory growth', c: 'amber', s: 'Keeps rising with each request',
    body: how(fb('Fresh copy of the app', 'started twice') + ar + fb('Warm-up') + ar + fb('10 rounds of requests') + ar + fb('Free memory, then read it', 'after every round', 1) + ar + fb('Still rising?'),
      'We start the app fresh twice, send the same requests in 10 rounds, free unused memory and read what is still held after each round.') +
      `<table><tr><th>Run</th><th class="n">held after 10 rounds</th><th>Result</th></tr><tr><td>1</td><td class="n">+2.05 MB</td><td class="hot">keeps rising</td></tr><tr><td>2</td><td class="n">+2.08 MB</td><td class="hot">keeps rising</td></tr></table>` },
- { id: 'db', name: 'Database', c: 'amber', s: 'Same query 11 times per request',
+ { id: 'db', means: ['amber', 'One query runs once per item instead of once per request, so the database gets busier as projects grow.'], name: 'Database', c: 'amber', s: 'Same query 11 times per request',
    body: how(fb('Clear query statistics', null, 1) + ar + fb('Test client sends requests') + ar + fb('your app') + ar + fb('Postgres') + ar + fb('Read statistics', 'right after', 1),
      'Postgres counts every query. We clear the counts, send the requests, then read how often each query ran.') +
      `<table><tr><th>Query</th><th class="n">runs per request</th><th class="n">average</th></tr><tr><td><code>SELECT … FROM items WHERE project_id = $1</code></td><td class="n hot">11</td><td class="n">0.9 ms</td></tr><tr><td><code>SELECT … FROM projects WHERE id = ANY($1)</code></td><td class="n">1</td><td class="n">0.4 ms</td></tr></table>` },
- { id: 'speed', name: 'CPU', c: 'amber', s: 'One function uses a quarter of CPU',
+ { id: 'speed', means: ['amber', 'Most CPU goes to loading items for the overview. Fixing that frees the server for other requests.'], name: 'CPU', c: 'amber', s: 'One function uses a quarter of CPU',
    body: how(fb('Test client') + ar + fb('your app') + ar + fb('Note the running function', 'every 10 ms', 1) + ar + fb('Share per function'),
      'While requests run, we note which function is running every 10 ms. A function\'s share is how often it was seen. This is a separate run from timing, because it slows the app.') +
      `<table><tr><th>Function</th><th class="n">550 items</th><th class="n">55k items</th></tr><tr><td><code>ItemRepository.ofProject</code></td><td class="n">24.5 %</td><td class="n hot">61 %</td></tr><tr><td><code>byTypeThenNumber</code></td><td class="n">14.2 %</td><td class="n">18 %</td></tr><tr><td><code>serializeItems</code></td><td class="n">6.8 %</td><td class="n">7 %</td></tr></table>` },
- { id: 'memory', name: 'Memory use', c: 'green', s: '312 MB at most, within the limit',
+ { id: 'memory', means: ['green', 'Nothing to do now: the app uses 61 % of its memory limit at the highest point. Memory growth is the risk, not memory use.'], name: 'Memory use', c: 'green', s: '312 MB at most, within the limit',
    body: how(fb('Test client') + ar + fb('your app, all its processes') + ar + fb('Linux memory counter', 'highest point per round', 1),
      'Linux counts the memory of the whole container, so every worker process is included.') +
      `<table><tr><th>Reading</th><th class="n">usual</th><th class="n">highest</th><th>Limit</th></tr><tr><td>Memory</td><td class="n">305 MB</td><td class="n">312 MB</td><td>512 MB, never reached</td></tr><tr><td>CPU time per round</td><td class="n">9.1 s</td><td class="n">9.6 s</td><td>no limit set</td></tr></table>` },
- { id: 'io', name: 'Disk', c: 'green', s: '4 KB written per request (logs)',
+ { id: 'io', means: ['green', 'Nothing to do: only log lines are written, and the disk is never read during requests.'], name: 'Disk', c: 'green', s: '4 KB written per request (logs)',
    body: how(fb('Test client') + ar + fb('your app') + ar + fb('Linux disk counter', 'bytes read and written', 1),
      'Linux counts the bytes the container reads from and writes to disk. Reads from the memory cache count as zero.') +
      `<table><tr><th>Data size</th><th class="n">read per request</th><th class="n">written per request</th></tr><tr><td>550 items</td><td class="n">0 B</td><td class="n">4.1 KB</td></tr><tr><td>55k items</td><td class="n">0 B</td><td class="n">4.3 KB</td></tr></table>` },
@@ -185,13 +203,18 @@ const backBtn = '<button class="linkbtn back" data-back>Back to list</button>';
 function summary() {
   return `${backBtn}<h1>Your API gets 33 times slower as projects grow, and its memory never stops rising.</h1>
   <h3 style="margin-top:0">Fix first</h3>
-  <ol class="fix">${ISSUES.map(i => `<li><button data-go="${i.id}"><b>${i.short}</b><span>${i.line}</span></button></li>`).join('')}</ol>
+  <ol class="fix">${ISSUES.map(i => `<li><button data-go="${i.id}"><b>${i.short}</b><span><em>${i.hurts}.</em> ${i.line}</span></button></li>`).join('')}</ol>
   <h3>Health check</h3><div class="hgrid">${AREAS.map(a => `<button data-go="${a.id}"><span class="dot ${a.c}" aria-hidden="true"></span><b>${a.name}</b><small>${a.s}</small></button>`).join('')}</div>`;
+}
+function whyBlock(i) {
+  const w = i.why;
+  return `<section class="why ${i.imp}"><h3>Why this matters</h3><p><b>Who feels it:</b> ${w.who}</p><p><b>What happens:</b> ${w.what}</p><pre aria-label="How we worked it out">${w.math}</pre><small>${w.rule}</small></section>`;
 }
 function issue(i) {
   const area = AREAS.find(a => a.id === i.area);
   return `${backBtn}<h2>${i.title}</h2>
   <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge sure">${i.sure}</span><span class="badge">${area.name}</span></div>
+  ${whyBlock(i)}
   <dl class="rows">${i.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
   <div class="actions"><button class="try">Try this fix</button>${i.tryNote}</div>
   <details class="more"><summary>Numbers behind this</summary><div>${i.more}</div></details>
@@ -199,7 +222,7 @@ function issue(i) {
 }
 function area(a) {
   const mine = ISSUES.filter(i => i.area === a.id);
-  return `${backBtn}<h2>${a.name}</h2><p class="lead">${a.s}.</p>${a.body}
+  return `${backBtn}<h2>${a.name}</h2><p class="lead">${a.s}.</p>${a.means ? `<p class="means ${a.means[0]}"><b>What this means for your users</b>${a.means[1]}</p>` : ''}${a.body}
   ${mine.length ? `<p class="related">What to fix here: ${mine.map(i => go(i.id, i.short)).join(', ')}</p>` : ''}`;
 }
 function show(id, focus) {
