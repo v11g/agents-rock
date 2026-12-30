@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { openRun } from './lab.mjs';
+import { assertV2, openRun } from './lab.mjs';
 import { readJson } from './paths.mjs';
 import { resolveRef } from './refs.mjs';
 import { ceiling, effort, stack } from './check-rules.mjs';
@@ -55,6 +55,7 @@ export function checkRun(runDir) {
 // The run's data and findings once data.json passes the checks (throws the problems otherwise); labels per proposal.
 export function checked(runDir) {
   const { run, scenario, lab } = openRun(runDir);
+  assertV2(run);
   const dir = join(lab, 'runs', run.id);
   const data = readJson(join(dir, 'data.json'));
   const findings = {};

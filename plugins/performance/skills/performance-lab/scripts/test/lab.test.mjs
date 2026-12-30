@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { labDir, newRun, record, openRun, writeInside, insideDir, checkRunId, checkScale } from '../lib/lab.mjs';
@@ -50,6 +50,16 @@ test('run.json keeps from', () => {
   const first = newRun(lab, { project });
   const second = newRun(lab, { project, from: first.id });
   assert.equal(readJson(join(second.dir, 'run.json')).from, first.id);
+});
+
+test('a new run is marked labVersion 2, and --from refuses a run made by 0.1', () => {
+  const { project, lab } = setup();
+  const { id, dir } = newRun(lab, { project });
+  const { labVersion, ...old } = readJson(join(dir, 'run.json'));
+  assert.equal(labVersion, 2);
+  writeInside(dir, 'run.json', old);
+  assert.throws(() => newRun(lab, { project, from: id }), { message: 'made by performance-lab 0.1 — start a new run' });
+  assert.equal(readdirSync(join(lab, 'runs')).length, 1, 'no run folder is claimed');
 });
 
 test('labDir is under PERFORMANCE_LAB_HOME and named <basename>-<8 hex>', () => {

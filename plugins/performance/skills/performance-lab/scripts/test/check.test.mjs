@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkData } from '../lib/check.mjs';
-import { cli, setup } from './helpers.mjs';
+import { checked, checkData } from '../lib/check.mjs';
+import { cli, readJson, setup } from './helpers.mjs';
 
 const FN = { file: 'src/a.js', line: 10, name: 'hot', share: 0.4 };
 const LIST = { failRate: 0 };
@@ -127,4 +127,12 @@ test('clean data prints data clean, problems exit 1', () => {
   const bad = cli('check', runDir);
   assert.equal(bad.status, 1);
   assert.match(bad.err, /p1: no evidence/);
+});
+
+test('a run made by 0.1 is refused', () => {
+  const { project } = setup();
+  const { runDir } = JSON.parse(cli('init', project).out);
+  const { labVersion, ...old } = readJson(join(runDir, 'run.json'));
+  writeFileSync(join(runDir, 'run.json'), JSON.stringify(old));
+  assert.throws(() => checked(runDir), { message: 'made by performance-lab 0.1 — start a new run' });
 });

@@ -81,6 +81,17 @@ test('raw refuses paths outside the run, also through a symlink', async () => {
   assert.equal((await call(b, { path: `/r/${id}/raw/missing.json` })).status, 404);
 });
 
+test('a run made by 0.1 is a 404 that says so', async () => {
+  const { b, id, dir } = await served();
+  const { labVersion, ...old } = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify(old));
+  const asks = [{ path: `/r/${id}/` }, { method: 'POST', path: `/r/${id}/api/try`, body: { proposal: 'p1' } }];
+  for (const r of await Promise.all(asks.map((o) => call(b, o)))) {
+    assert.deepEqual([r.status, JSON.parse(r.body)], [404, { error: 'made by performance-lab 0.1 — start a new run' }]);
+  }
+  assert.deepEqual(listTrials(dir), []);
+});
+
 test('raw sends html with a sandbox CSP', async () => {
   const { b, id, dir } = await served();
   mkdirSync(join(dir, 'raw'));

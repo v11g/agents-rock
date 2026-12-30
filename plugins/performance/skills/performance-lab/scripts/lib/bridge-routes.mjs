@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
-import { canon, insideDir, within } from './paths.mjs';
+import { canon, insideDir, readJson, within } from './paths.mjs';
+import { OLD_RUN } from './lab.mjs';
 import { reply } from './bridge-http.mjs';
 import { apiKeep, apiMessage, apiTry, ctlClose, ctlStop } from './bridge-api.mjs';
 import { chatFragment, logFragment } from './fragments.mjs';
@@ -82,5 +83,6 @@ export const router = (b) => (req, res, url) => {
   if (b.stopping && req.method === 'POST') return reply(res, 503);
   const c = { req, res, url, m: route.re.exec(url.pathname) };
   if (c.m[1] && !place(b, c, route)) return reply(res, 404);
+  if (c.m[1] && readJson(join(c.runDir, 'run.json')).labVersion !== 2) return reply(res, 404, { error: OLD_RUN });
   return route.fn(b, c);
 };
