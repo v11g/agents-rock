@@ -58,7 +58,11 @@ export async function runWorkload(cfg) {
   const deadline = AbortSignal.timeout(cfg.seconds * 1000);
   await Promise.all(Array.from({ length: cfg.clients }, () => worker(cfg, stats, deadline)));
   const endpoints = Object.fromEntries(Object.entries(stats).map(([n, s]) => [n, summarize(s, cfg.seconds)]));
-  return { seconds: cfg.seconds, endpoints };
+  const all = Object.values(stats).reduce((t, s) => ({
+    lat: t.lat.concat(s.lat), failed: t.failed + s.failed, cancelled: t.cancelled + s.cancelled,
+  }), { lat: [], failed: 0, cancelled: 0 });
+  const pooled = summarize(all, cfg.seconds);
+  return { seconds: cfg.seconds, endpoints, pooled };
 }
 
 // One request sent once: its status and body, or (status) why it got none. The cap covers headers and body.

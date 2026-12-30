@@ -134,3 +134,22 @@ test('check sends every request once in order and records status and body', asyn
 test('a large body is kept as its hash', async () => {
   assert.deepEqual(await runCheck({ target, requests: [get('big', '/big')] }), { responses: [{ name: 'big', status: 200, body: big }] });
 });
+
+// Fixed picks and clock: route a answers in 1, 2, 3 ms and b in 10 ms, then b fails once and the last request hangs.
+function script(t) {
+  const picks = [0, 0, 0, 0.9, 0.9];
+  const clock = [0, 1, 0, 2, 0, 3, 0, 10];
+  const statuses = [200, 200, 200, 200, 503];
+  t.mock.method(Math, 'random', () => picks.shift() ?? 0);
+  t.mock.method(performance, 'now', () => clock.shift() ?? 0);
+  t.mock.method(globalThis, 'fetch', (url, { signal }) => (statuses.length
+    ? Promise.resolve(new Response(null, { status: statuses.shift() }))
+    : new Promise((r, reject) => signal.addEventListener('abort', () => reject(signal.reason)))));
+}
+
+test('pooled summarizes the ok latencies of all routes and sums failed and cancelled', async (t) => {
+  script(t);
+  const { pooled } = await runWorkload({ target, seconds: 0.2, clients: 1, requests: [get('a', '/a'), get('b', '/b')] });
+  const { ok, failed, cancelled, p50, p95 } = pooled;
+  assert.deepEqual({ ok, failed, cancelled, p50, p95 }, { ok: 4, failed: 1, cancelled: 1, p50: 2, p95: 10 });
+});

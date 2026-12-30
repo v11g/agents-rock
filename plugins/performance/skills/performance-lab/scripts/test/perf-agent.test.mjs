@@ -145,3 +145,13 @@ test('perf-agent writes maps for built files', () => {
   const busy = rows.find((x) => x.name === 'busy');
   assert.deepEqual([busy.file, busy.line, busy.built], ['src/server.ts', 1, false]);
 });
+
+test('PERF_WINDOW=time records the script duration and never profiles', () => {
+  const dir = tmp();
+  writeFileSync(join(dir, 'start'), '');
+  const code = 'const t = Date.now(); while (Date.now() - t < 300);';
+  const r = spawnSync(process.execPath, ['-e', code], { env: envFor(dir, { PERF_WINDOW: 'time' }) });
+  assert.equal(r.status, 0, String(r.stderr));
+  assert.ok(readJson(join(dir, 'script-time.json')).seconds >= 0.3);
+  assert.deepEqual(readdirSync(dir).sort(), ['script-time.json', 'start']);
+});

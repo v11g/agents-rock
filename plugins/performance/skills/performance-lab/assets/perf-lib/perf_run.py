@@ -3,6 +3,7 @@
 cProfile sees only the thread that enabled it, so handlers on worker threads would vanish; this samples
 sys._current_frames() every 5 ms instead, the way V8 samples Node. Servers: between /perf/start and /perf/stop
 (same files as perf-agent.cjs, key = pid). Scripts (PERF_WINDOW=all): from start to exit.
+PERF_WINDOW=time: script time only, no sampler.
 """
 import atexit
 import json
@@ -107,14 +108,15 @@ def serve(sampler: Sampler) -> None:
 
 
 def start_window() -> None:
-    sampler = Sampler()
-    if os.environ.get('PERF_WINDOW') != 'all':
+    window, sampler = os.environ.get('PERF_WINDOW'), Sampler()
+    if window not in ('all', 'time'):
         threading.Thread(target=serve, args=(sampler,), daemon=True).start()
         atexit.register(lambda: sampler.active and (DIR / f'{KEY}.gone').write_text(''))
         return
-    thread = threading.Thread(target=sampler.run, args=(lambda: sampler.closing,), daemon=True)
-    thread.start()
-    atexit.register(sampler.close, thread)
+    if window == 'all':
+        thread = threading.Thread(target=sampler.run, args=(lambda: sampler.closing,), daemon=True)
+        thread.start()
+        atexit.register(sampler.close, thread)
     # Script time, from just before the entry loads to exit; registered last, so it runs first and skips the save.
     t0 = time.monotonic()
     atexit.register(lambda: (DIR / 'script-time.json').write_text(json.dumps({'seconds': time.monotonic() - t0})))

@@ -1,6 +1,7 @@
 'use strict';
 // Preloaded into every app node process and worker thread (NODE_OPTIONS=--require /perf-lib/perf-agent.cjs).
 // Servers: profile between /perf/start and /perf/stop. Scripts (PERF_WINDOW=all): from load to exit.
+// PERF_WINDOW=time: script time only, no profiler.
 const fs = require('node:fs');
 const path = require('node:path');
 const inspector = require('node:inspector');
@@ -94,8 +95,8 @@ function onExit() {
 if (process.env.PERF_CTL !== '1') {
   process.on('exit', onExit);
   watchWorkers();
-  state.timed = process.env.PERF_WINDOW === 'all' && threadId === 0 && !process.env.PERF_TIMED;
+  state.timed = ['all', 'time'].includes(process.env.PERF_WINDOW) && threadId === 0 && !process.env.PERF_TIMED;
   process.env.PERF_TIMED = '1';
   if (process.env.PERF_WINDOW === 'all') start();
-  else setInterval(tick, 100).unref();
+  else if (process.env.PERF_WINDOW !== 'time') setInterval(tick, 100).unref();
 }
