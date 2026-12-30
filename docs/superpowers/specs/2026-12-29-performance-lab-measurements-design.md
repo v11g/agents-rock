@@ -235,6 +235,25 @@ History    the guard verdict · not run
 
 The agent writes only the verdict text and proposals (as v1); `check` still guards those.
 
+**Impact of a proposal** ("Why this matters") is a script rule too, so the reader sees why a finding
+hurts and why it got its label. `report.mjs` fills four parts from the proposal's refs:
+
+```
+Who feels it   from the ref kind: route: → "anyone who opens <route>"; leak: → "every user, once the
+               app has run long enough"; cpu:/pattern: → "every request through <function>"
+What happens   one fixed sentence per kind (wait grows with data · restart when memory runs out ·
+               fewer requests at once) plus the measured number
+The math       arithmetic from measured values only, one line per step, e.g.
+               limit − peak = headroom; growth per round ÷ requests per round = growth per request;
+               headroom ÷ growth per request = requests until a restart. No traffic guesses.
+Label          big:    a route's p95 ≥ 1 s at the largest scale, or it grows faster than the data
+               medium: leak verdict growth, an N+1 query, or a limit the math shows is reachable
+               small:  otherwise (e.g. CPU ceiling < 20 % and no slow route tied to it)
+```
+
+The rule that set the label is printed under the math. Each Health check area also gets one "What this
+means for your users" sentence from the same rules; green areas say why nothing is needed.
+
 ### 7.2 v1 runs
 
 Runs made by 0.1.x are not migrated (builder-check call): their `report.html` stays as written;
@@ -251,10 +270,28 @@ area and areas list their issues; ↑/↓ moves through the list; the URL hash k
 narrow screen the list opens items full-screen with "Back to list". The sections below describe the
 parts; the mockup shows the order inside them: answer sentence → "Fix first"
 (3 numbered items) → Health check (8 plain-language status lines) → What to fix (one card per
-proposal: what we saw · why it matters · where · what to try · how sure, with "Numbers behind this"
+proposal: a "Why this matters" block first (who feels it · what happens · the math · the rule behind
+the label, §7.1), then what we saw · where · what to try · how sure, with "Numbers behind this"
 folded) → All measurements (tabs, each with its "How we measured this" diagram). Jargon (p95, N+1,
 ceiling) is shown in plain words with a click-to-explain definition. The scorecard and tile states of
 §7.1 become the Health check lines (same rules, plain wording: "Slows down a lot as data grows").
+
+**Agent column (kept from v1 trials).** A third column on the right, folded to a narrow rail by
+default with a badge for running trials. Open, it lists this run's trials (state dot, one-line status)
+and the chat with the selected trial's agent, the same chat the trial page has (§6), plus "Open trial
+page" for the Log tab and the revision scale. "Try this fix" opens the column and starts the trial;
+you can ask the agent why while it runs. It needs the bridge; opened as a plain file, the column shows
+the trials list and says "start the bridge to chat". On a narrow screen it is a floating button that
+opens full-screen.
+
+**JSON output.** Every report is written twice from one model: `report.json` (schema
+`performance-lab/report@2`) and `report.html`. `report.mjs` builds the model from the run files, writes
+the JSON, and renders the HTML from that JSON only, so the two never disagree. The JSON holds plain text
+and numbers, no HTML: run facts, the answer sentence, issues (rank, area, impact with who/what/math/
+rule, confidence, where, try, ceiling, refs), areas (state, headline, what it means, method flow and
+probe, table, issue ids) and trials (verdict, interval, noise, test counts). Sample:
+`docs/mockups/performance-lab-v2/report.json`. `lab.mjs report --json` prints it to stdout for CI or
+other tools; `check` validates it against the schema.
 
 
 Mockup: `docs/mockups/performance-lab-v2/report.html` (interactive, illustrative numbers).
@@ -297,6 +334,7 @@ runs/<id>/
   size.json               phase 4 or {skipped: reason}
   guard/<n>.json          on request
   data.json               agent: + dimension per proposal and ruled-out item
+  report.json             report.mjs: the report model (schema performance-lab/report@2); report.html renders from it
 ```
 
 New/changed scripts (names indicative; the plan fixes them): `stats/{bootstrap,schedule,verdict,

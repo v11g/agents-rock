@@ -14,7 +14,26 @@ a{color:var(--link)}code{font:.86em var(--mono);background:var(--grid);padding:.
 .bar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.7rem 1.3rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.9rem;color:var(--dim)}
 .bar b{color:var(--ink);font-weight:600}
 .linkbtn{all:unset;cursor:pointer;color:var(--link);text-decoration:underline;text-underline-offset:3px}
-.work{display:grid;grid-template-columns:minmax(17rem,22rem) 1fr;min-height:0}
+.work{display:grid;grid-template-columns:minmax(15rem,20rem) 1fr auto;min-height:0}
+/* agent column */
+.agent{border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0;width:3.4rem}
+.agent.open{width:min(26rem,34vw)}
+.agent .ah{display:flex;align-items:center;gap:.5rem;padding:.7rem .8rem;border-bottom:1px solid var(--rule)}
+.agent .ah b{font:600 1rem var(--serif);flex:1}.agent:not(.open) .ah b,.agent:not(.open) .abody{display:none}
+.toggle{all:unset;cursor:pointer;display:grid;place-items:center;width:1.9rem;height:1.9rem;border:1px solid var(--rule);border-radius:.4rem;position:relative;font-size:.9rem}
+.toggle sup{position:absolute;top:-.45rem;right:-.45rem;background:var(--link);color:#fff;border-radius:99px;font-size:.62rem;padding:0 .32rem;line-height:1.3}
+.abody{flex:1;display:flex;flex-direction:column;min-height:0}
+.trials{border-bottom:1px solid var(--rule);max-height:40%;overflow:auto}
+.tr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1.2rem 1fr;gap:0 .4rem;width:100%;padding:.55rem .8rem;border-left:3px solid transparent;font-size:.88rem}
+.tr:hover{background:var(--grid)}.tr[aria-current=true]{background:var(--paper);border-left-color:var(--ink)}
+.tr small{grid-column:2;color:var(--dim);font-size:.78rem}
+.st{width:.6rem;height:.6rem;border-radius:50%;margin-top:.42rem}.st.run{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}.st.done{background:var(--green)}
+.empty{padding:.9rem .8rem;color:var(--dim);font-size:.86rem;margin:0}
+.thead{display:flex;justify-content:space-between;align-items:baseline;padding:.55rem .8rem;font-size:.84rem;border-bottom:1px solid var(--grid)}
+.msgs{flex:1;overflow:auto;padding:.7rem .8rem;display:flex;flex-direction:column;gap:.45rem}
+.m{max-width:90%;padding:.4rem .6rem;border-radius:.5rem;font-size:.88rem;line-height:1.45}.m.a{background:var(--paper);border:1px solid var(--grid)}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper)}
+.ask{display:flex;gap:.4rem;padding:.6rem .8rem;border-top:1px solid var(--rule)}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.35rem;padding:.35rem .55rem;background:var(--paper);color:var(--ink)}
+.ask button{font:600 .84rem var(--sans);border:0;border-radius:.35rem;padding:.35rem .8rem;background:var(--green);color:#fff;cursor:pointer}
 /* left list */
 nav{border-right:1px solid var(--rule);overflow:auto;padding:.8rem .6rem 2rem;background:var(--paper)}
 .group{font:600 .95rem var(--serif);color:var(--dim);margin:1.1rem .6rem .35rem}
@@ -73,15 +92,20 @@ kbd{font:.75rem var(--mono);border:1px solid var(--rule);border-bottom-width:2px
 aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.3rem 1.5rem;overflow:auto;transform:translateX(105%);transition:transform .2s;box-shadow:-10px 0 30px #0003;z-index:8}
 aside.open{transform:none}@media (prefers-reduced-motion:reduce){aside{transition:none}}
 aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.3rem 0;font-size:.93rem}
-.mock{position:fixed;right:.8rem;bottom:.8rem;font-size:.72rem;background:var(--red);color:#fff;padding:.2rem .6rem;border-radius:3px;z-index:7}
+.mock{position:fixed;left:50%;top:.6rem;transform:translateX(-50%);font-size:.72rem;background:var(--red);color:#fff;padding:.2rem .6rem;border-radius:3px;z-index:7}
 @media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}
  body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 4rem}.back{display:inline-block;margin-bottom:1rem}
- .rows{grid-template-columns:1fr}.rows>dt{padding-top:.4rem}.keys{display:none}}
+ .rows{grid-template-columns:1fr}.rows>dt{padding-top:.4rem}.keys{display:none}
+ .agent{position:fixed;right:.8rem;bottom:2.6rem;width:auto;border:1px solid var(--rule);border-radius:.6rem;z-index:6}.agent.open{inset:0;width:auto;border-radius:0}}
 </style></head><body>
 <div class="bar"><span><b>apps/api</b> · measured 29 Dec 2026, 14:02 · 550, 5,500 and 55,000 items</span><button class="linkbtn" id="how">How we measured</button></div>
 <div class="work">
   <nav aria-label="Report contents" id="nav"></nav>
   <main id="main" tabindex="-1"><div class="pane" id="pane"></div></main>
+  <section class="agent" id="agent" aria-label="Agent">
+    <div class="ah"><button class="toggle" id="atog" aria-expanded="false" aria-controls="abody" title="Agent">✦<sup id="acount"></sup></button><b>Agent</b></div>
+    <div class="abody" id="abody"></div>
+  </section>
 </div>
 <aside id="drawer" aria-label="How we measured">
   <button class="linkbtn" id="close" style="float:right">Close</button>
@@ -216,7 +240,7 @@ function issue(i) {
   <div class="badges"><span class="badge ${i.imp === 'sm' ? '' : i.imp}">${i.impText}</span><span class="badge sure">${i.sure}</span><span class="badge">${area.name}</span></div>
   ${whyBlock(i)}
   <dl class="rows">${i.rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
-  <div class="actions"><button class="try">Try this fix</button>${i.tryNote}</div>
+  <div class="actions"><button class="try" data-try="${i.id}">Try this fix</button>${i.tryNote}</div>
   <details class="more"><summary>Numbers behind this</summary><div>${i.more}</div></details>
   <p class="related">All ${area.name.toLowerCase()} numbers and how we measured them: ${go(area.id, area.name)}</p>`;
 }
@@ -261,5 +285,35 @@ main.addEventListener('scroll', () => { tip?.remove(); tip = null; });
 const dr = document.getElementById('drawer');
 document.getElementById('how').onclick = () => dr.classList.add('open');
 document.getElementById('close').onclick = () => dr.classList.remove('open');
+// Agent column: same trials and chat as the trial page, so you can talk to the agent without leaving the report.
+const TRIALS = [{ n: 1, issue: 'i3', state: 'done', note: 'Done: 6 % faster, tests pass',
+  chat: [['a', 'I split each id once before sorting. GET /items is 6 % faster (95 % range 4–8 %), noise 1.1 %. All 214 tests still pass.']] }];
+let cur = 1;
+const ag = document.getElementById('agent'), ab = document.getElementById('abody'), atog = document.getElementById('atog');
+function agent() {
+  document.getElementById('acount').textContent = TRIALS.filter(x => x.state === 'run').length || '';
+  const t = TRIALS.find(x => x.n === cur), iss = t && ISSUES.find(i => i.id === t.issue);
+  ab.innerHTML = `<div class="trials">${TRIALS.map(x => `<button class="tr" data-trial="${x.n}" aria-current="${x.n === cur}"><span class="st ${x.state}" aria-hidden="true"></span><span>Trial ${x.n}: ${ISSUES.find(i => i.id === x.issue).short}</span><small>${x.note}</small></button>`).join('')}</div>` +
+    (t ? `<div class="thead"><span>Chat with the agent of trial ${t.n}</span><a href="trial.html">Open trial page</a></div>
+    <div class="msgs" aria-live="polite">${t.chat.map(([w, x]) => `<div class="m ${w}">${x}</div>`).join('')}</div>
+    <form class="ask"><input placeholder="Ask why, or describe a change to try" aria-label="Message the agent of trial ${t.n}"><button>Send</button></form>`
+      : `<p class="empty">No trials yet. Press <b>Try this fix</b> on an issue: an agent tries it on its own branch, measures again, and you can chat with it here.</p>`);
+  ab.querySelector('.msgs')?.scrollTo(0, 1e6);
+}
+function openAgent(on) { ag.classList.toggle('open', on); atog.setAttribute('aria-expanded', on); }
+atog.onclick = () => openAgent(!ag.classList.contains('open'));
+ab.addEventListener('click', e => { const b = e.target.closest('[data-trial]'); if (b) { cur = +b.dataset.trial; agent(); } });
+ab.addEventListener('submit', e => {
+  e.preventDefault(); const q = e.target.querySelector('input'); if (!q.value.trim()) return;
+  const t = TRIALS.find(x => x.n === cur); t.chat.push(['u', q.value], ['a', 'Mockup: the agent of this trial answers here, and can start a new revision from your message.']); agent();
+});
+pane.addEventListener('click', e => {
+  const b = e.target.closest('[data-try]'); if (!b) return;
+  let t = TRIALS.find(x => x.issue === b.dataset.try);
+  if (!t) TRIALS.push(t = { n: TRIALS.length + 1, issue: b.dataset.try, state: 'run', note: 'Running: measuring the base, round 2 of 7',
+    chat: [['a', 'Started on its own branch. I will change the code, run the tests, then measure base, change and a control in turn. Ask me anything while it runs.']] });
+  cur = t.n; openAgent(true); agent();
+});
+agent();
 show(location.hash.slice(1) || 'summary');
 </script></body></html>
