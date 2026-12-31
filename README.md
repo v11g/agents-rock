@@ -103,7 +103,7 @@ rather than a hang.
 | `presales`           | Pre-sales toolkit: interview-driven architecture documentation with interactive diagrams and provenance-tagged facts, AI-aware project estimation with a Lavish score review, and CES-branded client proposals. | 3.3.1   |
 | `lmk`                | Terminal-native visual explainer: explains the current topic with cheap diagrams (flowcharts, sequences, timelines, tables) rendered directly in the terminal via a bundled Mermaid renderer. | 0.1.0   |
 | `reasoning`          | Reasoning toolkit: classify a problem, pick a fitting framework, and work it to a testable next step — with evidence and assumptions kept apart.                                              | 0.5.0   |
-| `performance`        | Performance lab: profile a project in an isolated Docker sandbox, measure how it behaves as data grows, and report ranked, evidence-backed fixes. | 0.2.0   |
+| `performance`        | Performance lab: profile a project in an isolated Docker sandbox, measure how it behaves as data grows, and report ranked, evidence-backed fixes. | 0.2.1   |
 
 ## Skills
 

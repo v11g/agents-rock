@@ -20,7 +20,7 @@ a new one-page scorecard (also saved as `report.json`), and the bridge serves
 the same page live. A trial now compares the old code, the new code and a second
 copy of the old code over several rounds, so a change only counts as faster when
 it beats the normal wobble. A full run takes about 22 minutes. Runs made by
-0.1 cannot be reopened; start a new run. (`performance` 0.2.0)
+0.1 cannot be reopened; start a new run. (`performance` 0.2.1)
 
 The workflow-based score review opens in Lavish. Writing the page starts
 `npx -y lavish-axi@0.1.97`, so a note on any card is a question the agent
