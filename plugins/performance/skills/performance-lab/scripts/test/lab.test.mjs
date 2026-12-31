@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, basename, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { labDir, newRun, record, openRun, writeInside, insideDir, checkRunId, checkScale } from '../lib/lab.mjs';
@@ -161,4 +161,14 @@ test('unknown subcommand exits 1', () => {
   assert.equal(cli('init').status, 1);
   assert.equal(cli('init', tmp(), '--from', '../x').status, 1);
   mkdirSync(tmp(), { recursive: true });
+});
+
+test('writeInside replaces a file whole, so a reader never sees half of it', () => {
+  const dir = tmp();
+  writeInside(dir, 'a/v1.json', { n: 1 });
+  const before = statSync(join(dir, 'a/v1.json')).ino;
+  writeInside(dir, 'a/v1.json', { n: 2 });
+  assert.notEqual(statSync(join(dir, 'a/v1.json')).ino, before);
+  assert.deepEqual(readJson(join(dir, 'a/v1.json')), { n: 2 });
+  assert.deepEqual(readdirSync(join(dir, 'a')), ['v1.json']);
 });

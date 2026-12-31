@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
 
@@ -29,7 +29,10 @@ export function writeInside(base, rel, data) {
   if (!within(canon(base), canon(target))) throw new Error(`${rel} resolves outside ${base}`);
   mkdirSync(dirname(target), { recursive: true });
   const raw = typeof data === 'string' || data instanceof Uint8Array;
-  writeFileSync(target, raw ? data : JSON.stringify(data, null, 2) + '\n');
+  // Write then rename: the bridge and trial readers poll these files while jobs write them.
+  const part = `${target}.${process.pid}.part`;
+  writeFileSync(part, raw ? data : JSON.stringify(data, null, 2) + '\n');
+  renameSync(part, target);
 }
 
 export function checkRunId(id) {
