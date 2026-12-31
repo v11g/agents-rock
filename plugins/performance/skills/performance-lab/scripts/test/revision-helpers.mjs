@@ -14,21 +14,29 @@ process.env.PERF_CLAUDE_BIN = join(dirname(fileURLToPath(import.meta.url)), 'fix
 
 const FIND = { endpoints: { list: { p95: 9, ok: 10, failed: 0, count: 10, failRate: 0 } } };
 export const PROPOSALS = [
-  { id: 'p1', title: 'Cache the list', change: { kind: 'cache' }, where: [{ file: 'server.js', line: 1 }],
+  { id: 'p1', dimension: 'latency', title: 'Cache the list', change: { kind: 'cache' }, where: [{ file: 'server.js', line: 1 }],
     evidence: [{ ref: 'endpoint:1:list', note: 'list is slow' }], check: 'list p95 drops' },
-  { id: 'p2', title: 'Index it', where: [{ file: 'server.js' }], evidence: [{ ref: 'endpoint:10:list' }] },
-  { id: 'p3', title: 'Trim it', where: [], evidence: [{ ref: 'fn:1:server.js:1' }] },
+  { id: 'p2', dimension: 'database', title: 'Index it', where: [{ file: 'server.js' }], evidence: [{ ref: 'endpoint:10:list' }] },
+  { id: 'p3', dimension: 'speed', title: 'Trim it', where: [], evidence: [{ ref: 'fn:1:server.js:1' }] },
+  { id: 'p4', dimension: 'leak', title: 'Free it', where: [], evidence: [] },
 ];
+const SNAP = JSON.stringify({ memoryCurrent: 400, memoryPeak: 900, cpuUsec: 1000, ioRead: 0, ioWrite: 0 });
+const LIST = { count: 10, ok: 10, failed: 0, failRate: 0, rps: 2, p50: 5, p95: 9, p99: 9 };
+// Timed windows of the trial rounds: cgroup readings and a load result with a pooled row.
+const LOAD = JSON.stringify({ seconds: 5, endpoints: { list: LIST }, pooled: LIST });
+const TIMING = { routes: { list: LIST }, pooled: LIST, excluded: [] };
+const ROUNDS = [['cgroup-read', 0, SNAP], ['/workload\\.mjs /workload\\.json', 0, LOAD]];
 const sh = (cwd, ...args) => spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd, encoding: 'utf8' }).stdout.trim();
 
 // A profiled run at 1x and 10x whose project is a committed git repo; fake docker answers responses first.
 export function trialRun(responses = []) {
-  const r = parentRun(responses);
+  const r = parentRun([...responses, ...ROUNDS]);
   for (const args of [['init', '-q'], ['add', '-A'], ['commit', '-q', '-m', 'one']]) sh(r.project, ...args);
   record(r.dir, { git: gitState(r.project) });
   writeInside(r.dir, 'data.json', { proposals: PROPOSALS });
   writeInside(r.dir, 'findings/1.json', FIND);
   writeInside(r.dir, 'findings/10.json', FIND);
+  for (const scale of [1, 10]) writeInside(r.dir, `timing/${scale}.json`, { scale, summary: TIMING });
   return { ...r, sh: (...args) => sh(r.project, ...args) };
 }
 

@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { changed, consume } from './bridge-jobs.mjs';
 import { runTurn } from './chat-turn.mjs';
 import { readTrial } from './trial-store.mjs';
-import { open } from './trial-paths.mjs';
 import { saveChat } from './trial-inbox.mjs';
 
 // The reply goes right after the message it answers.
@@ -18,14 +17,15 @@ function stored(c, msg, o) {
   return { ...c, pid: null, session: c.session ?? o.session, messages: after(messages, msg.id, reply) };
 }
 
-function nextMessage(runDir, n, signal) {
+// The last message found queued again means its status could not be stored: stop instead of spinning.
+function nextMessage(runDir, { n, signal, last }) {
   const { trial, chat } = readTrial(runDir, n);
-  return !trial.closed && !signal.aborted && chat.messages.find((m) => m.status === 'queued');
+  const msg = chat.messages.find((m) => m.status === 'queued');
+  return !trial.closed && !signal.aborted && msg?.id !== last && msg;
 }
 
 async function turn(b, runDir, at) {
   saveChat(runDir, at.n, (c) => ({ ...c, messages: setStatus(c, at.msg.id, { status: 'sent' }) }));
-  b.hub.send(open(runDir).run.id, 'chat', at.n);
   return runTurn(b, runDir, at).catch((e) => ({ status: 'failed', error: e.message }));
 }
 
@@ -33,11 +33,16 @@ async function turn(b, runDir, at) {
 // queued revisions, unless the trial was closed meanwhile (consume rechecks) or the turn was cancelled: a stopping
 // bridge must start no job, and the next bridge's restore consumes them by id. The entry leaves chats in the same
 // synchronous step as the last empty check, so a message added after it starts a new drain.
+// A failure after the turn strands the message (below). Either way the report is rebuilt, so the open page shows it.
 async function answer(b, runDir, at) {
-  const o = await turn(b, runDir, at);
-  saveChat(runDir, at.n, (c) => stored(c, at.msg, o));
-  b.hub.send(open(runDir).run.id, 'chat', at.n);
-  if (!at.signal.aborted && consume(b.work, runDir, at.n).length) await changed(b.work, runDir);
+  try {
+    const o = await turn(b, runDir, at);
+    saveChat(runDir, at.n, (c) => stored(c, at.msg, o));
+    if (!at.signal.aborted) consume(b.work, runDir, at.n);
+  } catch (e) {
+    stranded(runDir, at, e);
+  }
+  await changed(b.work, runDir);
 }
 
 // A failure after the turn (storing, consuming) is logged; the message ends failed unless it was already stored,
@@ -57,7 +62,7 @@ function stranded(runDir, { n, msg }, e) {
 async function drain(b, runDir, { n, key, signal }) {
   let msg;
   try {
-    while ((msg = nextMessage(runDir, n, signal))) await answer(b, runDir, { n, msg, signal }).catch((e) => stranded(runDir, { n, msg }, e));
+    while ((msg = nextMessage(runDir, { n, signal, last: msg?.id }))) await answer(b, runDir, { n, msg, signal });
   } finally {
     b.work.chats.delete(key);
   }

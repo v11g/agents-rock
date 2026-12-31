@@ -5,10 +5,11 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkLimits } from '../lib/cgroup.mjs';
 import { record, writeInside } from '../lib/lab.mjs';
 import { gitState } from '../lib/git.mjs';
 import { addWorktree, commitAll, removeWorktree } from '../lib/worktree.mjs';
-import { closeChild, measureChild, openSource } from '../lib/remeasure.mjs';
+import { closeChild, openSource } from '../lib/remeasure.mjs';
 import { cli, readJson } from './helpers.mjs';
 import { cli as bridge } from './bridge-helpers.mjs';
 import { NODE, hasDocker, labRun, ok } from './e2e-helpers.mjs';
@@ -30,7 +31,7 @@ function profiledRun(t) {
   return { dir, head: gitState(project).head };
 }
 
-test('a revision of node-sqlite measures three windows against its own run', { skip, timeout: 900e3 }, async (t) => {
+test('a revision of node-sqlite opens as a child run with its seeds replayed', { skip, timeout: 900e3 }, async (t) => {
   const { dir, head } = profiledRun(t);
   const wt = await addWorktree(dir, { name: '1-count-v1', branch: 'perf/1-count-v1', start: head });
   const server = join(wt, 'server.js');
@@ -38,9 +39,6 @@ test('a revision of node-sqlite measures three windows against its own run', { s
   assert.deepEqual((await commitAll(wt, 'v1')).files, ['server.js']);
   const child = await openSource(dir, wt, { scale: 1 });
   try {
-    const runs = await measureChild(child, { runs: 3 });
-    assert.equal(runs.length, 3);
-    for (const r of runs) assert.ok(r.endpoints.count.ok > 0 && r.endpoints.count.failed === 0, JSON.stringify(r.endpoints));
     assert.deepEqual(child.responses, [{ name: 'count', status: 200, body: '25' }], 'seeds replayed before the check');
   } finally {
     assert.equal((await closeChild(child)).down, true);
@@ -53,26 +51,41 @@ const FAKE = join(dirname(fileURLToPath(import.meta.url)), 'fixtures', 'trial', 
 const ep = { count: 100, ok: 100, failed: 0, cancelled: 0, failRate: 0, rps: 60, p50: 5, p95: 9, p99: 18 };
 const FIND = { scale: 1, cpuSeconds: 10, timeKind: 'cpu', hidden: 0, unmapped: false, functions: [], endpoints: { count: ep }, queries: [] };
 // The fake claude edits the file named after "EDIT:" in the brief, which carries the proposal's check.
-const PROPOSAL = { id: 'p1', title: 'Count faster', change: { kind: 'code' }, where: [{ file: 'server.js' }], ceiling: null,
-  evidence: [{ ref: 'endpoint:1:count', note: 'count is the slowest endpoint' }], effort: { lines: 2, risk: 'low', note: 'one line' },
+const TIMING = { windows: [], summary: { routes: { count: ep }, excluded: [] }, limits: checkLimits([]) };
+const PROPOSAL = { id: 'p1', dimension: 'latency', title: 'Count faster', change: { kind: 'code' }, where: [{ file: 'server.js' }], ceiling: null,
+  evidence: [{ ref: 'route:1:count', note: 'count is the slowest endpoint' }], effort: { lines: 2, risk: 'low', note: 'one line' },
   check: 'count p95 drops\nEDIT: server.js' };
 const DATA = { stack: ['node'], verdict: { text: 'Counting is slow.', doFirst: 'p1' }, proposals: [PROPOSAL], ruledOut: [], suspected: [], notMeasured: [] };
+
+// The revision record once it is done or failed (or as it stands after 1000 s).
+async function finished(file) {
+  for (let i = 0; i < 4000 && !['done', 'failed'].includes(readJson(file).status); i++) await new Promise((r) => setTimeout(r, 250));
+  return readJson(file);
+}
+
+// Base, candidate and control, every round counted; 21 rounds when the result was close.
+function threeGroups(m) {
+  assert.ok([7, 21].includes(m.runs), JSON.stringify(m));
+  assert.deepEqual(Object.values(m.groups).map((g) => g.length), Array(3).fill(m.runs), JSON.stringify(m));
+  assert.match(m.verdict, /^(faster|slower|inconclusive)$/);
+}
 
 test('try on node-sqlite runs v1 to done and the report shows the trial', { skip, timeout: 1200e3 }, async (t) => {
   process.env.PERF_CLAUDE_BIN = FAKE;
   const { dir } = profiledRun(t);
   writeInside(dir, 'data.json', DATA);
   writeInside(dir, 'findings/1.json', FIND);
+  writeInside(dir, 'timing/1.json', TIMING);
   assert.equal(cli('check', dir).out.trim(), 'data clean');
   try {
     const started = await bridge(['try', dir, 'p1']);
     assert.equal(started.status, 0, started.err);
-    const v1 = () => readJson(join(dir, 'applied', '1', 'v1.json'));
-    for (let i = 0; i < 4000 && !['done', 'failed'].includes(v1().status); i++) await new Promise((r) => setTimeout(r, 250));
-    assert.equal(v1().status, 'done', v1().error);
-    const trial = readFileSync(join(dir, 'trial-1.html'), 'utf8');
-    assert.match(trial, /perf\/1-count-faster-v1/);
-    assert.match(readFileSync(join(dir, 'report.html'), 'utf8'), /trial-1|Count faster/);
+    const v1 = await finished(join(dir, 'applied', '1', 'v1.json'));
+    assert.equal(v1.status, 'done', v1.error);
+    threeGroups(v1.measure);
+    const [trial] = readJson(join(dir, 'report.json')).trials;
+    assert.match(trial.tries[0].diff, /\S/);
+    assert.match(readFileSync(join(dir, 'applied/1/v1.json'), 'utf8'), /perf\/1-count-faster-v1/);
   } finally {
     await bridge(['stop', dir]); // before the lab folder goes
   }

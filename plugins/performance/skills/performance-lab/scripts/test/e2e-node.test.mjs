@@ -13,6 +13,16 @@ const TAIL = 'WORKDIR /srv/app\nCOPY server.js .\nUSER node\n';
 const fetchApp = (dir, path) => inSandbox(dir, ['exec', '-T', 'loader', 'node', '-e',
   `fetch('http://app:3000${path}').then((r) => r.text()).then(console.log)`]);
 
+const NO_DATA = { stack: ['node'], verdict: { text: 'Nothing to fix.' }, proposals: [], ruledOut: [] };
+
+// Two clean windows: each reads its memory peak, or says why not.
+function timed(dir) {
+  ok('timing', dir, '--scale', '1', '--windows', '2');
+  const { windows } = readJson(join(dir, 'timing', '1.json'));
+  assert.equal(windows.length, 2);
+  for (const { resources: r } of windows) assert.ok(r.memoryPeak > 0 || r.unavailable.includes('memory'), JSON.stringify(r));
+}
+
 // up + one 1x window; returns the run dir and its findings.
 function profiled(t, run) {
   const { dir, project } = labRun(t, { workload: SLOW, ...run });
@@ -38,7 +48,13 @@ test('a project without a Dockerfile builds with the generic one', { skip, timeo
   const pkg = { name: 'g', version: '1.0.0' };
   const lock = { ...pkg, lockfileVersion: 3, requires: true, packages: { '': pkg } };
   const files = { 'package.json': JSON.stringify(pkg), 'package-lock.json': JSON.stringify(lock), 'server.js': SERVER_JS };
-  const { dir, f } = profiled(t, { files, sandbox: { ...NODE, dockerfile: undefined } });
+  const { dir } = labRun(t, { files, sandbox: { ...NODE, dockerfile: undefined }, workload: SLOW });
+  ok('up', dir);
+  timed(dir);
+  ok('profile', dir, '--scale', '1');
+  const f = findings(dir, 1);
+  writeFileSync(join(dir, 'data.json'), JSON.stringify(NO_DATA));
+  assert.equal(ok('report', dir, '--json').schema, 'performance-lab/report@2');
   assert.equal(readJson(join(dir, 'run.json')).build.dockerfile, 'generic');
   slowTops(f);
 });

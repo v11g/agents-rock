@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
-import { openSource, measureChild, closeChild, restore } from '../lib/remeasure.mjs';
+import { openSource, checkResponses, closeChild, restore } from '../lib/remeasure.mjs';
 import { docker, withDocker } from '../lib/docker.mjs';
 import { readJson } from './helpers.mjs';
 import { at } from './up-helpers.mjs';
@@ -9,18 +9,19 @@ import { RESPONSES, childDir, parentRun, until } from './remeasure-helpers.mjs';
 
 const ordered = (l, res) => res.map((re) => at(l, re)).every((i, n, a) => i >= 0 && (n === 0 || i > a[n - 1]));
 
-test('remeasure replays seeds, checks responses before any window and always goes down', async () => {
+test('remeasure replays seeds, checks responses, rechecks them on the reference image and always goes down', async () => {
   const { dir, source, lines, run } = parentRun();
   const seen = [];
   const child = await openSource(dir, source, { scale: 1, onRun: (id) => seen.push([id, lines().length]), log: (l) => seen.push(l) });
-  const runs = await measureChild(child, { runs: 3 });
+  const ref = await checkResponses(child, 'compose-ref.json');
   await closeChild(child);
-  assert.deepEqual([seen[0], runs.length, child.responses], [[child.id, 0], 3, RESPONSES], 'onRun comes before any docker call');
+  assert.deepEqual([seen[0], ref, child.responses], [[child.id, 0], RESPONSES, RESPONSES], 'onRun comes before any docker call');
   assert.ok(seen.some((l) => typeof l === 'string'), 'progress lines go to log');
   const l = lines();
   const down = new RegExp(`-p perf-\\w+-${child.id} --env-file empty.env down -v --remove-orphans$`);
   assert.ok(ordered(l, [/ run --rm -T --no-deps .* app seed\.js 5$/, /--seed \/loader-seed\.json$/, /--check \/workload\.json$/,
-    /--force-recreate app$/, down]), l.join('\n'));
+    /-f compose-ref\.json .*--force-recreate app$/, down]), l.join('\n'));
+  assert.ok(l.findLastIndex((x) => /--check \/workload\.json$/.test(x)) > at(l, /compose-ref\.json/), 'checked again on the reference');
   const c = readJson(join(child.dir, 'run.json'));
   assert.deepEqual([c.trialOf, c.from, c.project, typeof c.endedAt], [run.id, run.id, source, 'string']);
   assert.equal(child.dir, childDir(dir, child.id));

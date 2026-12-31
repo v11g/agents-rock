@@ -53,6 +53,18 @@ test('config rejects optional fields of the wrong type', () => {
   assert.throws(() => validateWorkload({ ...workload, requests: [{ ...withBody, expect: ['x'] }] }), /requests/);
 });
 
+test('config accepts optional resource limits and stores them as scenario.limits', () => {
+  assert.ok(validateWorkload(workload));
+  for (const limits of [{ maxMemory: -1 }, { maxCpu: 0 }, { maxRead: '1' }, { maxMemroy: 1 }, []]) {
+    assert.throws(() => validateWorkload({ ...workload, limits }), /limits/, JSON.stringify(limits));
+  }
+  const dir = configured();
+  const limits = { maxMemory: 1, maxCpu: 0.5, maxRead: 2, maxWrite: 3 };
+  writeFileSync(join(dir, 'workload.json'), JSON.stringify({ ...workload, limits }));
+  applyConfig(dir);
+  assert.deepEqual(readJson(join(dir, 'scenario.json')).limits, limits);
+});
+
 test('config subcommand validates and stores', () => {
   const dir = configured();
   assert.equal(cli('config', dir).status, 0);

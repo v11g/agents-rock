@@ -2,93 +2,807 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{title}}</title><link rel="icon" href="data:,">
 <style>
-:root{--paper:#e8ecef;--sheet:#fbfcfd;--ink:#141c24;--ink-dim:#5d6c78;--rule:#d3dbe1;--grid:#edf1f4;--meter:#44586a;--mark:#b4232f;--mark-soft:#b4232f14;--ok:#2f6b4a;--ok-soft:#2f6b4a14;--hi:#fbf1cf;--hi-line:#c8960c;--c3:#a9bccb;
---serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Liberation Serif",serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--paper:#11171c;--sheet:#1a2229;--ink:#dbe2e8;--ink-dim:#a3b2be;--rule:#2c3740;--grid:#222c34;--meter:#8fa8bb;--mark:#e26c60;--mark-soft:#e26c6021;--ok:#7cc39a;--ok-soft:#7cc39a1c;--hi:#3b3519;--hi-line:#d9a92a;--c3:#4b6072;color-scheme:dark}}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 var(--sans)}
-.page{max-width:68rem;margin:0 auto;padding:2rem 1.2rem 4rem}
-header .eyebrow,h2 small,.lbl{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-dim)}
-h1{font:600 2.1rem/1.15 var(--serif);margin:.2rem 0 .3rem}h2{font:600 1.45rem/1.25 var(--serif);margin:0 0 .2rem}
-.meta{color:var(--ink-dim);font-size:.9rem}.meta b{color:var(--ink);font-weight:600}
-nav{position:sticky;top:0;z-index:2;background:var(--paper);display:flex;gap:.4rem;flex-wrap:wrap;padding:.6rem 0;margin-bottom:.8rem;border-bottom:1px solid var(--rule)}
-nav a{font-size:.84rem;color:var(--ink);text-decoration:none;border:1px solid var(--rule);border-radius:99px;padding:.1rem .7rem;background:var(--sheet)}
-section{background:var(--sheet);border:1px solid var(--rule);border-radius:.4rem;padding:1.5rem 1.7rem;margin-bottom:1.6rem}
-.verdict{border-left:4px solid var(--hi-line);background:var(--hi)}
-.verdict p{font:1.2rem/1.5 var(--serif);margin:.3rem 0 .8rem;max-width:62ch}
-.first{display:flex;gap:.6rem;align-items:baseline;font-size:.95rem}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.8rem;margin-top:.8rem}
-.kv div{border:1px solid var(--grid);border-radius:.3rem;padding:.55rem .75rem;background:var(--paper)}
-.kv b{display:block;font-size:.95rem}.kv span{font-size:.82rem;color:var(--ink-dim)}
-table{width:100%;border-collapse:collapse;margin-top:.8rem;font-size:.92rem}
-th{text-align:left;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-dim);border-bottom:1px solid var(--rule);padding:.4rem .5rem}
-td{border-bottom:1px solid var(--grid);padding:.5rem;vertical-align:middle}td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-code,.mono{font-family:var(--mono);font-size:.86em}
-.bar{position:relative;height:.7rem;background:var(--grid);border-radius:2px;min-width:8rem}
-.bar i{position:absolute;inset:0 auto 0 0;background:var(--meter);border-radius:2px}.bar i.self{background:var(--mark)}
-.child td:first-child{padding-left:1.6rem}.child td:first-child::before{content:"└ ";color:var(--ink-dim)}
-.warn{color:var(--mark);font-weight:600}
-.hint{font-size:.85rem;color:var(--ink-dim);margin:.5rem 0 0;max-width:70ch}
-.btn{display:inline-block;font-size:.84rem;border:1px solid var(--rule);border-radius:.3rem;padding:.25rem .7rem;color:var(--ink);text-decoration:none;background:var(--paper);margin:.6rem .4rem 0 0}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}@media(max-width:760px){.two{grid-template-columns:1fr}}
-svg text{fill:var(--ink-dim);font:11px var(--sans)}svg .ln{stroke:var(--mark);fill:none;stroke-width:2}svg .ax{stroke:var(--rule)}svg circle{fill:var(--mark)}
-.prop{border:1px solid var(--rule);border-radius:.35rem;padding:1rem 1.2rem;margin-top:1rem;background:var(--paper)}
-.prop h3{font:600 1.1rem/1.3 var(--serif);margin:0 0 .5rem;display:flex;gap:.6rem;align-items:baseline}
-.tag{font:700 .72rem var(--sans);letter-spacing:.04em;border-radius:99px;padding:.1rem .55rem;white-space:nowrap}
-.t-ok{background:var(--ok-soft);color:var(--ok);border:1px solid var(--ok)}.t-q{background:var(--grid);color:var(--ink-dim);border:1px dashed var(--ink-dim)}.t-x{background:var(--mark-soft);color:var(--mark);border:1px solid var(--mark)}
-.rows{display:grid;grid-template-columns:7.5rem 1fr;gap:.35rem .9rem;font-size:.92rem}.rows>span{color:var(--ink-dim);font-size:.84rem}
-.src{font-size:.72rem;color:var(--ink-dim);border:1px solid var(--rule);border-radius:3px;padding:0 .3rem;margin-left:.3rem}
-.ceil{position:relative;height:1.1rem;background:var(--grid);border-radius:2px;max-width:26rem}
-.ceil .cap{position:absolute;inset:0 auto 0 0;border-right:2px dashed var(--mark);background:var(--mark-soft)}
-.ceil .exp{position:absolute;top:.25rem;bottom:.25rem;background:var(--ok);border-radius:2px}
-.ceil-l{font-size:.8rem;color:var(--ink-dim)}
-.check{background:var(--sheet);border:1px solid var(--grid);border-radius:.3rem;padding:.5rem .7rem;font-size:.88rem}
-.check code{background:var(--grid);padding:.05rem .3rem;border-radius:3px}
-details{margin-top:.7rem}summary{cursor:pointer;font-size:.9rem;color:var(--ink-dim)}
-ul.plain{margin:.5rem 0 0;padding-left:1.1rem}ul.plain li{margin:.35rem 0}
-.n{text-align:right}
-.note{margin:.5rem 0 0;font-size:.88rem;color:var(--mark);font-weight:600}
-.delta{font-weight:700}.delta.down{color:var(--ok)}.delta.up{color:var(--mark)}
-a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid var(--hi-line);outline-offset:2px}
-.act{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;margin-top:.8rem;padding-top:.7rem;border-top:1px dashed var(--rule)}
-.act small{color:var(--ink-dim);font-size:.8rem}.act small.warn{color:var(--mark)}
-.trybtn{font:600 .86rem var(--sans);border:1px solid var(--ok);color:#fff;background:var(--ok);border-radius:.3rem;padding:.35rem .9rem;cursor:pointer}
-.trybtn[disabled]{opacity:.55;cursor:default}
-.agentlink{font:600 .84rem var(--sans);border:1px solid var(--hi-line);background:var(--hi);color:var(--ink);border-radius:.3rem;padding:.3rem .8rem;text-decoration:none}
-#trials{border-left:4px solid var(--ok)}#trials .agentlink{padding:.1rem .5rem}
-.toast{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);background:var(--ink);color:var(--sheet);padding:.5rem 1rem;border-radius:.4rem;font-size:.88rem;opacity:0;transition:opacity .3s;pointer-events:none}.toast.on{opacity:1}
-</style>
-</head><body><div class="page">
-{{page}}
-</div><div class="toast" id="toast" role="status"></div>
+/* IBM Plex (OFL), embedded as base64 so the report stays offline. */
+{{fonts}}
+:root{--paper:#f6f7f5;--sheet:#fff;--ink:#18212b;--ink2:#3b4651;--dim:#66727c;--rule:#dfe3de;--grid:#e9ece7;--sel:#e8edf9;
+--red:#c9341f;--red-bg:#fbebe7;--amber:#b9791a;--amber-bg:#f8efdc;--moss:#2e7656;--moss-bg:#e5f1ea;--grey:#9aa4ac;--blue:#2148c0;
+--sans:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--paper:#0f151b;--sheet:#151d25;--ink:#e7ecf0;--ink2:#c3ccd4;--dim:#93a0ab;--rule:#25313c;--grid:#1c2630;--sel:#1d2a44;
+--red:#ff7b63;--red-bg:#3a1d18;--amber:#e8b252;--amber-bg:#352a15;--moss:#72c99c;--moss-bg:#16302a;--grey:#5f6c77;--blue:#8aa5ff;color-scheme:dark}}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.55 var(--sans);display:grid;grid-template-rows:auto 1fr;overflow:hidden;font-feature-settings:"tnum"}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+code{font:.86em var(--mono);background:var(--grid);padding:.05rem .3rem;border-radius:3px}
+button{font:inherit;color:inherit}
+.linkbtn{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+
+/* top bar */
+.bar{display:flex;align-items:baseline;gap:1.6rem;padding:.65rem 1.4rem;border-bottom:1px solid var(--rule);background:var(--sheet);font-size:.86rem;color:var(--dim)}
+.bar b{color:var(--ink);font-weight:600;font-size:.95rem}.bar .sp{flex:1}
+
+.work{display:grid;grid-template-columns:minmax(16rem,19rem) 1fr auto;min-height:0}
+/* chat with a trial's agent: right column, only where a trial exists */
+.chatcol{width:var(--chatw,24rem);position:relative;border-left:1px solid var(--rule);background:var(--sheet);display:flex;flex-direction:column;min-height:0}
+/* drag the left edge of the chat to resize it (arrow keys too) */
+.grip{position:absolute;left:-5px;top:0;bottom:0;width:10px;cursor:col-resize;z-index:2;outline:none}
+.grip::after{content:"";position:absolute;left:4px;top:50%;height:2.6rem;margin-top:-1.3rem;width:3px;border-radius:2px;background:var(--rule)}
+.grip:hover::after,.grip:focus-visible::after,body.resizing .grip::after{background:var(--blue)}
+body.resizing{cursor:col-resize;user-select:none}
+/* fold the left list by hand: it keeps only the numbers */
+.foldbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:.45rem;width:100%;font-size:.8rem;color:var(--dim);padding:.2rem .55rem .7rem}
+.foldbtn:hover{color:var(--ink)}.foldbtn i{font-style:normal;font-size:1rem;line-height:1}
+.item .fk{display:none}
+body.fold .work{grid-template-columns:3.4rem 1fr auto}
+body.fold nav{padding:.6rem .35rem}body.fold .foldbtn{justify-content:center;padding:.2rem 0 .7rem}body.fold .foldbtn span{display:none}
+body.fold nav .item:not(.fix):not(.child):not([data-id=summary]),body.fold nav .group,body.fold nav .keys,body.fold nav .item b,body.fold nav .item small,body.fold nav .pill,body.fold nav .item svg{display:none}
+body.fold nav .item{grid-template-columns:1fr;justify-items:center;padding:.5rem 0}body.fold nav .item .k{grid-row:auto;grid-column:1}body.fold nav .item .fk{display:block;font-weight:600;color:var(--grey)}
+.chatcol[hidden]{display:none}
+.chatcol header{display:flex;align-items:flex-start;gap:.6rem;padding:.75rem 1rem;border-bottom:1px solid var(--rule)}
+.chatcol header div{flex:1}.chatcol header b{display:block;font-weight:600}.chatcol header small{color:var(--dim);font-size:.8rem}
+.chatcol .x{all:unset;cursor:pointer;font-size:1.1rem;line-height:1;color:var(--dim);padding:.1rem .3rem}.chatcol .x:hover{color:var(--ink)}
+.chatcol .msgs{flex:1;max-height:none;padding:.9rem 1rem}
+.chatcol .m{max-width:90%}
+.chatcol .hint{font-size:.78rem;color:var(--dim);padding:0 1rem .3rem;margin:0}
+.chatcol .ask{padding:.5rem 1rem 1rem}
+.chatbtn{font-weight:600;font-size:.84rem;border:1px solid var(--ink);border-radius:.4rem;padding:.36rem .85rem;background:var(--sheet);color:var(--ink);cursor:pointer;white-space:nowrap;margin-left:.5rem}
+.chatbtn[aria-pressed=true]{background:var(--sel)}
+body.chat .steps .chatbtn,body.chat .steps .of,body.chat .steps a:not(.on) span{display:none}body.chat .steps a:not(.on){padding-right:.3rem}body.chat .steps{padding-left:1.6rem;padding-right:1.6rem}
+.col{display:flex;flex-direction:column;min-height:0;min-width:0}
+/* left list: small multiples */
+nav{border-right:1px solid var(--rule);overflow:auto;padding:.9rem .7rem 2rem}
+.group{font-weight:600;font-size:.82rem;color:var(--dim);margin:1.3rem .5rem .4rem}
+.item{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:1fr 4.2rem;gap:0 .6rem;width:100%;padding:.5rem .55rem;border-radius:.4rem;align-items:center}
+.item:hover{background:var(--grid)}.item[aria-current=true]{background:var(--sel)}
+.item b{font-weight:500;font-size:.92rem;line-height:1.3}.item small{grid-column:1;color:var(--dim);font-size:.78rem;line-height:1.3}
+.item svg{grid-column:2;grid-row:1/3;width:4.2rem;height:1.6rem;overflow:visible}
+.item.fix{grid-template-columns:1.4rem 1fr auto}.item.fix .k{grid-column:1;grid-row:1/3;font-weight:600;font-size:1.15rem;color:var(--grey);align-self:start}.item.fix b{grid-column:2;grid-row:1}.item.fix small{grid-column:2;grid-row:2}.item.fix .pill{grid-column:3;grid-row:1/3}
+.pill{font-size:.7rem;font-weight:600;padding:.05rem .45rem;border-radius:99px;grid-row:1/3;align-self:center}
+.pill.big{background:var(--red-bg);color:var(--red)}.pill.mid{background:var(--amber-bg);color:var(--amber)}.pill.sm{background:var(--grid);color:var(--dim)}
+.keys{color:var(--dim);font-size:.76rem;margin:1.6rem .5rem 0}
+kbd{font:.72rem var(--mono);border:1px solid var(--rule);border-bottom-width:2px;border-radius:3px;padding:0 .3rem;background:var(--sheet)}
+
+.item.area{grid-template-columns:1fr 3.6rem;padding:.38rem .55rem}.item.area b{font-size:.88rem}.item.area small{font-size:.74rem}.item.area svg{width:3.6rem;height:1.2rem}
+.item.trials b{font-weight:600}.item.trials sup{background:var(--amber);color:#fff;border-radius:99px;font-size:.66rem;padding:.05rem .4rem;margin-left:.3rem;vertical-align:middle}
+/* spark + chart grammar: solid measured, dashed worked out, red rule a limit users feel */
+.s-red{stroke:var(--red)}.s-amber{stroke:var(--amber)}.s-moss{stroke:var(--moss)}.s-ink{stroke:var(--ink)}.s-grey{stroke:var(--grey)}
+.f-red{fill:var(--red)}.f-amber{fill:var(--amber)}.f-moss{fill:var(--moss)}.f-ink{fill:var(--ink)}.f-grey{fill:var(--grey)}
+svg text{font-family:var(--sans);fill:var(--dim);font-size:11px}
+svg .lab{fill:var(--ink);font-weight:600;font-size:12px}svg .lab.red{fill:var(--red)}svg .lab.amber{fill:var(--amber)}
+.gridpaper{background-color:var(--sheet);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:20px 20px;background-position:-1px -1px}
+.gridpaper{--grid:color-mix(in srgb,var(--rule) 45%,var(--sheet))}
+
+/* pane */
+main{overflow:auto;min-height:0}
+.pane{max-width:52rem;padding:2rem 2.4rem 5rem}
+.back{display:none}
+h1{font-weight:600;font-size:clamp(1.7rem,3.1vw,2.45rem);line-height:1.14;letter-spacing:-.022em;margin:0 0 1.4rem;max-width:24ch}
+h2{font-weight:600;font-size:1.6rem;line-height:1.2;letter-spacing:-.015em;margin:.15rem 0 .7rem;max-width:32ch}
+h3{font-weight:600;font-size:1rem;margin:2.2rem 0 .7rem}
+.kicker{color:var(--dim);font-size:.88rem}
+.lead{color:var(--ink2);margin:0 0 1.4rem;max-width:62ch}
+
+/* hero chart */
+.hero{border:1px solid var(--rule);border-radius:.6rem;padding:1rem 1rem .4rem;margin:0 0 .5rem}
+.hero svg,.impact svg{display:block;width:100%;height:auto;overflow:visible}
+.draw{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.1s cubic-bezier(.3,.7,.2,1) forwards}
+.late{opacity:0;animation:fade .4s .9s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes fade{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.draw{animation:none;stroke-dasharray:none;stroke-dashoffset:0}.late{animation:none;opacity:1}}
+.grammar{display:flex;gap:1.4rem;flex-wrap:wrap;font-size:.78rem;color:var(--dim);margin:.4rem 0 0}
+.grammar i{display:inline-block;width:1.6rem;height:0;border-top:2px solid var(--ink);vertical-align:middle;margin-right:.4rem}
+.grammar i.d{border-top-style:dashed}.grammar i.r{border-top:1.5px solid var(--red)}
+
+/* fix-first rows */
+.fixes{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+.fixes button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:2.4rem 1fr auto;gap:.1rem 1rem;width:100%;padding:.9rem .3rem;border-bottom:1px solid var(--rule);align-items:center}
+.fixes button:hover{background:var(--sheet)}
+.fixes .k{grid-column:1;grid-row:1/3;font-weight:600;font-size:1.7rem;color:var(--grey);line-height:1}
+.fixes b{grid-column:2;grid-row:1;font-weight:600}.fixes .d{grid-column:2;grid-row:2;color:var(--ink2);font-size:.92rem}.fixes .pill{grid-column:3;grid-row:1/3}
+
+.state{font-size:.72rem;font-weight:600}.state.red{color:var(--red)}.state.amber{color:var(--amber)}.state.moss{color:var(--moss)}.state.grey{color:var(--dim)}
+/* issue */
+.badges{display:flex;gap:.45rem;flex-wrap:wrap;margin:0 0 1.6rem}
+.badge{font-size:.78rem;font-weight:500;padding:.1rem .6rem;border-radius:99px;background:var(--grid);color:var(--ink2)}
+.badge.big{background:var(--red-bg);color:var(--red);font-weight:600}.badge.mid{background:var(--amber-bg);color:var(--amber);font-weight:600}
+.impact{border-radius:.6rem;border:1px solid var(--rule);background:var(--sheet);margin:0 0 2rem;overflow:hidden}
+.impact .top{display:grid;grid-template-columns:1.35fr 1fr;gap:0}
+.impact .chart{padding:1rem .8rem .5rem 1rem;border-right:1px solid var(--rule)}
+.impact .say{padding:1.1rem 1.2rem}
+.impact h3{margin:0 0 .7rem;font-size:.85rem;color:var(--dim);font-weight:600}
+.impact .who{font-size:1.12rem;font-weight:600;line-height:1.35;margin:0 0 .6rem}
+.impact .what{margin:0;color:var(--ink2);font-size:.95rem}
+.math{border-top:1px solid var(--rule);padding:.8rem 1.2rem .9rem;background:var(--paper)}
+.math table{border-collapse:collapse;font:.86rem/1.5 var(--mono);width:100%}
+.math td{padding:.12rem 0;vertical-align:top}.math td:first-child{color:var(--ink2);padding-right:1rem}.math td.r{text-align:right;font-weight:600;white-space:nowrap}.math td.n{color:var(--dim);font-family:var(--sans);font-size:.8rem;padding-left:1rem}
+.math tr.res td{border-top:1px solid var(--rule);padding-top:.35rem}
+.rule{font-size:.82rem;color:var(--dim);margin:.55rem 0 0}.rule b{color:var(--ink2);font-weight:600}
+.rows{display:grid;grid-template-columns:8rem 1fr;gap:1rem 1.4rem;margin:0}
+.rows>dt{color:var(--dim);font-size:.86rem;padding-top:.12rem;font-weight:500}.rows>dd{margin:0;max-width:62ch}
+.actions{display:flex;gap:1rem;align-items:center;margin:2rem 0 1.2rem;padding:1rem 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);font-size:.88rem;color:var(--dim)}
+.try{font-weight:600;font-size:.92rem;border:0;border-radius:.4rem;padding:.55rem 1.1rem;background:var(--ink);color:var(--paper);cursor:pointer}
+.try:hover{background:var(--blue)}
+details.more summary{cursor:pointer;color:var(--blue);font-size:.9rem}details.more>div{margin-top:.6rem;font-size:.92rem;color:var(--ink2)}
+.related{margin-top:1.6rem;font-size:.9rem;color:var(--dim)}.related button{all:unset;cursor:pointer;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.term{all:unset;cursor:help;border-bottom:1.5px dotted var(--dim)}
+.tip{position:fixed;max-width:20rem;background:var(--ink);color:var(--paper);font-size:.84rem;padding:.55rem .7rem;border-radius:.4rem;z-index:20}
+
+/* area: signal path */
+.means{font-size:1.05rem;line-height:1.45;margin:0 0 1.8rem;padding-left:1rem;border-left:3px solid var(--grey);max-width:60ch}
+.means.red{border-color:var(--red)}.means.amber{border-color:var(--amber)}.means.moss{border-color:var(--moss)}
+.how{border:1px solid var(--rule);border-radius:.6rem;padding:1rem 1.1rem 1.1rem;margin:0 0 1.6rem}
+.how h3{margin:0 0 .3rem;font-size:.85rem;color:var(--dim)}.how p{margin:0 0 1rem;font-size:.93rem;color:var(--ink2);max-width:62ch}
+.path{display:flex;align-items:flex-start;gap:0;flex-wrap:wrap;row-gap:1.2rem}
+.node{position:relative;display:flex;flex-direction:column;align-items:flex-start}
+.node span{background:var(--sheet);border:1.5px solid var(--ink2);border-radius:.35rem;padding:.3rem .6rem;font-size:.84rem;white-space:nowrap}
+.node small{font-size:.72rem;color:var(--dim);margin-top:.25rem;max-width:9rem;line-height:1.25}
+.node.p span{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.node.p small{color:var(--ink);font-weight:500}
+.wire{width:1.6rem;height:2px;background:var(--ink2);margin-top:.95rem;position:relative;flex:none}
+.wire::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left:5px solid var(--ink2);border-right:0}
+table.t{border-collapse:collapse;width:100%;font-size:.92rem}
+.t th{text-align:left;font-weight:500;color:var(--dim);font-size:.8rem;padding:.4rem .5rem;border-bottom:1.5px solid var(--ink2)}
+.t td{padding:.5rem;border-bottom:1px solid var(--rule)}.t .n{text-align:right}.t .hot{color:var(--red);font-weight:600}
+.noise{font-size:.85rem;color:var(--dim);margin:.7rem 0 0}
+
+/* fix thread: one fix read top to bottom; the four steps are a real sequence */
+#stepbar{position:sticky;top:0;z-index:3}#stepbar:empty{display:none}
+.steps{display:flex;align-items:center;gap:.15rem;margin:0;padding:.55rem 2.4rem;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule);overflow-x:auto;scrollbar-width:none}
+.steps .of{font-size:.8rem;color:var(--dim);margin-right:.7rem;white-space:nowrap}
+.steps a{cursor:pointer;font-size:.84rem;color:var(--dim);padding:.25rem .65rem .25rem .3rem;border-radius:99px;white-space:nowrap;text-decoration:none}
+.steps a i{font-style:normal;display:inline-grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;border:1.5px solid currentColor;font-size:.7rem;font-weight:600;margin-right:.4rem}
+.steps a:hover{color:var(--ink)}.steps a.on{color:var(--ink);background:var(--sheet);box-shadow:inset 0 0 0 1px var(--rule)}.steps a.on i{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.steps .sp{flex:1;min-width:1rem}
+.steps .try{padding:.38rem .9rem;font-size:.84rem}
+.thread>section{scroll-margin-top:1.2rem}
+h3.st{display:flex;align-items:baseline;gap:.55rem;font-size:1.2rem;margin:2.8rem 0 1rem;letter-spacing:-.01em}
+h3.st i{font-style:normal;font-weight:600;color:var(--grey)}
+.thread>section:first-of-type h3.st{margin-top:0}
+.try{font-weight:600;font-size:.92rem;border:0;border-radius:.4rem;padding:.55rem 1.1rem;background:var(--ink);color:var(--paper);cursor:pointer;white-space:nowrap}.try:hover{background:var(--blue)}
+/* proof: the measured figures behind the fix, each opens its measurement */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:0;border:1px solid var(--rule);border-radius:.6rem;background:var(--sheet);overflow:hidden}
+.fact{all:unset;box-sizing:border-box;cursor:pointer;padding:.9rem 1rem 1rem;border-right:1px solid var(--rule);display:grid;gap:.15rem;align-content:start}
+.fact:last-child{border-right:0}.fact:hover{background:var(--grid)}
+.fact .v{font-weight:600;font-size:1.7rem;line-height:1.1;letter-spacing:-.02em}.fact .v.red{color:var(--red)}.fact .v.amber{color:var(--amber)}
+.fact span{font-size:.88rem;color:var(--ink2);line-height:1.35}.fact small{font-size:.8rem;color:var(--blue);margin-top:.35rem}
+/* trial, in place */
+.trial{border:1px solid var(--rule);border-radius:.6rem;background:var(--sheet);margin-top:1rem;overflow:hidden}
+.trial .tb{padding:1rem 1.2rem 1.1rem}
+.trial p{margin:0 0 .8rem;color:var(--ink2);max-width:60ch}
+.tsteps{list-style:none;margin:0 0 .6rem;padding:0;display:grid;gap:.3rem;font-size:.9rem}
+.tsteps li{display:flex;gap:.55rem;align-items:center;color:var(--dim)}.tsteps li::before{content:"";width:.6rem;height:.6rem;border-radius:50%;border:1.5px solid var(--grey)}
+.tsteps li.ok{color:var(--ink)}.tsteps li.ok::before{background:var(--moss);border-color:var(--moss)}
+.tsteps li.now{color:var(--ink);font-weight:600}.tsteps li.now::before{background:var(--amber);border-color:var(--amber);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.tsteps li.now::before{animation:none}}
+.rounds{display:inline-flex;gap:.25rem;margin-left:.4rem;vertical-align:middle}.rounds b{width:1.1rem;height:.4rem;border-radius:2px;background:var(--grid)}.rounds b.d{background:var(--amber)}
+.verdict{font-size:1.15rem;font-weight:600;color:var(--moss);margin:0 0 .2rem}
+.trial svg{display:block;width:100%;max-width:34rem;height:auto;overflow:visible;margin:.4rem 0 .6rem}
+.tlinks{display:flex;gap:1.2rem;font-size:.88rem;border-top:1px solid var(--rule);padding:.65rem 1.2rem;background:var(--paper)}.tlinks a{color:var(--blue)}
+
+.msgs{max-height:16rem;overflow:auto;padding:.2rem 1.2rem .6rem;display:flex;flex-direction:column;gap:.5rem}
+.m{max-width:80%;padding:.45rem .7rem;border-radius:.6rem;font-size:.88rem;line-height:1.45}.m.a{background:var(--paper);border-top-left-radius:.15rem}.m.u{align-self:flex-end;background:var(--ink);color:var(--paper);border-top-right-radius:.15rem}
+.ask{display:flex;gap:.5rem;padding:.4rem 1.2rem 1rem}.ask input{flex:1;min-width:0;font:inherit;font-size:.88rem;border:1px solid var(--rule);border-radius:.4rem;padding:.45rem .65rem;background:var(--paper);color:var(--ink)}
+.ask button{font-weight:600;font-size:.86rem;border:0;border-radius:.4rem;padding:.45rem .9rem;background:var(--ink);color:var(--paper);cursor:pointer}
+/* breadcrumb: where you are, on every view */
+.crumbs{display:flex;align-items:baseline;gap:.45rem;flex-wrap:wrap;font-size:.9rem;color:var(--dim);border:0;padding:0;overflow:visible}
+.crumbs button{all:unset;cursor:pointer;color:var(--ink2)}.crumbs button:hover{color:var(--blue);text-decoration:underline}
+.crumbs b{color:var(--ink);font-weight:600}.crumbs .sep{color:var(--grey)}
+/* first-use orientation: the four steps of using this report */
+.how4{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:0 0 2rem;border:1px solid var(--rule);border-radius:.6rem;background:var(--sheet);overflow:hidden;list-style:none;padding:0}
+.how4 li{padding:.75rem .9rem;border-right:1px solid var(--rule);font-size:.86rem;color:var(--ink2);line-height:1.35}.how4 li:last-child{border-right:0}
+.how4 b{display:flex;align-items:center;gap:.45rem;font-size:.88rem;color:var(--ink);margin-bottom:.2rem}
+.how4 i{font-style:normal;display:inline-grid;place-items:center;width:1.3rem;height:1.3rem;border-radius:50%;border:1.5px solid var(--grey);font-size:.72rem;font-weight:600;color:var(--dim);flex:none}
+.how4 li.ok i{background:var(--moss);border-color:var(--moss);color:#fff}.how4 li.now{background:var(--sel)}.how4 li.now i{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.sub{color:var(--dim);font-size:.9rem;margin:-.6rem 0 1.3rem}
+/* sidebar: a trial sits under its fix */
+.item.child{grid-template-columns:1.4rem 1fr;padding:.3rem .55rem .4rem}.item.child .k{grid-column:1;color:var(--grey);font-size:.9rem;text-align:center}.item.child b{grid-column:2;font-size:.85rem}.item.child small{grid-column:2}
+/* trial view */
+.banner{display:flex;gap:1rem;align-items:center;padding:.9rem 1.1rem;border-radius:.6rem;margin:0 0 1.6rem;background:var(--moss-bg)}
+.banner.run{background:var(--amber-bg)}.banner b{font-size:1.05rem}.banner span{color:var(--ink2);font-size:.92rem}
+.revs{display:flex;gap:.5rem;flex-wrap:wrap;margin:0 0 1rem}
+.rev{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--rule);border-radius:.5rem;padding:.5rem .8rem;background:var(--sheet);display:grid;gap:.1rem;min-width:12rem}
+.rev[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.rev b{font-size:.88rem;font-weight:600}.rev small{font-size:.76rem}
+.ok-t{color:var(--moss);font-weight:600}.bad-t{color:var(--red);font-weight:600}
+pre.diff{font:.82rem/1.55 var(--mono);background:var(--sheet);border:1px solid var(--rule);border-radius:.5rem;padding:.7rem 0;margin:.8rem 0 0;overflow:auto}
+pre.diff span{display:block;padding:0 1rem}pre.diff .f{font-weight:600;color:var(--ink2);padding-bottom:.3rem}pre.diff .a{background:var(--moss-bg)}pre.diff .d{background:var(--red-bg)}
+.tests{display:flex;align-items:baseline;gap:.8rem;font-size:1rem}.tests .big{font-size:2rem;font-weight:600;letter-spacing:-.02em}
+.groups{display:flex;gap:1.2rem;flex-wrap:wrap;font-size:.84rem;color:var(--ink2);margin:.6rem 0 0}.groups i{display:inline-block;width:.7rem;height:.7rem;border-radius:50%;margin-right:.35rem;vertical-align:-1px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:.8rem}
+.choice{border:1px solid var(--rule);border-radius:.6rem;background:var(--sheet);padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.55rem}
+.choice h4{margin:0;font-size:1rem}.choice p{margin:0;font-size:.88rem;color:var(--ink2)}
+.choice code.cmd{display:block;padding:.45rem .6rem;font-size:.82rem}
+.choice button{align-self:flex-start;font-weight:600;font-size:.86rem;border:1px solid var(--ink);border-radius:.4rem;padding:.4rem .85rem;background:var(--sheet);color:var(--ink);cursor:pointer}
+.choice button.primary{background:var(--ink);color:var(--paper)}
+.choice.chosen{border-color:var(--moss);box-shadow:inset 0 0 0 1px var(--moss)}
+.trialcard{display:flex;gap:1rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* moving on */
+.next{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:.15rem;width:100%;margin-top:3rem;padding:1.1rem 1.3rem;border-radius:.6rem;background:var(--ink);color:var(--paper)}
+.next small{opacity:.7;font-size:.82rem}.next b{font-weight:600;font-size:1.15rem}.next:hover{background:var(--blue)}
+.crumb{display:flex;gap:.5rem;align-items:center;font-size:.84rem;color:var(--dim);margin:0 0 1rem}
+.backfix{all:unset;cursor:pointer;font-weight:600;font-size:.86rem;color:var(--ink);background:var(--sheet);border:1px solid var(--rule);border-radius:99px;padding:.25rem .8rem}
+.backfix:hover{border-color:var(--ink)}
+.status{font-size:.74rem;font-weight:600}.status.run{color:var(--amber)}.status.done{color:var(--moss)}.status.none{color:var(--dim);font-weight:500}
+.fixes .mini{grid-column:3;grid-row:1/3;width:5rem;height:1.7rem;overflow:visible}.fixes button{grid-template-columns:2.4rem 1fr 5rem auto}.fixes .pill{grid-column:4}
+::view-transition-group(*){animation-duration:.35s;animation-timing-function:cubic-bezier(.3,.7,.2,1)}
+/* drawer */
+aside{position:fixed;top:0;right:0;bottom:0;width:min(30rem,94vw);background:var(--sheet);border-left:1px solid var(--rule);padding:1.4rem 1.6rem;overflow:auto;transform:translateX(105%);transition:transform .2s;z-index:8}
+aside.open{transform:none;box-shadow:-24px 0 48px -24px #0004}@media (prefers-reduced-motion:reduce){aside{transition:none}}
+aside h2{font-size:1.2rem}aside ul{padding-left:1.1rem}aside li{margin:.35rem 0;font-size:.92rem}
+@media(max-width:900px){.impact .top{grid-template-columns:1fr}.impact .chart{border-right:0;border-bottom:1px solid var(--rule)}}
+@media(max-width:760px){body{overflow:auto;display:block}.work{display:block}nav{border:0}main{display:none}.bar .m2,.bar .m1{display:none}
+ body.detail nav{display:none}body.detail main{display:block}.pane{padding:1rem 1rem 5rem}.back{display:inline-block;margin-bottom:1rem}
+ .rows{grid-template-columns:1fr;gap:.3rem}.rows>dd{margin-bottom:.7rem}.keys{display:none}
+ .chatcol{position:fixed;inset:0;width:auto;z-index:9}.grip,.foldbtn{display:none}body.chat .work{display:block}
+ main{overflow:visible}.crumbs>:nth-last-child(n+4){display:none}.crumbs{flex-wrap:nowrap;min-width:0;overflow:hidden;white-space:nowrap}.steps{padding:.5rem 1rem}.how4{grid-template-columns:1fr 1fr}.how4 li:nth-child(2){border-right:0}.how4 li:nth-child(-n+2){border-bottom:1px solid var(--rule)}.steps .of,.steps .sp,.steps .try{display:none}.fixes button{grid-template-columns:2rem 1fr auto}.fixes .mini{display:none}.fixes .pill{grid-column:3}.fact{border-right:0;border-bottom:1px solid var(--rule)}}
+
+/* report additions: disabled actions, plain lists, the copy-request box */
+.try:disabled,.choice button:disabled,.ask button:disabled{opacity:.45;cursor:not-allowed}.try:disabled:hover{background:var(--ink)}
+.notes{padding-left:1.1rem;margin:0;color:var(--ink2);max-width:62ch}.notes li{margin:.3rem 0}
+.request{margin-top:1rem;display:grid;gap:.5rem;justify-items:start}.request code.cmd{display:block;padding:.45rem .6rem;font-size:.82rem;word-break:break-all}
+.request button{font-weight:600;font-size:.84rem;border:1px solid var(--ink);border-radius:.4rem;padding:.3rem .8rem;background:var(--sheet);color:var(--ink);cursor:pointer}
+.why-no{font-size:.84rem;color:var(--dim);margin:.5rem 0 0}
+.m small{display:block;font-size:.75rem;opacity:.75}
+.flash{position:fixed;left:50%;bottom:1.2rem;transform:translateX(-50%);max-width:min(36rem,92vw);margin:0;padding:.55rem .9rem;border-radius:.4rem;background:var(--ink);color:var(--sheet);font-size:.88rem;z-index:10;cursor:pointer}
+</style></head><body>
+<div class="bar"><div class="crumbs" id="crumbs" role="navigation" aria-label="You are here"></div><span class="sp"></span><button class="linkbtn" id="how">How we measured</button></div>
+<p class="flash" id="flash" role="alert" hidden></p>
+<div class="work">
+  <nav aria-label="Report contents" id="nav"></nav>
+  <main id="main" tabindex="-1"><div id="stepbar"></div><div class="pane" id="pane"></div></main>
+  <section class="chatcol" id="chatcol" aria-label="Chat with the agent" hidden></section>
+</div>
+<aside id="drawer" aria-label="How we measured">
+  <button class="linkbtn" id="close" style="float:right">Close</button>
+  <div id="drawerbody"></div>
+</aside>
+<script id="model" type="application/json">{{model}}</script>
 <script>
-(() => {
-  // Served by the bridge at /r/<runId>/?t=<token>: every URL is built from this page's own location.
-  const pre = location.protocol.startsWith('http') && (location.pathname.match(/^\/r\/[^/]+/) || [])[0];
-  const q = location.search;
-  const toast = (t) => { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('on'); setTimeout(() => el.classList.remove('on'), 2500); };
-  if (pre) document.querySelectorAll('a[data-trial]').forEach((a) => { a.href = pre + '/trial/' + a.dataset.trial + q; });
-  const copy = (b) => navigator.clipboard.writeText(b.dataset.request).then(() => toast('Copied: paste it to your agent'), () => prompt('Copy this request', b.dataset.request));
-  let leaving = false;
-  async function start(b) {
-    b.disabled = true;
-    leaving = true;
-    let ok = false;
-    try {
-      const r = await fetch(pre + '/api/try' + q, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ proposal: b.dataset.proposal }) });
-      const body = await r.json().catch(() => ({}));
-      ok = r.ok;
-      if (ok) location.href = pre + '/trial/' + body.n + q;
-      else toast(body.error || 'could not start the trial');
-    } catch {
-      toast('the bridge did not answer');
-    } finally {
-      if (!ok) { b.disabled = false; leaving = false; }
-    }
-  }
-  document.querySelectorAll('button[data-proposal]').forEach((b) => {
-    if (!pre) b.textContent = 'Copy request';
-    b.onclick = () => (pre ? start(b) : copy(b));
+// Everything below is drawn from MODEL. Text from it goes through h() (or textContent), never in as raw HTML.
+let MODEL = JSON.parse(document.getElementById('model').textContent);
+// Live mode: the bridge serves this page with ?t=<token> and fills `bridge` (try, keep, drop, send). Without it, actions say so.
+const TOKEN = new URLSearchParams(location.search).get('t');
+const bridge = {};
+const NO_BRIDGE = 'Start the bridge to try fixes and chat';
+const NO_GIT = 'Trials need a git repository with at least one commit.';
+const LATER = 'Trials for memory growth and build size come in a later version.';
+
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1) : '');
+const num = n => (Math.abs(n) < 10 ? Math.round(n * 10) / 10 : Math.round(n)).toLocaleString('en-US');
+const and = a => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`);
+const TERMS = {
+  ceiling: 'Best possible saving: the most a fix can save if that code took no time at all. A promise above it is wrong.',
+};
+const t = (k, text) => `<button class="term" data-t="${k}">${text}</button>`;
+const go = (id, label) => `<button data-go="${h(id)}">${label}</button>`;
+
+/* ---------- lookups ---------- */
+const issueById = id => MODEL.issues.find(i => i.id === id);
+const areaById = id => MODEL.areas.find(a => a.id === id);
+const trialById = id => MODEL.trials.find(tr => 't' + tr.n === id);
+const trialsOf = i => MODEL.trials.filter(tr => tr.issue === i.id);
+const lastTrial = i => trialsOf(i).at(-1);
+const fixNo = i => MODEL.issues.indexOf(i) + 1;
+const IMPACT = { big: ['big', 'Big'], medium: ['mid', 'Medium'], small: ['sm', 'Small'] };
+const impactOf = i => IMPACT[i.impact.label] ?? IMPACT.small;
+const STATE = { ok: ['moss', 'OK'], attention: ['amber', 'Needs attention'], 'n+1': ['amber', 'Same query repeats'], growth: ['amber', 'Growing'],
+  regression: ['red', 'Over a limit'], inconclusive: ['grey', 'Not clear'], unavailable: ['grey', 'Could not be read'], 'not run': ['grey', 'Not checked'] };
+const stateOf = a => STATE[a.state] ?? ['grey', h(a.state)];
+// The unit of each area's spark values, as model-areas.mjs records them.
+const UNIT = { speed: '%', latency: 'ms', memory: 'MB', io: 'KB', database: '×' };
+const withUnit = (v, unit) => (unit === 'ms' && v >= 1000 ? `${num(v / 1000)} s` : `${num(v)}${unit === '×' ? '×' : unit ? ' ' + h(unit) : ''}`);
+
+/* ---------- tiny SVG kit ---------- */
+const pts = a => a.map(p => p.join(',')).join(' ');
+const len = a => a.reduce((s, p, i) => i ? s + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0);
+const line = (a, cls, o = {}) => `<polyline points="${pts(a)}" fill="none" class="${cls}${o.draw ? ' draw' : ''}" stroke-width="${o.w || 2}" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${o.draw ? ` style="--len:${Math.ceil(len(a))}"` : ''}/>`;
+// Word-sized evidence for the list (Tufte sparklines) in a 100 x 30 box; dashed grey when nothing was measured.
+function sparkInner(a) {
+  const v = a?.spark ?? [];
+  if (!v.length) return line([[2, 15], [98, 15]], 's-grey', { w: 1.5, dash: '3 4' });
+  const ys = v.length === 1 ? [v[0], v[0]] : v, top = Math.max(...ys) || 1;
+  return line(ys.map((y, k) => [2 + k * 96 / (ys.length - 1), 27 - y / top * 24]), 's-' + stateOf(a)[0], { w: 2.2 });
+}
+const spark = (a, label) => `<svg viewBox="0 0 100 30" role="img" aria-label="${h(label)}" preserveAspectRatio="none">${sparkInner(a)}</svg>`;
+
+// Measured values against data size, labelled at the line end; a red rule at 1 s when times come near it.
+function sizeChart({ values, unit, label, w = 720, h: ht = 300, link }) {
+  const L = 52, R = 190, T = 18, B = 40, iw = w - L - R, ih = ht - T - B;
+  const top = Math.max(...values) * 1.15 || 1, limit = unit === 'ms' && top >= 700, yMax = limit ? Math.max(top, 1150) : top;
+  const xs = MODEL.run.scales.length === values.length ? MODEL.run.scales : [];
+  const X = k => L + k * iw / (values.length - 1), Y = v => T + ih - v / yMax * ih;
+  let s = `<svg viewBox="0 0 ${w} ${ht}" role="img" aria-label="${h(label)} at each data size">`;
+  [0, .25, .5, .75, 1].forEach(f => s += `<line x1="${L}" x2="${L + iw}" y1="${Y(f * yMax)}" y2="${Y(f * yMax)}" stroke="var(--grid)"/><text x="${L - 8}" y="${Y(f * yMax) + 4}" text-anchor="end">${f ? withUnit(f * yMax, unit) : '0'}</text>`);
+  values.forEach((_, k) => s += `<text x="${X(k)}" y="${ht - 14}" text-anchor="middle">${xs[k] == null ? `size ${k + 1}` : `${num(xs[k])}${k ? '' : ' items'}`}</text>`);
+  if (limit) s += `<line x1="${L}" x2="${L + iw}" y1="${Y(1000)}" y2="${Y(1000)}" class="s-red" stroke-width="1.2"/><text x="${L + 6}" y="${Y(1000) - 6}" class="lab red" style="font-weight:500;font-size:11px">People notice a wait over 1 second</text>`;
+  const a = values.map((v, k) => [X(k), Y(v)]), e = a.at(-1), hot = limit && values.at(-1) >= 1000;
+  s += line(a, hot ? 's-red' : 's-ink', { w: hot ? 3 : 2, draw: true });
+  a.forEach(p => s += `<circle cx="${p[0]}" cy="${p[1]}" r="3.2" class="${hot ? 'f-red' : 'f-ink'} late"/>`);
+  s += `<text x="${e[0] + 10}" y="${e[1] + 4}" class="lab ${hot ? 'red' : ''} late">${h(label)} <tspan style="font-weight:400">${withUnit(values.at(-1), unit)}</tspan></text>`;
+  if (link) s += `<g class="late" data-go="${h(link.id)}" style="cursor:pointer"><text x="${e[0] + 10}" y="${e[1] + 22}" style="fill:var(--blue);text-decoration:underline">${h(link.text)}</text></g>`;
+  return s + '</svg>';
+}
+const areaChart = (a, o = {}) => ((a?.spark ?? []).length > 1 ? sizeChart({ values: a.spark, unit: UNIT[a.id], label: a.id === 'latency' ? 'Slowest 1 in 20' : a.name, ...o }) : '');
+
+// Expected CPU saving (hatched) against what a try measured (dot with its 95 % range).
+function resultChart(exp, got) {
+  const lo = Math.min(0, Math.floor(got[0] / 5) * 5), hi = Math.max(5, Math.ceil(Math.max(exp[1], got[2]) / 5) * 5);
+  const L = 40, W = 420, x = p => L + (p - lo) / (hi - lo) * W, ticks = [0, 1, 2, 3].map(k => lo + k * (hi - lo) / 3);
+  return `<svg viewBox="0 0 560 96" role="img" aria-label="Expected ${h(exp[0])} to ${h(exp[1])} percent less CPU; measured ${num(got[1])} percent, range ${num(got[0])} to ${num(got[2])}">
+    <defs><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--moss)" stroke-width="2"/></pattern></defs>
+    ${ticks.map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="14" y2="66" stroke="var(--grid)"/><text x="${x(v)}" y="84" text-anchor="middle">${num(v)} % less CPU</text>`).join('')}
+    <rect x="${x(exp[0])}" y="18" width="${x(exp[1]) - x(exp[0])}" height="44" fill="url(#hx)" opacity=".55"/>
+    <text x="${x(exp[0])}" y="12" style="fill:var(--moss)">Expected ${h(exp[0])}–${h(exp[1])} %</text>
+    <line x1="${x(got[0])}" x2="${x(got[2])}" y1="40" y2="40" class="s-ink" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="${x(got[1])}" cy="40" r="6" class="f-ink"/><text x="${x(got[2]) + 10}" y="44" class="lab">Measured ${num(got[1])} % (${num(got[0])}–${num(got[2])} %)</text></svg>`;
+}
+// What the rounds chart plots: time for speed goals (a script's time is in seconds), else the goal's own reading.
+function roundMetric(m) {
+  if (m.goal === 'speed') return m.target === 'script' ? ['p50', 's', 'Script time', 1] : ['p50', 'ms', `Typical time of ${m.target}`, 1];
+  if (m.goal === 'io') return ['io', 'KB', 'Disk read and written per request', 1 / 1024];
+  return m.goal === 'memory' ? ['memoryPeak', 'MB', 'Highest memory', 1 / 1048576] : ['cpuMsPerRequest', 'ms', 'CPU per request', 1];
+}
+// Each round runs your code, the change, and your code again; the repeat shows how much numbers wobble alone.
+function roundsChart(m, rounds) {
+  const [key, unit, what, k] = roundMetric(m), got = rounds.filter(r => Number.isFinite(r[key]));
+  if (!got.length) return '<p class="lead">No reading per round was kept for this try.</p>';
+  const vals = got.map(r => r[key] * k), n = Math.max(...got.map(r => r.round));
+  let lo = Math.min(...vals), hi = Math.max(...vals), pad = (hi - lo) * .15 || hi * .05 || 1;
+  lo = Math.max(0, lo - pad); hi += pad;
+  const w = 560, ht = 210, L = 60, R = 20, T = 14, B = 34, iw = w - L - R, ih = ht - T - B, dx = Math.min(10, iw / n / 4);
+  const X = r => L + (r - .5) * iw / n, Y = v => T + ih - (v - lo) / (hi - lo) * ih, fmt = v => `${num(v)} ${unit}`;
+  let s = `<svg viewBox="0 0 ${w} ${ht}" role="img" aria-label="${h(what)} per round for your code, the change, and your code again">`;
+  [0, 1, 2, 3].forEach(j => { const v = lo + j * (hi - lo) / 3; s += `<line x1="${L}" x2="${L + iw}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`; });
+  for (let r = 1; r <= n; r++) if (n <= 7 || r % 3 === 1) s += `<text x="${X(r)}" y="${ht - 12}" text-anchor="middle">${n <= 7 ? 'round ' : ''}${r}</text>`;
+  const ROLE = { base: [-dx, 'f-ink'], candidate: [0, 'f-moss'], control: [dx, 'f-grey'] };
+  got.forEach(r => { const [off, cls] = ROLE[r.role] ?? [0, 'f-grey']; s += `<circle cx="${X(r.round) + off}" cy="${Y(r[key] * k)}" r="4.5" class="${cls}"><title>${h(r.role)}, round ${r.round}: ${fmt(r[key] * k)}</title></circle>`; });
+  return s + `<text x="${L}" y="10">${h(what)}</text></svg>`;
+}
+
+/* ---------- words for numbers ---------- */
+const GOAL = { speed: 'time', memory: 'memory', io: 'disk traffic', cpu: 'CPU per request' };
+const VERDICT = { faster: 'It is faster.', lower: 'It uses less.', slower: 'It is slower.', higher: 'It uses more.', inconclusive: 'No change beyond the wobble.' };
+const less = r => (1 - 1 / r) * 100;
+// "12 % less time (8 to 15 %)" from a ratio base ÷ change; its reason when it could not be compared.
+function measureLine(m, goal = m?.goal) {
+  if (!m) return 'not measured yet';
+  if (m.reason) return `not compared: ${m.reason}`;
+  if (!Number.isFinite(m.ratio?.point)) return 'not compared';
+  const [a, p, b] = [m.ratio.low, m.ratio.point, m.ratio.high].map(less);
+  return `${num(Math.abs(p))} % ${p >= 0 ? 'less' : 'more'} ${GOAL[goal] ?? goal} (range ${num(a)} to ${num(b)} %)`;
+}
+// One line for a try: where it is, why it failed, or what it measured.
+function tryStatus(x) {
+  if (x.status === 'running') return x.step ? `working: ${x.step.name} (step ${x.step.i + 1} of 5)` : 'working';
+  if (x.status === 'failed') return `failed${x.error ? `: ${x.error}` : ''}`;
+  return x.status === 'done' ? measureLine(x.measure) : x.status;
+}
+const won = x => x.status === 'done' && ['faster', 'lower'].includes(x.measure?.verdict) && ['same', 'unchecked'].includes(x.responses?.status);
+function statusOf(i) {
+  const tr = lastTrial(i);
+  if (!tr) return ['none', 'Not tried yet'];
+  if (tr.decision?.kept) return ['done', 'Kept: merge it yourself'];
+  if (tr.decision?.closed) return ['none', 'Dropped'];
+  if (tr.state === 'running' || tr.state === 'starting') return ['run', 'Being tried now'];
+  if (tr.state === 'queued') return ['run', 'Waiting to run'];
+  return tr.recommended ? ['done', 'Tried: ready for your decision'] : ['none', 'Tried: no try to keep yet'];
+}
+const statusTag = i => { const [c, x] = statusOf(i); return `<span class="status ${c}">${x}</span>`; };
+const LIST = () => ['summary', ...MODEL.issues.flatMap(i => [i.id, ...trialsOf(i).map(tr => 't' + tr.n)]), ...MODEL.areas.map(a => a.id)];
+const seen = new Set();
+
+const nav = document.getElementById('nav'), pane = document.getElementById('pane'), main = document.getElementById('main');
+const crumbs = document.getElementById('crumbs'), stepbar = document.getElementById('stepbar');
+const pill = i => { const [c, w] = impactOf(i); return `<span class="pill ${c}">${w}</span>`; };
+function drawNav() {
+  const fold = document.body.classList.contains('fold');
+  nav.innerHTML =
+    `<button class="foldbtn" data-fold aria-expanded="${!fold}" title="${fold ? 'Show the list' : 'Fold the list'}"><i aria-hidden="true">${fold ? '»' : '«'}</i><span>Fold the list</span></button>` +
+    `<button class="item" data-id="summary"><span class="fk" aria-hidden="true">≡</span><b>Summary</b><small>What is wrong, and how to use this report</small>${spark(areaById('latency'), 'Response time')}</button>` +
+    `<div class="group">Fix first</div>` +
+    MODEL.issues.map((i, n) => `<button class="item fix" data-id="${h(i.id)}"><span class="k">${n + 1}</span><b>${h(i.title)}</b><small>${statusTag(i)}</small>${pill(i)}</button>` +
+      trialsOf(i).map(tr => `<button class="item child" data-id="t${tr.n}"><span class="k">└</span><b>Trial ${tr.n}</b><small>${tr.tries.length === 1 ? '1 try' : `${tr.tries.length} tries`}</small></button>`).join('')).join('') +
+    `<div class="group">All measurements</div>` +
+    MODEL.areas.map(a => `<button class="item area" data-id="${h(a.id)}"><b>${h(a.name)}</b><small class="state ${stateOf(a)[0]}">${stateOf(a)[1]}</small>${spark(a, a.headline)}</button>`).join('') +
+    `<p class="keys"><kbd>↑</kbd> <kbd>↓</kbd> move through the report</p>`;
+}
+function drawCrumbs(id) {
+  const c = [['summary', `${h(MODEL.run.project)} report`]], i = issueById(id), tr = trialById(id), a = areaById(id);
+  const fx = f => [f.id, `Fix ${fixNo(f)}: ${h(f.title)}`];
+  if (i) c.push(fx(i));
+  if (tr) c.push(fx(issueById(tr.issue)), [id, `Trial ${tr.n}`]);
+  if (a) { const f = from && issueById(from); if (f) c.push(fx(f)); c.push([id, h(a.name)]); }
+  crumbs.innerHTML = c.map(([k, x], n) => n === c.length - 1 ? `<b>${x}</b>` : `<button data-go="${h(k)}">${x}</button><span class="sep" aria-hidden="true">›</span>`).join('');
+}
+
+const backBtn = '<button class="linkbtn back" data-back>Back to list</button>';
+const vt = id => `style="view-transition-name:vt-${String(id).replace(/[^\w-]/g, '_')}"`;
+function how4() {
+  const tried = MODEL.trials.length > 0, decided = MODEL.trials.some(tr => tr.decision), read = seen.size > 0;
+  const st = [true, read || tried || decided, tried || decided, decided], now = st.indexOf(false); // a later step implies the earlier ones
+  const li = (k, b, x) => `<li class="${st[k] ? 'ok' : k === now ? 'now' : ''}"><b><i>${st[k] ? '✓' : k + 1}</i>${b}</b>${x}</li>`;
+  return `<ol class="how4" aria-label="How to use this report">${li(0, 'We measured your app', 'In a private copy. Your code was not changed.')}${li(1, 'Read a fix', 'What is wrong, why it matters, and the numbers that show it.')}${li(2, 'Try it', 'An agent makes the change on its own branch and measures again.')}${li(3, 'Decide', 'Keep the branch and merge it yourself, ask for another try, or drop it.')}</ol>`;
+}
+function measured() {
+  const r = MODEL.run, when = r.measuredAt && new Date(r.measuredAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const sizes = r.scales.filter(s => s != null).map(num);
+  return [when && `Measured ${when}`, sizes.length && `with ${and(sizes)} items`].filter(Boolean).join(', ') + '.' + (r.scope ? ` Scope: ${h(r.scope)}.` : '');
+}
+const plain = (title, items) => (items.length ? `<h3>${title}</h3><ul class="notes">${items.join('')}</ul>` : '');
+const ruledLi = r => `<li><b>${h(r.title)}</b>: ${h(r.why)}${r.evidence?.length ? ` <small>(${r.evidence.map(e => h(e.note || e.ref)).join('; ')})</small>` : ''}</li>`;
+const suspectLi = s => `<li><b>${h(s.title)}</b>: ${h(s.why)}. How to check: ${h(s.how)}</li>`;
+// The limits of this run, and what no area owns (an unknown or missing area lands here).
+function careful() {
+  const general = list => (list ?? []).filter(x => !areaById(x.area));
+  return plain('Read with care', MODEL.notes.map(x => `<li>${h(x)}</li>`)) + plain('Not measured', MODEL.notMeasured.map(x => `<li>${h(x)}</li>`)) +
+    plain('Suspected, not measured', general(MODEL.suspected).map(suspectLi)) + plain('Ruled out', general(MODEL.ruledOut).map(ruledLi));
+}
+function summary() {
+  const lat = areaById('latency'), slow = MODEL.issues.find(i => i.area === 'latency'), first = issueById(MODEL.doFirst) ?? MODEL.issues[0];
+  const hero = areaChart(lat, { link: slow && { id: slow.id, text: `See fix ${fixNo(slow)}` } });
+  return `${backBtn}<h1>${h(MODEL.answer)}</h1>
+  <p class="sub">${measured()}</p>
+  ${how4()}
+  ${hero ? `<div class="hero gridpaper">${hero}</div><p class="grammar"><span><i></i>measured</span><span><i class="r"></i>a limit users feel</span></p>` : ''}
+  <h3>Fix first</h3>
+  ${MODEL.issues.length ? `<ol class="fixes">${MODEL.issues.map((i, n) => `<li><button data-go="${h(i.id)}"><span class="k">${n + 1}</span><b>${h(i.title)}</b><span class="d">${h(i.impact.what)} ${statusTag(i)}</span><svg class="mini" viewBox="0 0 100 30" aria-hidden="true" preserveAspectRatio="none" ${vt(i.id)}>${sparkInner(areaById(i.area))}</svg>${pill(i)}</button></li>`).join('')}</ol>` : '<p class="lead">Nothing to fix: no change was proposed.</p>'}
+  ${first ? `<button class="next" data-go="${h(first.id)}"><small>Start with the biggest one</small><b>Fix ${fixNo(first)}: ${h(first.title)}</b></button>` : ''}
+  ${careful()}`;
+}
+function impact(i) {
+  const chart = areaChart(areaById(i.area), { w: 460, h: 250 }), m = i.impact;
+  return `<div class="impact"><div class="top"${chart ? '' : ' style="grid-template-columns:1fr"'}>
+    ${chart ? `<div class="chart gridpaper" ${vt(i.id)}>${chart}</div>` : ''}
+    <div class="say"><p class="who">${h(cap(m.who))}.</p><p class="what">${h(m.what)}</p></div></div>
+    <div class="math">${m.math.length ? `<table aria-label="How we worked it out">${m.math.map(x => `<tr><td>${h(x)}</td></tr>`).join('')}</table>` : ''}
+    <p class="rule"><b>Rated ${impactOf(i)[1].toLowerCase()}:</b> ${h(m.rule)}</p></div></div>`;
+}
+const runDir = () => `${MODEL.run.lab}/runs/${MODEL.run.id}`;
+const whyNoTry = i => (!MODEL.run.git ? NO_GIT : ['leaks', 'size'].includes(i.area) ? LATER : null);
+// A try times 24 windows (a warm-up and 7 rounds of 3), 66 when a close result extends it; 15 s when the run has no window length.
+const tryCost = (s = MODEL.run.windowSeconds ?? 15) => `≈ ${Math.ceil(24 * s / 60)} min (up to ${Math.ceil(66 * s / 60)} if the result is close)`;
+const tryBtn = i => `<button class="try" data-try="${h(i.id)}"${whyNoTry(i) ? ` disabled title="${h(whyNoTry(i))}"` : ''}>Try this fix</button>${whyNoTry(i) ? '' : `<span class="why-no cost">${tryCost()}</span>`}`;
+// Static page: "Try this fix" shows the request to paste to Claude Code, which starts the bridge and queues the fix.
+const request = i => `<div class="request"><p class="why-no">${NO_BRIDGE}. Or paste this to Claude Code; it starts the bridge and queues this fix:</p><code class="cmd">Try proposal ${h(i.id)} of run ${h(runDir())} with performance-lab</code><button data-copy>Copy request</button></div>`;
+// Chat column: the agent of the trial you are looking at (on its trial, or on its fix).
+const chatcol = document.getElementById('chatcol');
+let chatOpen = false, chatFor = null;
+const chatCtx = id => trialById(id) || (issueById(id) && lastTrial(issueById(id)));
+function drawChat(id) {
+  const tr = chatCtx(id);
+  if (!tr) { chatcol.hidden = true; document.body.classList.remove('chat'); chatFor = null; return; }
+  const i = issueById(tr.issue), off = TOKEN ? '' : ' disabled';
+  if (chatFor !== tr.n) { chatFor = tr.n; chatOpen = tr.state === 'running'; } // open while running
+  chatcol.hidden = !chatOpen; document.body.classList.toggle('chat', chatOpen);
+  chatcol.innerHTML = `<div class="grip" role="separator" aria-orientation="vertical" aria-label="Resize the chat" tabindex="0" aria-valuenow="${Math.round(chatcol.offsetWidth || 384)}"></div><header><div><b>Chat with the agent of trial ${tr.n}</b><small>Fix ${fixNo(i)}: ${h(i.title)}${tr.state === 'running' ? '. Being tried now.' : ''}</small></div><button class="x" data-closechat aria-label="Close chat">×</button></header>
+    <div class="msgs" aria-live="polite">${tr.chat.map(m => `<div class="m ${m.who === 'human' ? 'u' : 'a'}">${m.note ? `<small>${h(m.note)}</small>` : ''}${h(m.text)}</div>`).join('') || '<p class="hint">No messages yet.</p>'}</div>
+    <p class="hint">${TOKEN ? 'Ask why, or describe another way to try. A described change becomes a new try, measured the same way.' : NO_BRIDGE + '.'}</p>
+    <form class="ask"><input placeholder="Message the agent" aria-label="Message the agent of trial ${tr.n}"${off}><button${off}>Send</button></form>`;
+  chatcol.querySelector('.msgs').scrollTop = 1e6;
+  stepbar.querySelector('.chatbtn')?.setAttribute('aria-pressed', chatOpen);
+}
+function setChat(on, focus) { chatOpen = on; drawChat(here()); if (on && focus) chatcol.querySelector('input:not([disabled])')?.focus(); }
+const chatBtn = () => `<button class="chatbtn" data-togglechat aria-pressed="${chatOpen}">Chat with the agent</button>`;
+const tsteps = tr => `<ul class="tsteps">${tr.tries.map(x => `<li class="${x.status === 'running' ? 'now' : x.status === 'done' ? 'ok' : ''}">Try ${x.try}: ${h(tryStatus(x))}</li>`).join('') || '<li class="now">Starting</li>'}</ul>`;
+// Step 4 of a fix: what a trial is, or where the trial stands, with one way in.
+function trialCard(i) {
+  const tr = lastTrial(i), why = whyNoTry(i);
+  if (!tr) return `<div class="trial"><div class="tb"><p>Press the button and an agent makes this change on its own branch, checks that your app still answers the same, and measures again with the same requests. You then see whether it matched what we expected above, and decide. Nothing is merged for you.</p>${tryBtn(i)}${why ? `<p class="why-no">${why}</p>` : asked === i.id ? request(i) : ''}</div></div>`;
+  const best = tr.tries.find(x => x.try === tr.recommended);
+  return `<div class="trial"><div class="tb">${best ? `<p class="verdict">Try ${best.try}: ${h(measureLine(best.measure))}.</p>${expectation(i, best.measure)}` : tsteps(tr)}
+    <div class="trialcard"><span>${statusTag(i)}</span><button class="try" data-go="t${tr.n}">Open trial ${tr.n}: the change, answers and timing</button></div></div></div>`;
+}
+// The try's CPU saving against step 2's expectation, when both exist.
+function expectation(i, m) {
+  const exp = i.expectedPct, got = m?.cpu?.pct;
+  if (!exp || !got) return '';
+  const word = got[1] > exp[1] ? 'Better than we expected.' : got[1] < exp[0] ? 'Less than we expected.' : 'Within what we expected.';
+  return `<p class="verdict">${word}</p>${resultChart(exp, got)}`;
+}
+const FIX_STEPS = [['problem', 'What is wrong'], ['why', 'Why it matters'], ['proof', 'How we know'], ['try', 'Try it']];
+const TRIAL_STEPS = [['change', 'What the agent changed'], ['tests', 'Did your tests pass'], ['speed', 'Is it faster'], ['decide', 'Your decision']];
+const bar = (label, steps, cta) => `<div class="steps" role="navigation" aria-label="Steps"><span class="of">${label}</span>${steps.map(([k, x], j) => `<a data-step="${k}" title="${x}"><i>${j + 1}</i><span>${x}</span></a>`).join('')}<span class="sp"></span>${cta}</div>`;
+let stepHtml = '', asked = null;
+function whatToTry(i) {
+  const e = i.try.effort ?? {}, size = [Number.isFinite(e.lines) && `about ${num(e.lines)} lines`, e.risk && `${h(e.risk)} risk`].filter(Boolean).join(', ');
+  return `${h(cap(i.title))}.${size ? ` ${cap(size)}${e.note ? `: ${h(e.note)}` : ''}.` : ''}${i.try.check ? ` Check afterwards: ${h(i.try.check)}.` : ''}`;
+}
+function proof(i) {
+  if (!i.proof.length) return '<p class="lead">No measured figure backs this fix yet.</p>';
+  return `<div class="facts">${i.proof.map(f => { const a = areaById(f.area); return a
+    ? `<button class="fact" data-go="${h(a.id)}" data-from="${h(i.id)}"><b class="v ${stateOf(a)[0]}">${h(f.value)}</b><span>${h(f.label)}</span><small>${h(a.name)}: numbers and method</small></button>`
+    : `<div class="fact"><b class="v">${h(f.value)}</b><span>${h(f.label)}</span></div>`; }).join('')}</div>`;
+}
+function more(i) {
+  const exp = i.expectedPct, refs = i.refs.map(r => `<code>${h(r.ref)}</code> ${h(r.note)}`).join('; ');
+  const ceiling = i.ceiling ? `If that code took no time at all, the ${t('ceiling', 'best possible saving')} is ${num(i.ceiling.pct)} % of CPU${exp ? `; we expect ${h(exp[0])}–${h(exp[1])} %` : ''}. ` : '';
+  return ceiling + (refs ? `Sources: ${refs}.` : 'No measurement is linked to this fix.');
+}
+function issue(i) {
+  const n = fixNo(i), nx = MODEL.issues[n], tr = lastTrial(i), [c, w] = impactOf(i);
+  const saw = i.refs.length ? `<ul class="notes">${i.refs.map(r => `<li>${h(r.note || r.ref)}</li>`).join('')}</ul>` : 'No measurement is linked to this fix.';
+  const where = i.where.map(x => `<code>${h(x.file)}${x.line ? ':' + h(x.line) : ''}</code>`).join(', ') || 'Not named.';
+  stepHtml = bar(`Fix ${n} of ${MODEL.issues.length}`, FIX_STEPS, tr ? `<button class="try" data-go="t${tr.n}">Open trial ${tr.n}</button>${chatBtn()}` : tryBtn(i));
+  return `${backBtn}<h2>${h(i.title)}</h2>
+  <div class="badges"><span class="badge ${c === 'sm' ? '' : c}">${w} impact</span><span class="badge">${h(i.confidence.words)}</span>${statusTag(i)}</div>
+  <div class="thread">
+  <section id="s-problem"><h3 class="st"><i>1</i>What is wrong</h3><dl class="rows"><dt>What we saw</dt><dd>${saw}</dd><dt>Where</dt><dd>${where}</dd></dl></section>
+  <section id="s-why"><h3 class="st"><i>2</i>Why it matters</h3>${impact(i)}</section>
+  <section id="s-proof"><h3 class="st"><i>3</i>How we know</h3>${proof(i)}
+    <details class="more" style="margin-top:1rem"><summary>Numbers behind this</summary><div>${more(i)}</div></details></section>
+  <section id="s-try"><h3 class="st"><i>4</i>Try it</h3><p class="lead" style="margin-bottom:0">${whatToTry(i)}</p>${trialCard(i)}</section>
+  </div>
+  ${nx ? `<button class="next" data-go="${h(nx.id)}"><small>Next: fix ${n + 1} of ${MODEL.issues.length}</small><b>${h(nx.title)}</b></button>`
+       : `<button class="next" data-go="summary"><small>That was the last fix</small><b>Back to the summary</b></button>`}`;
+}
+let rev = null, revOf; // the picked try, and the trial it was picked in
+const pickTry = tr => tr.tries.find(x => x.try === (rev ?? tr.decision?.kept ?? tr.recommended)) ?? tr.tries.at(-1);
+const unchecked = x => x?.responses?.status === 'unchecked';
+const noneCompared = tr => { const a = tr.tries.filter(x => x.responses); return a.length > 0 && a.every(unchecked); };
+const UNSURE = 'Answers were not compared: check the behaviour yourself before merging.';
+function banner(tr) {
+  const waiting = tr.tries.find(x => x.status === 'queued'), kept = tr.tries.find(x => x.try === tr.decision?.kept);
+  const now = tr.tries.find(x => x.status === 'running'), best = tr.tries.find(x => x.try === tr.recommended);
+  if (now) return `<div class="banner run"><b>Being tried now.</b><span>Try ${now.try}: ${h(tryStatus(now))}.${TOKEN ? ' This page fills in as each step finishes.' : ''}</span></div>`;
+  if (waiting && !tr.decision?.closed) return `<div class="banner run"><b>Waiting to run.</b><span>Try ${waiting.try} is queued.</span></div>`;
+  if (tr.decision?.kept) return `<div class="banner"><b>Try ${tr.decision.kept} is kept.</b><span>${unchecked(kept) ? `${UNSURE} ` : ''}Merge it yourself when you are ready.</span></div>`;
+  if (tr.decision?.closed) return '<div class="banner run"><b>Dropped.</b><span>The branch stays until you delete it. The fix stays in the report.</span></div>';
+  if (best) return `<div class="banner"><b>Try ${best.try} is the one to keep.</b><span>${h(cap(measureLine(best.measure)))}${unchecked(best) ? `. ${UNSURE}` : ', with the same answers as your code.'}</span></div>`;
+  return '<div class="banner run"><b>No try is ready to keep.</b><span>None beat the wobble' + (noneCompared(tr) ? `. ${UNSURE}` : ' with the same answers.') + ' Ask the agent for another try.</span></div>';
+}
+const diffClass = l => (/^(diff |\+\+\+|---|index )/.test(l) ? 'f' : l[0] === '+' ? 'a' : l[0] === '-' ? 'd' : '');
+function change(x) {
+  const err = x.error ? `<p class="bad-t">This try failed: ${h(x.error)}</p>` : '';
+  const diff = x.diff === null ? '<p class="lead">No code change was recorded for this try.</p>'
+    : `<pre class="diff" aria-label="Code change of try ${x.try}">${x.diff.split('\n').map(l => `<span class="${diffClass(l)}">${h(l) || ' '}</span>`).join('')}</pre>${x.diffTruncated ? '<p class="noise">Showing the first 200 lines of the change.</p>' : ''}`;
+  return `<p class="lead" style="margin:0">${h(x.label)}</p>${err}${diff}`;
+}
+// Phase 1 checks answers, not your test suite: every workload request against your code's answer.
+function answers(x) {
+  const r = x.responses;
+  if (!r) return '<p class="lead">Not checked yet.</p>';
+  if (r.status === 'same') return '<div class="tests"><span class="big ok-t">✓</span><span>Every workload request answered the same as your code.</span></div>';
+  if (r.status === 'unchecked') return `<p class="lead">Answers were not compared: ${h(r.reason ?? r.note ?? 'no reason was recorded')}.</p>`;
+  const show = v => h(typeof v === 'string' ? v : JSON.stringify(v));
+  return `<div class="tests"><span class="big bad-t">${r.diffs.length}</span><span>${r.diffs.length === 1 ? 'answer differs' : 'answers differ'} from your code.</span></div>
+    <table class="t"><tr><th>Request</th><th>Where</th><th>Your code</th><th>The change</th></tr>${r.diffs.map(d => `<tr><td><code>${h(d.request)}</code></td><td><code>${h(d.path)}</code></td><td>${show(d.base)}</td><td>${show(d.rev)}</td></tr>`).join('')}</table>`;
+}
+function faster(i, x) {
+  const m = x.measure;
+  if (!m) return `<p class="lead">${x.status === 'running' ? 'Measuring has not finished.' : 'This try was not measured.'}</p>`;
+  if (m.reason) return `<p class="lead">Not compared: ${h(m.reason)}.</p>`;
+  const side = [m.speed && `Speed: ${measureLine(m.speed, 'speed')}.`, m.cpu && `CPU: ${measureLine(m.cpu, 'cpu')}.`].filter(Boolean).map(h).join(' ');
+  return `<p class="lead">We ran your code, the change, and your code again, in turn, ${h(m.runs)} rounds. Your code run twice shows how much the numbers wobble on their own: ${num(m.noise * 100)} %. The change only counts if it beats that wobble.</p>
+    <div class="impact"><div class="chart gridpaper" style="border-right:0">${roundsChart(m, x.rounds)}<p class="groups"><span><i style="background:var(--ink)"></i>your code</span><span><i style="background:var(--moss)"></i>the change</span><span><i style="background:var(--grey)"></i>your code again</span></p></div></div>
+    <p class="verdict">${VERDICT[m.verdict] ?? ''} ${h(cap(measureLine(m)))}.</p>${expectation(i, m)}${side ? `<p class="lead">${side}</p>` : ''}`;
+}
+function trialView(id) {
+  const tr = trialById(id), i = issueById(tr.issue), k = fixNo(i), x = pickTry(tr);
+  stepHtml = bar(`Trial ${tr.n} of fix ${k}`, TRIAL_STEPS, `<button class="try" data-go="${h(i.id)}">Back to fix ${k}</button>${chatBtn()}`);
+  const head = `${backBtn}<h2>Trial ${tr.n}: ${h(i.title)}</h2><p class="sub">${tr.branch ? `The agent works on branch <code>${h(tr.branch)}</code>.` : 'The agent works on its own branch.'} Your own branch is not touched.</p>`;
+  const nx = MODEL.issues[k];
+  const next = `<button class="next" data-go="${h(nx ? nx.id : 'summary')}"><small>${nx ? `Next: fix ${k + 1} of ${MODEL.issues.length}` : 'That was the last fix'}</small><b>${nx ? h(nx.title) : 'Back to the summary'}</b></button>`;
+  if (!x) return head + banner(tr) + '<p class="lead">Starting: the agent has not made a try yet.</p>' + next;
+  return head + banner(tr) + `<div class="thread">
+  <section id="s-change"><h3 class="st"><i>1</i>What the agent changed</h3>
+    <div class="revs">${tr.tries.map(y => `<button class="rev" data-rev="${y.try}" aria-pressed="${y === x}"><b>Try ${y.try}${y.try === tr.recommended ? ': recommended' : ''}</b><small>${h(y.label)}</small><small class="${won(y) ? 'ok-t' : y.status === 'failed' ? 'bad-t' : ''}">${h(cap(tryStatus(y)))}</small></button>`).join('')}</div>
+    ${change(x)}</section>
+  <section id="s-tests"><h3 class="st"><i>2</i>Did your tests pass</h3>${answers(x)}</section>
+  <section id="s-speed"><h3 class="st"><i>3</i>Is it faster</h3>${faster(i, x)}</section>
+  <section id="s-decide"><h3 class="st"><i>4</i>Your decision</h3>${decide(tr)}</section>
+  </div>${next}`;
+}
+function decide(tr) {
+  const k = tr.decision?.kept ?? tr.recommended, b = tr.branch, kept = Boolean(tr.decision?.kept), closed = Boolean(tr.decision?.closed);
+  const off = ok => (TOKEN && ok ? '' : ' disabled');
+  const unsure = (k ? unchecked(tr.tries.find(x => x.try === k)) : noneCompared(tr)) ? `${UNSURE} ` : '';
+  return `<div class="choices">
+    <div class="choice${kept ? ' chosen' : ''}"><h4>${k ? `Keep try ${k}` : 'Keep a try'}</h4><p>${k ? `The change is on its own branch. ${unsure}Merge it yourself when you are ready:` : unsure ? `No try beat the wobble yet. ${unsure}` : 'No try beat the wobble with the same answers yet.'}</p>${k && b ? `<code class="cmd">git merge ${h(b)}</code>` : ''}
+      <button class="primary" data-decide="keep"${off(k && !kept && !closed)}>${kept ? 'Marked as kept' : 'Mark as kept'}</button></div>
+    <div class="choice"><h4>Ask for another try</h4><p>Tell the agent what to change in the chat. It makes a new try on the same branch and measures it the same way.</p><button data-openchat>Write to the agent</button></div>
+    <div class="choice${closed ? ' chosen' : ''}"><h4>Drop this trial</h4><p>Stops the agent and removes its working copy. The branch${b ? ` <code>${h(b)}</code>` : ''} stays until you delete it. The fix stays in the report.</p><button data-decide="drop"${off(!closed && !kept)}>${closed ? 'Dropped' : 'Drop this trial'}</button></div>
+  </div>${TOKEN ? '' : `<p class="why-no">${NO_BRIDGE}.</p>`}`;
+}
+const flow = (...n) => `<div class="path">${n.map(([a, b, p]) => `<div class="node${p ? ' p' : ''}"><span>${a}</span>${b ? `<small>${b}</small>` : ''}</div>`).join('<div class="wire" aria-hidden="true"></div>')}</div>`;
+const how = (text, f) => `<div class="how"><h3>How we measured this</h3><p>${text}</p>${f}</div>`;
+const value = f => (typeof f.value === 'number' ? withUnit(f.value, f.unit) : h(f.value));
+function areaBody(a) {
+  const chart = areaChart(a), m = a.method, cmp = a.id === 'history' && MODEL.compare?.rows.length && MODEL.compare;
+  return (chart ? `<div class="hero gridpaper">${chart}</div>` : '') +
+    (m?.steps.length ? how(m.steps.map(h).join(' '), flow(['Test client', 'sends the requests'], ['your app'], [h(m.probe), 'reads the numbers', 1])) : '') +
+    (a.figures.length ? `<table class="t"><tr><th>Reading</th><th class="n">value</th></tr>${a.figures.map(f => `<tr><td>${h(f.label)}</td><td class="n">${value(f)}</td></tr>`).join('')}</table>` : '') +
+    (cmp ? `<h3>Compared with run ${h(cmp.from)}</h3><table class="t"><tr><th>Route</th><th class="n">before</th><th class="n">now</th><th class="n">change</th></tr>${cmp.rows.map(r => `<tr><td><code>${h(r.endpoint)}</code></td><td class="n">${withUnit(r.p95Before, 'ms')}</td><td class="n">${r.failing ? 'failing' : withUnit(r.p95After, 'ms')}</td><td class="n">${r.failing ? '<span class="bad-t">now fails</span>' : r.noise ? 'noise' : `${r.changePct > 0 ? '+' : '−'}${num(Math.abs(r.changePct))} %`}</td></tr>`).join('')}</table>` : '');
+}
+let from = null;
+function area(a) {
+  const mine = MODEL.issues.filter(i => a.issues.includes(i.id) || i.proof.some(f => f.area === a.id)), back = from && issueById(from), [c, st] = stateOf(a);
+  const own = list => (list ?? []).filter(x => x.area === a.id);
+  return `${backBtn}${back ? `<div class="crumb"><button class="backfix" data-go="${h(back.id)}" data-section="proof">Back to fix ${fixNo(back)}: ${h(back.title)}</button></div>` : ''}
+  <div class="kicker"><span class="state ${c}">${st}</span></div><h2>${h(a.name)}</h2><p class="lead">${h(a.headline)}.</p>
+  ${a.means ? `<p class="means ${c}">${h(a.means)}</p>` : ''}${areaBody(a)}
+  ${plain('Suspected, not measured', own(MODEL.suspected).map(suspectLi))}${plain('Ruled out', own(MODEL.ruledOut).map(ruledLi))}
+  ${mine.length ? `<p class="related">Used as proof in: ${mine.map(i => go(i.id, `fix ${fixNo(i)}, ${h(i.title.toLowerCase())}`)).join('; ')}</p>` : ''}`;
+}
+function drawer() {
+  const r = MODEL.run, sizes = r.scales.filter(s => s != null).map(num);
+  const li = x => `<li>${x}</li>`;
+  return `<h2>How we measured</h2><ul>${[`Your ${r.runtime ? h(r.runtime) + ' ' : ''}${r.kind === 'script' ? 'script' : 'app'} ran in a private copy inside Docker. Your code was not changed.`,
+    sizes.length ? `We filled the data with ${and(sizes)} items and sent the same requests at each size.` : 'We sent the same requests at each data size.',
+    'Timing and memory were measured with nothing attached to your app. The CPU profile ran separately, because it slows the app down.',
+    'Numbers hold for this machine. Use them to compare, not to predict production.'].map(li).join('')}</ul>
+  ${MODEL.notes.length ? `<h2>Read with care</h2><ul>${MODEL.notes.map(x => li(h(x))).join('')}</ul>` : ''}
+  <h2>How to read the charts</h2><ul><li>A solid line is measured.</li><li>A red line is a limit users feel: a 1-second wait.</li></ul>
+  <h2>Not measured</h2><ul>${MODEL.notMeasured.map(x => li(h(x))).join('') || li('Nothing was left out.')}</ul>`;
+}
+// Current step: the last section whose top has passed 40 % of the view.
+function spySteps() {
+  const links = [...stepbar.querySelectorAll('a[data-step]')]; if (!links.length) return;
+  const own = main.scrollHeight > main.clientHeight; // desktop: the pane scrolls; phone: the page does
+  const lim = own ? main.getBoundingClientRect().top + main.clientHeight * .4 : innerHeight * .4;
+  let cur = links[0].dataset.step;
+  pane.querySelectorAll('.thread>section').forEach(sec => { if (sec.getBoundingClientRect().top < lim) cur = sec.id.slice(2); });
+  if (own ? main.scrollTop + main.clientHeight >= main.scrollHeight - 4 : scrollY + innerHeight >= document.body.scrollHeight - 4) cur = links[links.length - 1].dataset.step;
+  links.forEach(l => l.classList.toggle('on', l.dataset.step === cur));
+}
+main.addEventListener('scroll', spySteps, { passive: true });
+addEventListener('scroll', spySteps, { passive: true });
+// Re-entrant: the live bridge replaces MODEL and calls render(here()) again.
+function render(id, section) {
+  const i = issueById(id), a = areaById(id), tr = trialById(id);
+  if (!a) from = null;
+  if (i) seen.add(id);
+  if (tr?.n !== revOf) rev = null;
+  revOf = tr?.n;
+  drawNav(); drawCrumbs(id);
+  nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === id));
+  stepHtml = '';
+  pane.innerHTML = i ? issue(i) : tr ? trialView(id) : a ? area(a) : summary();
+  stepbar.innerHTML = stepHtml;
+  drawChat(id);
+  main.scrollTop = 0;
+  if (section) pane.querySelector('#s-' + section)?.scrollIntoView({ block: 'start' });
+  spySteps();
+}
+function show(id, focus, section) {
+  if (!LIST().includes(id)) id = 'summary';
+  if (history.replaceState) history.replaceState(null, '', '#' + id);
+  document.body.classList.toggle('detail', !!focus);
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !calm && focus) document.startViewTransition(() => render(id, section)); else render(id, section);
+  if (focus) main.focus({ preventScroll: true });
+}
+const here = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
+addEventListener('hashchange', () => show(here()));
+const markCurrent = () => nav.querySelectorAll('.item').forEach(b => b.setAttribute('aria-current', b.dataset.id === here()));
+nav.addEventListener('click', e => {
+  if (e.target.closest('[data-fold]')) { const on = document.body.classList.toggle('fold'); save('fold', on ? '1' : ''); drawNav(); markCurrent(); return; }
+  const b = e.target.closest('.item'); if (b) show(b.dataset.id, true);
+});
+crumbs.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) show(b.dataset.go, true); });
+// Live: the bridge starts the trial. Static: show the request to copy.
+function tryFix(id) {
+  if (TOKEN) return bridge.try?.(id);
+  asked = id; render(here(), 'try');
+}
+stepbar.addEventListener('click', e => {
+  const s = e.target.closest('[data-step]'); if (s) return pane.querySelector('#s-' + s.dataset.step).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const g = e.target.closest('[data-go]'); if (g) return show(g.dataset.go, true);
+  if (e.target.closest('[data-togglechat]')) return setChat(!chatOpen, true);
+  const t = e.target.closest('[data-try]'); if (t) tryFix(t.dataset.try);
+});
+chatcol.addEventListener('click', e => { if (e.target.closest('[data-closechat]')) setChat(false); });
+// Remember the list fold and chat width between visits.
+const save = (k, v) => { try { localStorage.setItem('perflab.' + k, v); } catch {} };
+const load = k => { try { return localStorage.getItem('perflab.' + k); } catch { return null; } };
+function setChatWidth(px) {
+  const w = Math.round(Math.max(288, Math.min(innerWidth * .6, px)));
+  document.documentElement.style.setProperty('--chatw', w + 'px'); save('chatw', w);
+  chatcol.querySelector('.grip')?.setAttribute('aria-valuenow', w);
+}
+chatcol.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.grip'); if (!g) return;
+  g.setPointerCapture(e.pointerId); document.body.classList.add('resizing');
+  const move = ev => setChatWidth(innerWidth - ev.clientX);
+  const up = () => { document.body.classList.remove('resizing'); g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', up); };
+  g.addEventListener('pointermove', move); g.addEventListener('pointerup', up);
+});
+chatcol.addEventListener('keydown', e => {
+  if (!e.target.closest('.grip') || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  e.preventDefault(); setChatWidth(chatcol.offsetWidth + (e.key === 'ArrowLeft' ? 24 : -24));
+});
+if (load('chatw')) document.documentElement.style.setProperty('--chatw', load('chatw') + 'px');
+if (load('fold')) document.body.classList.add('fold');
+chatcol.addEventListener('submit', e => {
+  e.preventDefault(); const q = e.target.querySelector('input'); if (!TOKEN || !q.value.trim()) return;
+  bridge.send?.(chatFor, q.value); q.value = '';
+});
+pane.addEventListener('click', e => {
+  const g = e.target.closest('[data-go]');
+  if (g) { if (g.dataset.from) from = g.dataset.from; show(g.dataset.go, true, g.dataset.section); return; }
+  if (e.target.closest('[data-back]')) return document.body.classList.remove('detail');
+  const t = e.target.closest('[data-try]'); if (t) return tryFix(t.dataset.try);
+  const c = e.target.closest('[data-copy]');
+  if (c) return navigator.clipboard?.writeText(c.previousElementSibling.textContent).then(() => { c.textContent = 'Copied'; }, () => {});
+  const r = e.target.closest('[data-rev]'); if (r) { rev = +r.dataset.rev; render(here(), 'change'); return; }
+  const d = e.target.closest('[data-decide]'), tr = trialById(here());
+  if (d && tr) return d.dataset.decide === 'keep' ? bridge.keep?.(tr.n, tr.recommended) : bridge.drop?.(tr.n);
+  if (e.target.closest('[data-openchat]')) setChat(true, true);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { tip?.remove(); tip = null; dr.classList.remove('open'); return; }
+  if (!['ArrowDown', 'ArrowUp'].includes(e.key) || e.target.closest?.('details,input,textarea')) return;
+  const L = LIST(), cur = L.indexOf(here() || 'summary');
+  const next = L[Math.max(0, Math.min(L.length - 1, cur + (e.key === 'ArrowDown' ? 1 : -1)))];
+  e.preventDefault(); show(next); nav.querySelector(`[data-id="${CSS.escape(next)}"]`)?.scrollIntoView({ block: 'nearest' });
+});
+let tip;
+document.addEventListener('click', e => {
+  const x = e.target.closest('.term');
+  tip?.remove(); tip = null;
+  if (!x) return;
+  tip = document.createElement('div'); tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); tip.textContent = TERMS[x.dataset.t];
+  document.body.append(tip);
+  const r = x.getBoundingClientRect();
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - 340)) + 'px'; tip.style.top = (r.bottom + 6) + 'px';
+});
+main.addEventListener('scroll', () => { tip?.remove(); tip = null; });
+const dr = document.getElementById('drawer');
+document.getElementById('drawerbody').innerHTML = drawer();
+document.getElementById('how').onclick = () => dr.classList.add('open');
+document.getElementById('close').onclick = () => dr.classList.remove('open');
+// Live mode: actions post to the bridge with the page token, and a refusal shows as text. On `update` the page reloads
+// the model and redraws in place, keeping the view, the scroll position and the chat draft.
+const flash = document.getElementById('flash');
+const say = msg => { flash.textContent = msg; flash.hidden = !msg; };
+flash.onclick = () => say('');
+async function post(path, body) {
+  say('');
+  try {
+    const r = await fetch(`api/${path}?t=${encodeURIComponent(TOKEN)}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+    const out = await r.json().catch(() => ({}));
+    if (r.ok) return out;
+    say(out.error ? cap(out.error) + '.' : `The bridge answered ${r.status}.`);
+  } catch { say('The bridge is not answering. Start it again to try fixes and chat.'); }
+}
+// What a redraw would lose: scroll positions, open <details> (by summary text), the chat draft and where the chat was read to.
+function viewState() {
+  const q = chatcol.querySelector('input'), m = chatcol.querySelector('.msgs');
+  return { top: main.scrollTop, y: scrollY, chat: chatFor, draft: q?.value ?? '', typing: document.activeElement === q,
+    open: new Set([...document.querySelectorAll('details[open]>summary')].map(x => x.textContent)),
+    msgs: m && m.scrollTop + m.clientHeight < m.scrollHeight - 4 ? m.scrollTop : null };
+}
+function restoreView(v) {
+  main.scrollTop = v.top; scrollTo(0, v.y);
+  document.querySelectorAll('details').forEach(d => { if (v.open.has(d.querySelector('summary')?.textContent)) d.open = true; });
+  const q = chatcol.querySelector('input'), m = chatcol.querySelector('.msgs');
+  if (chatFor !== v.chat) return;
+  if (q) { q.value = v.draft; if (v.typing) q.focus(); }
+  if (m && v.msgs !== null) m.scrollTop = v.msgs; // a reader scrolled up stays there; one at the end sees the new message
+}
+let refreshes = 0, goTo = null; // goTo: a trial just started, shown once the model has it
+async function refresh() {
+  const seq = ++refreshes;
+  const r = await fetch(`raw/report.json?t=${encodeURIComponent(TOKEN)}`).catch(() => null);
+  const model = r?.ok ? await r.json().catch(() => null) : null;
+  if (!model || seq !== refreshes) return; // a newer refresh is on its way
+  MODEL = model;
+  const v = viewState();
+  render(here());
+  document.getElementById('drawerbody').innerHTML = drawer();
+  restoreView(v);
+  if (goTo && trialById(goTo)) { show(goTo, true); goTo = null; }
+}
+if (TOKEN) {
+  Object.assign(bridge, {
+    try: async id => { const r = await post('try', { proposal: id }); if (r) { goTo = 't' + r.n; refresh(); } },
+    keep: (n, rev) => post(`trial/${n}/keep`, { rev }),
+    drop: n => post(`trial/${n}/close`),
+    // A refused message goes back into the box, if that trial's chat is still the one shown.
+    send: async (n, text) => { if (await post(`trial/${n}/message`, { text })) return; const q = chatcol.querySelector('input'); if (q && !q.value && chatFor === n) q.value = text; },
   });
-  if (pre) new EventSource(pre + '/api/events' + q).addEventListener('update', () => leaving || location.reload());
-})();
+  const events = new EventSource(`api/events?t=${encodeURIComponent(TOKEN)}`);
+  events.addEventListener('update', refresh);
+  events.addEventListener('open', refresh); // also after a reconnect: catch up on updates missed meanwhile
+
+}
+show(here() || 'summary');
 </script></body></html>

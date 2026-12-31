@@ -144,3 +144,9 @@ test('pkg_files lists the own dist\'s installed Python files and top-level names
   const r = spawnSync('python3', [join(LIB, 'pkg_files.py'), 'shop'], { encoding: 'utf8', env: { ...process.env, PYTHONPATH: site } });
   assert.deepEqual(JSON.parse(r.stdout), { ownPackages: ['acme', 'shop'], packageRoots: ['acme/shop/tax.py', 'shop/__init__.py', 'shop/cart.py'] });
 });
+
+test('PERF_WINDOW=time records the script duration and never samples', opt, () => {
+  const { dir } = runPy(['--script', 'tail.py', '--'], { PERF_WINDOW: 'time' });
+  assert.ok(readJson(join(dir, 'script-time.json')).seconds >= 0.1);
+  assert.deepEqual(readdirSync(dir), ['script-time.json']);
+});

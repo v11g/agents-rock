@@ -2,6 +2,9 @@ import { resolveRef } from './refs.mjs';
 
 const KINDS = ['code', 'query', 'index', 'config', 'cache', 'schema'];
 const RISKS = ['low', 'medium', 'high'];
+const DIMENSIONS = ['speed', 'latency', 'memory', 'leak', 'io', 'database', 'size'];
+// Only here does a number belong to one place: a function's share of CPU.
+const CEILED = ['speed', 'latency'];
 const SWAP = /\b(?:rewrite|re-write|port|migrate|move|switch|replace)\b[^.]{0,40}\b(?:to|in|into|with|using)\b[^.]{0,20}\b(rust|go|golang|c\+\+|java|kotlin|python|node|deno|bun|fastify|express|nestjs|django|flask|fastapi|rails|spring)\b/gi;
 const finite = Number.isFinite;
 
@@ -12,21 +15,35 @@ function expected(pct, max, say) {
 }
 
 function ceilingFn(c) {
-  const { p, findings, ok, say } = c;
-  const r = resolveRef(p.ceiling.ref, findings);
+  const { p, ev, ok, say } = c;
+  const r = resolveRef(p.ceiling.ref, ev);
   if (r.error) return say(`ceiling ${r.error}`);
   if (r.kind !== 'fn') return say('ceiling must be a function ref');
-  if (findings[r.scale].timeKind !== 'cpu') return say('a Python (sampled) function cannot be a ceiling: set ceiling null');
+  if (ev.findings[r.scale].timeKind !== 'cpu') return say('a Python (sampled) function cannot be a ceiling: set ceiling null');
   if (!ok.some((e) => e.ref === r.ref)) return say('ceiling ref must also be in evidence');
   if (!p.where?.some((w) => w.file === r.item.file)) return say('ceiling function file is not in where');
   return r;
 }
 
-// c: {p, findings, ok (resolved evidence), say}.
+// c: {p, ev: {findings, timing}, ok (resolved evidence), say}.
 export function ceiling(c) {
   if (!c.p.ceiling) return c.p.expectedPct == null ? undefined : c.say('ceiling is null, so expectedPct must be absent');
+  const dim = c.p.dimension;
+  if (DIMENSIONS.includes(dim) && !CEILED.includes(dim)) {
+    return c.say(`${dim === 'io' ? 'an' : 'a'} ${dim} proposal has no ceiling: set ceiling null`);
+  }
   const fn = ceilingFn(c);
   if (fn) expected(c.p.expectedPct, fn.item.share * 100, c.say);
+}
+
+// Proposal ids share the report's URL hash with its other views.
+const AREAS = ['speed', 'latency', 'memory', 'leaks', 'io', 'database', 'size', 'history'];
+export function pageId(p, say) {
+  if (p.id === 'summary' || AREAS.includes(p.id) || /^t\d+$/.test(p.id)) say('id clashes with a page address; use p1, p2…');
+}
+
+export function dimension(p, say) {
+  if (!DIMENSIONS.includes(p.dimension)) say(`dimension must be one of ${DIMENSIONS.join(', ')}`);
 }
 
 export function effort(p, say) {

@@ -183,3 +183,17 @@ test('a fallback to the generic Node build refuses a git dependency before build
   await assert.rejects(buildBase(dir, node), /package\.json: "dep": "github:u\/r" is not a registry version/);
   assert.equal(builds(log).length, 1);
 });
+
+test('a second image builds from its own source folder under its own tags', async () => {
+  const { dir, log, run } = runWith(null);
+  mkdirSync(join(dir, 'src-ref'));
+  writeFileSync(join(dir, 'src-ref', 'Dockerfile'), 'FROM node:22\n');
+  const opts = { src: 'src-ref', prefix: 'ref-' };
+  const tag = await buildBase(dir, node, opts);
+  assert.equal(tag, `perf-${run.projectHash}-${run.id}-ref-base`);
+  const [b] = builds(log);
+  assert.deepEqual([b.args[4], b.args.at(-1)], ['src-ref/Dockerfile', 'src-ref']);
+  assert.equal((await buildPerf(dir, tag, opts)).name, `perf-${run.projectHash}-${run.id}-ref-app`);
+  await buildBase(dir, generic, opts);
+  assert.equal(builds(log).at(-1).args.at(-1), 'src-ref');
+});

@@ -63,7 +63,7 @@ test('no docker call goes through a shell', async () => {
   assert.deepEqual(log().at(-1).args, ['echo', `$(touch ${marker})`, 'a b;c', '`id`']);
   assert.equal(existsSync(marker), false);
   const lib = new URL('../lib/', import.meta.url).pathname;
-  const sources = readdirSync(lib).map((f) => readFileSync(join(lib, f), 'utf8')).join('\n');
+  const sources = readdirSync(lib, { recursive: true }).filter((f) => /\.\w+$/.test(f)).map((f) => readFileSync(join(lib, f), 'utf8')).join('\n');
   assert.doesNotMatch(sources, /shell:/);
   const imports = sources.match(/import \{[^}]*\} from 'node:child_process'/g);
   assert.ok(imports.every((i) => /^import \{ (spawn|spawnSync) \}/.test(i)), imports.join('|'));

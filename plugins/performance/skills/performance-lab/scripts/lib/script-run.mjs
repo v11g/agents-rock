@@ -15,15 +15,15 @@ function scriptSeconds(raw) {
   }
 }
 
-// Scripts profile from start to exit (PERF_WINDOW=all). The container is kept until /perf is copied out,
+// Scripts profile from start to exit (mode 'all'), or only time themselves (mode 'time'). The container is kept until /perf is copied out,
 // whatever the exit; past the deadline it is killed first, then the run fails.
-export async function scriptWindow(dir, scenario, { scale, key }) {
+export async function scriptWindow(dir, scenario, { scale, key, mode = 'all', override }) {
   const { run } = openRun(dir);
   const name = `perf-${run.projectHash}-${run.id}-script`;
   const raw = freshRaw(dir, key);
   let r;
   try {
-    r = await compose(dir, ['run', '-T', '--no-deps', '--name', name, '-e', 'PERF_WINDOW=all', 'app'], { deadline: DEADLINES.script });
+    r = await compose(dir, ['run', '-T', '--no-deps', '--name', name, '-e', `PERF_WINDOW=${mode}`, 'app'], { deadline: DEADLINES.script, override });
     if (r.timedOut) await docker(['kill', name]);
   } finally {
     await docker(['cp', `${name}:/perf`, raw]);

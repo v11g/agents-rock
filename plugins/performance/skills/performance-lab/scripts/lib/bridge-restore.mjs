@@ -4,8 +4,11 @@ import { restoreRevision } from './revision.mjs';
 import { listTrials, readTrial } from './trial-store.mjs';
 import { changed, consume, enqueue } from './bridge-jobs.mjs';
 import { interruptChat } from './trial-inbox.mjs';
+import { readJson } from './paths.mjs';
 
 const queued = (runDir, n) => readTrial(runDir, n).chat.messages.some((m) => m.status === 'queued');
+// A run made by 0.1 is only cleaned up: nothing on it is queued, consumed or delivered.
+const old = (runDir) => readJson(join(runDir, 'run.json')).labVersion !== 2;
 const runDirs = (lab) => (existsSync(join(lab, 'runs')) ? readdirSync(join(lab, 'runs')) : [])
   .map((id) => join(lab, 'runs', id)).filter((dir) => existsSync(join(dir, 'applied')));
 
@@ -14,6 +17,7 @@ async function restoreTrial(work, runDir, { trial, revs }) {
   for (const r of revs.filter((x) => x.status === 'running')) {
     await restoreRevision(runDir, { n: trial.n, k: r.rev }).catch((e) => console.error(`restore: ${e.message}`));
   }
+  if (old(runDir)) return;
   revs.filter((r) => r.status === 'queued').forEach((r) => enqueue(work, runDir, { n: trial.n, k: r.rev }));
   consume(work, runDir, trial.n);
 }
@@ -30,7 +34,7 @@ async function guarded(where, fn) {
 
 async function restoreOne(work, runDir, t) {
   await restoreTrial(work, runDir, t);
-  return queued(runDir, t.trial.n) ? [{ runDir, n: t.trial.n }] : [];
+  return !old(runDir) && queued(runDir, t.trial.n) ? [{ runDir, n: t.trial.n }] : [];
 }
 
 // One run's open trials; resolves those with queued chat messages.

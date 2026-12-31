@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { deliver } from '../lib/chat.mjs';
@@ -52,6 +52,16 @@ test('a message gets one reply and keeps order', { timeout: 30e3 }, async () => 
     [['human', 'm1', 'answered'], ['agent', 'm1', undefined], ['human', 'm2', 'answered'], ['agent', 'm2', undefined]]);
   assert.equal(s.calls().length, 2);
   assert.equal(s.b.work.chats.size, 0);
+});
+
+test('a stored reply or failure is rebuilt into the report even when its requests fail', { timeout: 30e3 }, async () => {
+  const s = setup();
+  const seen = [];
+  s.b.work.hooks.rebuild = () => seen.push(s.msgs()[0].status);
+  addRequest(s.dir, s.n, { from: 'baseline', brief: 'y' });
+  rmSync(join(s.dir, 'data.json'));
+  await s.say('hi');
+  assert.ok(seen.length && seen.at(-1) === s.msgs()[0].status, `rebuilt with ${seen}`);
 });
 
 test('chat resumes the same session', { timeout: 30e3 }, async () => {

@@ -12,6 +12,12 @@ export const projectHash = (project) =>
 export const labDir = (project) =>
   join(labRoot(), `${basename(resolve(project))}-${projectHash(project)}`);
 
+export const OLD_RUN = 'made by performance-lab 0.1 — start a new run';
+
+export function assertV2(run) {
+  if (run.labVersion !== 2) throw new Error(OLD_RUN);
+}
+
 function assertOutside(lab, project) {
   if (within(canon(project), canon(lab))) throw new Error('the lab folder is inside the project; set PERFORMANCE_LAB_HOME elsewhere');
 }
@@ -39,7 +45,9 @@ function claimRunDir(lab) {
 function baseScenario(lab, opts) {
   const fresh = { scope: opts.scope ?? null, sandbox: null, workload: null, scales: [1, 10, 100] };
   if (!opts.from) return fresh;
-  const old = readJson(join(lab, 'runs', checkRunId(opts.from), 'scenario.json'));
+  const from = join(lab, 'runs', checkRunId(opts.from));
+  assertV2(readJson(join(from, 'run.json')));
+  const old = readJson(join(from, 'scenario.json'));
   return opts.scope === undefined ? old : { ...old, scope: opts.scope };
 }
 
@@ -47,7 +55,7 @@ export function newRun(lab, opts) {
   assertOutside(lab, opts.project);
   const scenario = baseScenario(lab, opts);
   const { id, dir } = claimRunDir(lab);
-  const run = { id, project: canon(opts.project), projectHash: projectHash(opts.project), git: gitState(opts.project) };
+  const run = { id, labVersion: 2, project: canon(opts.project), projectHash: projectHash(opts.project), git: gitState(opts.project) };
   if (opts.from) run.from = opts.from;
   if (opts.from && opts.scope !== undefined) run.scopeOverride = opts.scope;
   writeInside(dir, 'run.json', { ...run, startedAt: new Date().toISOString() });

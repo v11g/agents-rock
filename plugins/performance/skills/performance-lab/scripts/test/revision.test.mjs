@@ -25,16 +25,16 @@ const one = (async () => {
 test('revision runs five steps and records them', async () => {
   const { dir, n, ctx } = await one;
   const v = rev(dir, n, 1);
-  assert.equal(v.status, 'done', v.error);
-  assert.deepEqual(v.steps.map((s) => s.status), STEPS.map(() => 'done'));
+  assert.deepEqual([v.status, v.steps.map((s) => s.status)], ['done', STEPS.map(() => 'done')], v.error);
   assert.ok(v.steps.every((s) => Number.isFinite(s.ms)));
   assert.match(v.commit, /^[0-9a-f]{40}$/);
   assert.deepEqual(v.diff.files, ['server.js']);
   assert.match(readFileSync(join(tdir(dir, n), 'v1.diff'), 'utf8'), /^\+\/\/ perf trial$/m);
-  assert.deepEqual([v.measure.noise, v.measure.changePct, v.measure.baseMs, v.measure.revMs], [true, 0, 9, 9]);
-  assert.equal(v.responses.status, 'same', JSON.stringify(v.responses));
-  assert.deepEqual([v.pids, v.childRuns.length], [[], 3]);
-  assert.equal(v.runs?.length, 3, 'the windows are kept for the trial page CPU panel');
+  assert.deepEqual([v.measure.goal, v.measure.target, v.measure.verdict], ['speed', 'list', 'inconclusive']);
+  assert.deepEqual(['base', 'candidate', 'control'].map((g) => v.measure.groups[g].length), [7, 7, 7]);
+  assert.equal(v.rounds.length, 21, 'counted rounds only');
+  assert.deepEqual(v.rounds[0], { round: 1, role: v.rounds[0].role, p50: 5, memoryPeak: 900, cpuMsPerRequest: v.rounds[0].cpuMsPerRequest, io: 0 });
+  assert.deepEqual([v.responses.status, v.pids, v.childRuns.length], ['same', [], 1], JSON.stringify(v.responses));
   const log = logOf(dir, n, 1);
   assert.deepEqual(log.filter((l) => l.perf === 'step').map((l) => [l.n, l.name]), STEPS.map((s, i) => [i, s]));
   assert.ok(log.some((l) => l.type === 'assistant'), 'edit stream lines are kept raw');
@@ -43,18 +43,15 @@ test('revision runs five steps and records them', async () => {
   assert.equal(readTrial(dir, n).trial.target, 'list');
 });
 
-test('the baseline uses two sandboxes and stores the mask', async () => {
+test('one sandbox checks the candidate, then the reference twice for the mask; no baseline file', async () => {
   const { dir, n, lines } = await one;
   const l = lines();
-  assert.equal(l.filter((x) => /--check \/workload\.json$/.test(x)).length, 3, 'A, B and the revision');
-  assert.equal(l.filter((x) => /\/workload\.mjs \/workload\.json$/.test(x)).length, 6, 'windows: 3 for A, none for B, 3 for the revision');
-  const base = readJson(join(dir, 'applied', 'baseline-1.json'));
-  assert.deepEqual(base.mask, { paths: [{ request: 'list', path: '$.at' }], requests: [], stable: true });
-  assert.deepEqual([base.childRuns.length, base.runs.length, base.responses[0].body], [2, 3, { id: 1, at: 1 }]);
-  assert.deepEqual([base.commit, base.scale, base.stable, base.status], [readJson(join(dir, 'run.json')).git.head, 1, true, 'done']);
-  assert.deepEqual(base.childRuns, rev(dir, n, 1).childRuns.slice(0, 2));
-  const b = base.childRuns[1];
-  assert.equal(typeof readJson(join(dir, '..', b, 'run.json')).endedAt, 'string', 'B is down');
+  assert.equal(l.filter((x) => /--check \/workload\.json$/.test(x)).length, 3, 'the candidate, then the reference twice');
+  assert.equal(l.filter((x) => /\/workload\.mjs \/workload\.json$/.test(x)).length, 24, 'a warm-up round and 7 counted rounds of 3');
+  assert.ok(l.some((x) => /^build -t perf-\S+-ref-base /.test(x)), 'the reference image is built');
+  assert.ok(!existsSync(join(dir, 'applied', 'baseline-1.json')));
+  const child = rev(dir, n, 1).childRuns[0];
+  assert.equal(typeof readJson(join(dir, '..', child, 'run.json')).endedAt, 'string', 'the sandbox is down');
 });
 
 // Started by the first test that needs it: trialRun switches the lab home, so fixtures must not overlap.

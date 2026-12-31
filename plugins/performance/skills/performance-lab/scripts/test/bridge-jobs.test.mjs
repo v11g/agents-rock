@@ -100,3 +100,18 @@ test('restart marks running revisions interrupted, kills their pids, downs their
   assert.equal(typeof readJson(join(r.dir, '..', before.childRuns[0], 'run.json')).endedAt, 'string');
   assert.equal(readTrial(r.dir, n).chat.messages[0].status, 'interrupted');
 });
+
+test('restart starts no work on a run made by 0.1, but still ends its running chat turn', async () => {
+  const r = trialRun();
+  const n = trial(r.dir, 'p1', EDIT);
+  addRequest(r.dir, n, { from: 'v1', brief: 'again' });
+  const sent = { ...addMessage(r.dir, n, 'hi'), status: 'sent' };
+  writeInside(r.dir, `applied/${n}/chat.json`, { session: null, messages: [sent, { ...sent, id: 'm2', status: 'queued' }] });
+  const { labVersion, ...old } = readJson(join(r.dir, 'run.json'));
+  writeInside(r.dir, 'run.json', old);
+  const work = makeJobs({ rebuild: () => {} });
+  assert.deepEqual(await restore(dirname(dirname(r.dir)), work), [], 'no chat to deliver');
+  const { revs, chat } = readTrial(r.dir, n);
+  assert.deepEqual([work.jobs.size, revs.map((v) => v.status)], [0, ['queued']]);
+  assert.deepEqual(chat.messages.map((m) => m.status), ['interrupted', 'queued']);
+});

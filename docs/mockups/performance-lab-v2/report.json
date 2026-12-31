@@ -1,0 +1,401 @@
+{
+  "schema": "performance-lab/report@2",
+  "note": "Mockup sample: illustrative numbers, same content as report.html (4 of the 8 areas shown for length). Plain text only, no HTML.",
+  "run": {
+    "id": "2026-12-29T14-02-11Z",
+    "project": "apps/api",
+    "measuredAt": "2026-12-29T14:02:11Z",
+    "scales": [
+      550,
+      5500,
+      55000
+    ],
+    "machine": {
+      "cores": 8
+    },
+    "toolVersion": "0.2.0",
+    "dataJson": "runs/2026-12-29T14-02-11Z/data.json"
+  },
+  "answer": "Your API gets 33 times slower as projects grow, and its memory never stops rising.",
+  "issues": [
+    {
+      "id": "i1",
+      "rank": 1,
+      "area": "latency",
+      "short": "Count overview numbers in the database",
+      "title": "The overview page loads every item into Node just to count them",
+      "impact": {
+        "level": "big",
+        "who": "Anyone who opens the overview page of a large project.",
+        "what": "They wait about 2 seconds, and the wait grows as their project grows.",
+        "headline": "Users of large projects wait about 2 s",
+        "math": [
+          {
+            "label": "550 items",
+            "value": "58 ms"
+          },
+          {
+            "label": "5,500 items",
+            "value": "240 ms",
+            "note": "10× the data, 4× the wait"
+          },
+          {
+            "label": "55,000 items",
+            "value": "1.9 s",
+            "note": "10× the data, 8× the wait"
+          }
+        ],
+        "rule": "big: a route's p95 is at least 1 s at the largest scale"
+      },
+      "confidence": {
+        "text": "Confirmed by 2 measurements",
+        "sources": [
+          "cpu",
+          "db",
+          "scales"
+        ]
+      },
+      "seen": "The slowest requests to GET /overview grow with the number of items: 58 ms, 240 ms, 1.9 s.",
+      "where": [
+        {
+          "file": "src/overview.service.ts",
+          "line": 18,
+          "symbol": "ItemRepository.ofProject"
+        }
+      ],
+      "try": "Ask the database for the counts with one GROUP BY query instead of loading the items and counting in Node.",
+      "ceiling": {
+        "metric": "cpu",
+        "maxPct": 61,
+        "expectedPct": [
+          30,
+          50
+        ]
+      },
+      "refs": [
+        "route:GET /overview",
+        "cpu:ItemRepository.ofProject",
+        "pattern:loop-query#1",
+        "db:q1"
+      ]
+    },
+    {
+      "id": "i2",
+      "rank": 2,
+      "area": "leaks",
+      "short": "Stop the serializer cache from growing",
+      "title": "Memory keeps rising with every request: the serializer cache never forgets",
+      "impact": {
+        "level": "medium",
+        "who": "Every user, once the app has been running long enough.",
+        "what": "When memory hits the limit, the app is killed and restarted, and requests in flight fail.",
+        "headline": "The app restarts after about 100,000 requests",
+        "math": [
+          {
+            "label": "512 MB limit − 312 MB in use",
+            "value": "200 MB free"
+          },
+          {
+            "label": "205 KB per round ÷ 100 requests",
+            "value": "≈ 2 KB per request"
+          },
+          {
+            "label": "200 MB free ÷ 2 KB per request",
+            "value": "≈ 100,000 requests until a restart"
+          }
+        ],
+        "rule": "medium: leak verdict is growth and a limit is reachable by the math"
+      },
+      "confidence": {
+        "text": "Seen in both test runs",
+        "sources": [
+          "leak"
+        ]
+      },
+      "seen": "After freeing unused memory, the app still held 2 MB more after 10 rounds, rising evenly, in two runs.",
+      "where": [
+        {
+          "file": "src/serialize.ts",
+          "line": 27,
+          "symbol": "cache.set"
+        }
+      ],
+      "try": "Give the cache a size limit (for example an LRU with 1,000 entries), or drop it.",
+      "ceiling": {
+        "metric": "leak",
+        "maxKbPerRound": 205
+      },
+      "refs": [
+        "leak:process-1",
+        "leak:process-2",
+        "res:memory.peak"
+      ]
+    },
+    {
+      "id": "i3",
+      "rank": 3,
+      "area": "speed",
+      "short": "Parse each item id once when sorting",
+      "title": "Sorting items parses every id again on each comparison",
+      "impact": {
+        "level": "small",
+        "who": "Every request that lists or sorts items.",
+        "what": "Nobody waits noticeably today; the server does extra work on each request.",
+        "headline": "Frees 5–10 % of CPU; nobody waits less",
+        "math": [
+          {
+            "label": "byTypeThenNumber",
+            "value": "14 % of CPU"
+          },
+          {
+            "label": "expected saving",
+            "value": "5–10 % of CPU",
+            "note": "not all of it can go away"
+          }
+        ],
+        "rule": "small: CPU ceiling under 20 % and no slow route tied to it"
+      },
+      "confidence": {
+        "text": "Confirmed by 2 measurements",
+        "sources": [
+          "cpu",
+          "scales"
+        ]
+      },
+      "seen": "byTypeThenNumber uses 14 % of CPU, and sorting takes 13 times longer with 10 times more items.",
+      "where": [
+        {
+          "file": "src/item-defaults.ts",
+          "line": 42,
+          "symbol": "byTypeThenNumber"
+        }
+      ],
+      "try": "Split each id into type and number once, before sorting. About 10 lines; the order stays the same.",
+      "ceiling": {
+        "metric": "cpu",
+        "maxPct": 14,
+        "expectedPct": [
+          5,
+          10
+        ]
+      },
+      "refs": [
+        "cpu:byTypeThenNumber"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "latency",
+      "name": "Response time",
+      "state": "attention",
+      "colour": "red",
+      "headline": "Slows down a lot as data grows",
+      "means": "Users of large projects wait about 2 seconds on the overview page. The other routes stay under half a second.",
+      "method": {
+        "text": "A separate test client times each request from sending it to the last byte of the answer. 5 rounds of 15 seconds at each data size.",
+        "flow": [
+          "Test client (starts a stopwatch)",
+          "GET /overview",
+          "your app",
+          "Postgres",
+          "Test client (stops at the last byte)"
+        ],
+        "probe": [
+          0,
+          4
+        ]
+      },
+      "table": {
+        "columns": [
+          "Route",
+          "typical",
+          "slowest 1 in 20",
+          "at 55k items",
+          "failed"
+        ],
+        "rows": [
+          [
+            "GET /overview",
+            "24 ms",
+            "58 ms",
+            "1.9 s",
+            "0"
+          ],
+          [
+            "POST /items",
+            "35 ms",
+            "80 ms",
+            "410 ms",
+            "0"
+          ],
+          [
+            "GET /items",
+            "18 ms",
+            "41 ms",
+            "160 ms",
+            "0"
+          ]
+        ]
+      },
+      "noisePct": 2.4,
+      "issues": [
+        "i1"
+      ]
+    },
+    {
+      "id": "leaks",
+      "name": "Memory growth",
+      "state": "growth",
+      "colour": "amber",
+      "headline": "Keeps rising with each request",
+      "means": "The app will run out of memory and restart after about 100,000 requests unless the growth stops.",
+      "method": {
+        "text": "We start the app fresh twice, send the same requests in 10 rounds, free unused memory and read what is still held after each round.",
+        "flow": [
+          "Fresh copy of the app (started twice)",
+          "Warm-up",
+          "10 rounds of requests",
+          "Free memory, then read it (after every round)",
+          "Still rising?"
+        ],
+        "probe": [
+          3
+        ]
+      },
+      "table": {
+        "columns": [
+          "Run",
+          "held after 10 rounds",
+          "Result"
+        ],
+        "rows": [
+          [
+            "1",
+            "+2.05 MB",
+            "keeps rising"
+          ],
+          [
+            "2",
+            "+2.08 MB",
+            "keeps rising"
+          ]
+        ]
+      },
+      "issues": [
+        "i2"
+      ]
+    },
+    {
+      "id": "memory",
+      "name": "Memory use",
+      "state": "ok",
+      "colour": "green",
+      "headline": "312 MB at most, within the limit",
+      "means": "Nothing to do now: the app uses 61 % of its memory limit at the highest point.",
+      "method": {
+        "text": "Linux counts the memory of the whole container, so every worker process is included.",
+        "flow": [
+          "Test client",
+          "your app, all its processes",
+          "Linux memory counter (highest point per round)"
+        ],
+        "probe": [
+          2
+        ]
+      },
+      "table": {
+        "columns": [
+          "Reading",
+          "usual",
+          "highest",
+          "Limit"
+        ],
+        "rows": [
+          [
+            "Memory",
+            "305 MB",
+            "312 MB",
+            "512 MB, never reached"
+          ]
+        ]
+      },
+      "issues": []
+    },
+    {
+      "id": "size",
+      "name": "Build size",
+      "state": "not-run",
+      "colour": "grey",
+      "headline": "Not checked: not a web project",
+      "reason": "Build size only applies when the build produces files for a browser, such as a dist/ or build/ folder.",
+      "issues": []
+    }
+  ],
+  "trials": [
+    {
+      "n": 1,
+      "issue": "i3",
+      "state": "done",
+      "branch": "perf/trial-1",
+      "recommended": 1,
+      "decision": null,
+      "tries": [
+        {
+          "try": 1,
+          "label": "Split each id once before sorting",
+          "tests": {
+            "before": 214,
+            "after": 214
+          },
+          "rounds": 7,
+          "noisePct": 1.1,
+          "result": {
+            "metric": "cpu",
+            "expectedPct": [
+              5,
+              10
+            ],
+            "measuredPct": 7,
+            "interval95": [
+              5,
+              9
+            ],
+            "verdict": "as-expected"
+          },
+          "route": "GET /items 6 % faster",
+          "memory": "no change beyond noise"
+        },
+        {
+          "try": 2,
+          "label": "Also cache the parsed id on each item",
+          "tests": {
+            "before": 214,
+            "after": 213,
+            "failing": [
+              "sorts items with equal numbers in a stable order"
+            ]
+          },
+          "rounds": 7,
+          "noisePct": 1.0,
+          "result": {
+            "metric": "cpu",
+            "expectedPct": [
+              5,
+              10
+            ],
+            "measuredPct": 9,
+            "interval95": [
+              7,
+              12
+            ],
+            "verdict": "tests-fail"
+          },
+          "route": "GET /items 8 % faster",
+          "memory": "+0.6 MB"
+        }
+      ],
+      "view": "#t1"
+    }
+  ]
+}
